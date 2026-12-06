@@ -4,7 +4,7 @@
 
 ## 1. Alcance y segmento
 
-Preservar y recuperar capacidad quirúrgica mediante la automatización del workflow de coordinación prequirúrgica, desde la tabla programada hasta su confirmación o modificación autorizada. La especificación operativa se modela sobre el hospital público chileno; la hipótesis comercial propone validar primero en unidades de cirugía mayor ambulatoria (CMA) privadas y expandir después. Esa tensión de segmento sigue abierta y se explica en [product.md](../product.md#1-producto-y-límites). No mezclar ambos mensajes en la demo.
+Preservar y recuperar capacidad quirúrgica mediante la automatización del workflow de coordinación prequirúrgica, desde la tabla programada hasta su confirmación o modificación autorizada. La especificación operativa se modela sobre el hospital público chileno; la hipótesis comercial propone validar primero en unidades de cirugía mayor ambulatoria (CMA) privadas y expandir después. La elección de segmento sigue abierta. La [demo local](../product.md#1-objetivo-y-límites) usa un escenario sintético de coordinación quirúrgica.
 
 **Status quo:** gestores prequirúrgicos, llamadas, reuniones de tabla, planillas, sistemas hospitalarios y pacientes condicionales. Resuelven parte del problema; la oportunidad es reducir trabajo de coordinación y pérdidas de capacidad que persisten, no reemplazar indiscriminadamente esos mecanismos.
 
@@ -76,7 +76,7 @@ Flujo de valor: **anticipar → resolver → preservar → recuperar cuando corr
 
 ## 5. Decisiones y pendientes de alineación
 
-- **Segmento de entrada:** no resuelto. Este benchmark asume CMA privada; la especificación y el flujo E0–E11 se modelan sobre hospital público. No presentar uno como si fuera el otro.
+- **Segmento de entrada:** no resuelto. Este benchmark examina la hipótesis de CMA privada. El escenario de la demo parte del flujo de coordinación descrito para el hospital público.
 - Mantener el problema y el segmento acordados; no pivotar únicamente por la existencia de competidores.
 - Contrastar el producto de Benja con el flujo diferencial y seleccionar qué capacidades serán realmente demostrables. Evitar anunciar integraciones o automatizaciones no implementadas.
 - Medir valor incremental respecto al status quo: capacidad preservada/recuperada, cirugías efectivamente realizadas y tiempo administrativo. No confundir simulación con eficacia clínica.

@@ -6,7 +6,7 @@
 
 El problema es la pérdida de capacidad quirúrgica por fallas de coordinación entre pacientes, requisitos y recursos. No buscamos resolver todas las listas de espera ni sustituir el software hospitalario.
 
-El modelo AS-IS y la especificación se basan en el hospital público chileno. La hipótesis comercial propone validar primero en unidades de cirugía mayor ambulatoria (CMA) privadas y expandir después a hospitales. Es una tensión abierta, no una decisión tomada: cambiar de segmento cambia ventanas, roles, prioridad y reglas locales. Ver [product.md](../product.md#1-producto-y-límites). El volumen y la frecuencia de incidencias recuperables deben justificar el piloto.
+El modelo AS-IS y la especificación se basan en el hospital público chileno. La hipótesis comercial propone validar primero en unidades de cirugía mayor ambulatoria (CMA) privadas y expandir después a hospitales. Es una tensión abierta, no una decisión tomada: cambiar de segmento cambia ventanas, roles, prioridad y reglas locales. Ver [demo de hackatón](../product.md#1-objetivo-y-límites). El volumen y la frecuencia de incidencias recuperables deben justificar el piloto.
 
 ## 2. Workflow actual (AS-IS)
 
@@ -37,7 +37,7 @@ flowchart TD
 
 La UPPQ coordina requisitos, contactos y propuestas de sustitución con las jefaturas. Anestesia y tratantes validan las condiciones clínicas; esterilización, abastecimiento y recuperación confirman recursos de su competencia. En CMA, admisión, cirugía, recuperación y alta ocurren en menos de 24 h [2].
 
-El flujo TO-BE de referencia E0–E11 se representa en `docs/diagrams/surgical-coordination-workflow.svg` (origen histórico: `docs/spec/flujo_definitivo.svg`). El diagrama AS-IS de esta sección es independiente. `docs/diagrams/legacy-agent-workflow.svg` es histórico y no rige; ver el índice de [architecture.md](../architecture.md#diagramas-de-referencia).
+El [flujo de la demo local](../diagrams/surgical-coordination-workflow.svg) muestra cómo se representa la coordinación en la hackatón. El flujo AS-IS de esta sección documenta la operación observada en las fuentes.
 
 ## 3. Restricciones operacionales
 
@@ -92,7 +92,7 @@ Un cupo libre no implica capacidad recuperable. Ausencia de personal, instrument
 
 ## 7. Hipótesis operacionales y regulatorias pendientes
 
-Síntesis de `hipotesis.csv`. Ninguna está validada. H-007 y H-008 se convierten en criterios de aceptación técnica en [product.md](../product.md#61-criterios-de-aceptación-técnica-del-mvp-demo-d); H-009 se sintetiza en [benchmark.md](benchmark.md#41-hipótesis-competitiva-pendiente); H-005 tiene una dimensión estratégica que se retoma en el Lean Canvas v1.0. No presentar estas hipótesis como hallazgos.
+Síntesis de `hipotesis.csv`. Ninguna está validada. H-007 y H-008 se convierten en criterios de aceptación técnica en [pruebas técnicas de la demo](../product.md#41-pruebas-técnicas-registradas); H-009 se sintetiza en [benchmark.md](benchmark.md#41-hipótesis-competitiva-pendiente); H-005 tiene una dimensión estratégica que se retoma en el Lean Canvas v1.0. No presentar estas hipótesis como hallazgos.
 
 | ID | Hipótesis | Evidencia actual | Se refuta si | Próximo paso |
 |---|---|---|---|---|
@@ -177,7 +177,7 @@ No hay entrevistas directas ni validación de eficacia. Las reglas de producto s
 | Prefijo | Dónde se consulta |
 |---|---|
 | EV- | `evidencias.csv`, registro de respaldo independiente. Las citas de este documento, benchmark, product y architecture remiten a ese archivo. |
-| H- | §7 de este documento; H-009 en benchmark §4.1; H-007 y H-008 en product §6.1. |
-| EXP- | EXP-001, EXP-002, EXP-003 y EXP-006 en §8; EXP-004 y EXP-005 en product §6.1. |
-| RF-, RNF-, HU- | [product.md](../product.md) §4–5 y [architecture.md](../architecture.md) §9. Los identificadores se conservan de la especificación v2. |
+| H- | §7 de este documento; H-009 en benchmark §4.1; H-007 y H-008 en [las pruebas técnicas de la demo](../product.md#41-pruebas-técnicas-registradas). |
+| EXP- | EXP-001, EXP-002, EXP-003 y EXP-006 en §8; EXP-004 y EXP-005 en [las pruebas técnicas de la demo](../product.md#41-pruebas-técnicas-registradas). |
+| RF-, RNF-, HU- | [Especificación histórica v2](https://github.com/ba-hc/hackinfrafuturo/blob/36a6215deb087cfa4587a9e19131ac4252cbc2fb/docs/spec/especificacion_sistema.md). El alcance vigente se describe en la [demo de hackatón](../product.md). |
 | Diagramas | [architecture.md](../architecture.md#diagramas-de-referencia). |

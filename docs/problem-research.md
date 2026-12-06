@@ -79,7 +79,7 @@ Track Industrias Olvidadas: agentes de principio a fin, interacción sin teclado
 - Validar con coordinadores quirúrgicos la frecuencia del dolor, acceso a información y factibilidad de intervenir.
 - Medir por separado prevención y recuperación; comparar cirugías realizadas contra una línea base.
 
-Para workflow, actores, reglas y restricciones: [domain.md](discovery/domain.md). Para alternativas, competencia y diferenciación: [benchmark.md](discovery/benchmark.md). El alcance del MVP y la tesis comercial definitiva se consolidan tras la alineación negocio-producto.
+Para workflow, actores, reglas y restricciones: [domain.md](discovery/domain.md). Para alternativas, competencia y diferenciación: [benchmark.md](discovery/benchmark.md). El alcance de la hackatón se define en la [especificación de la demo local](product.md).
 
 ## Fuentes
 
