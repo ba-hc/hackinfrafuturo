@@ -1,4 +1,4 @@
-# Pabellón Lleno
+# Coordinación quirúrgica
 
 Agente de voz que confirma la tabla quirúrgica por teléfono, detecta incidencias a tiempo y ayuda a recuperar un cupo cuando una cirugía se cae. Una persona de coordinación decide siempre: el agente pregunta, registra y deriva; no suspende ni asigna por su cuenta.
 

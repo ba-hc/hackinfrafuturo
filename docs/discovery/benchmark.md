@@ -1,4 +1,4 @@
-# Pabellón Lleno — Competitive Benchmarking
+# Competitive Benchmarking
 
 **Fecha:** 2026-12-05 · **Estado:** investigación documental consolidada; diferenciación y H-009 pendientes de validación. **Uso:** interno y respaldo para preguntas del jurado.
 
@@ -39,7 +39,7 @@ La diferenciación no puede apoyarse en usar WhatsApp, usar voz o gestionar cita
 
 Prototipo de Matías Navarro, reconocido como Best AI Builder en Claude Impact Lab Longevidad (5–6 de agosto de 2026). Según la [entrevista del 23-09-2026](https://www.latribuna.cl/vivir-bien/2026/09/23/esperar-menos-para-vivir-mejor-tecnologia-creada-por-cabrerino-busca-aprovechar-los-cupos-disponibles-para-cirugias.html), operaba con datos sintéticos y aún no contaba con piloto real.
 
-| Dimensión | Motor de Ejecutabilidad | Pabellón Lleno (propuesto) |
+| Dimensión | Motor de Ejecutabilidad | Propuesta propia |
 |---|---|---|
 | Trigger | Cupo liberado | Cirugía programada |
 | Prevención | Monitorización preventiva de la tabla no confirmada | Detección anticipada y gestión de riesgos |

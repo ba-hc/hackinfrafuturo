@@ -1,4 +1,4 @@
-# Pabellón Lleno — Demo de hackatón
+# Demo de hackatón
 
 Especificación funcional para construir y probar la demo local. El escenario usa datos quirúrgicos sintéticos y números de prueba autorizados. La [arquitectura de la demo](architecture.md) describe cómo ejecutarla.
 

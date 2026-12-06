@@ -1,4 +1,4 @@
-# Pabellón Lleno — Arquitectura de la demo local
+# Arquitectura de la demo local
 
 La [especificación funcional](product.md) define el recorrido y cómo dar la demo por lista. El alcance funcional de `product.md` está cerrado para la hackatón y no se amplía en este documento. La demo modela un hospital público chileno con datos sintéticos. Aplicación y arquitectura por implementar.
 

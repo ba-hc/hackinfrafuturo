@@ -1,4 +1,4 @@
-# Pabellón Lleno — Lean Canvas v1.0
+# Lean Canvas v1.0
 
 **Estado:** tesis de negocio inicial consolidada; hipótesis pendientes de validación.  
 **Modelo:** HealthTech B2B · Coordinación operacional quirúrgica.

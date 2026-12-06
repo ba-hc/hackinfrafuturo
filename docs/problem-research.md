@@ -1,4 +1,4 @@
-# Pabellón Lleno — Problem Research
+# Problem Research
 
 > **Nota de consolidación (2026-12-05):** este documento conserva la investigación inicial y los escenarios de impacto. Las cifras vigentes, el workflow y las hipótesis están en [domain.md](discovery/domain.md); la competencia y el posicionamiento, en [benchmark.md](discovery/benchmark.md). No usar este documento como fuente única.
 
