@@ -1,7 +1,32 @@
 import type { Alerta, Candidato, Config, Estado, Evento, Fila, Reemplazo, TipoEvento } from './types'
+import type { DiscardReason } from './api'
 import { getState, setState } from './store'
 import { nuevaFila, nuevoCandidato, uid } from './seed'
 import { fechaCorta, fechaLarga, fromIso, minutos } from './format'
+import { candidatoDesdeElegibilidad, motivoDescarte } from './apiMapper'
+import {
+  apiActualizarConfig,
+  apiAgregarCandidatos,
+  apiAgregarFilas,
+  apiCerrarCupo,
+  apiCerrarJornada,
+  apiDecision,
+  apiEditarCandidatos,
+  apiEditarFilas,
+  apiEliminarCandidatos,
+  apiEliminarFilas,
+  apiImportarCandidatos,
+  apiImportarFilas,
+  apiResolverAlerta,
+  apiRevisarTabla,
+  despachar,
+  elegibilidadBackend,
+  modoApi,
+} from './backendBridge'
+
+// En modo backend (modoApi()), cada mutación se envía a la API con
+// Idempotency-Key y expected_version; el tablero se refresca con la respuesta.
+// En modo local, todo sigue igual que en el simulador.
 
 const ahora = () => new Date().toISOString()
 
@@ -49,6 +74,10 @@ function mostrar(k: keyof Fila, v: unknown): string {
 
 export function editarFilas(cambios: { id: string; patch: Partial<Fila> }[]) {
   if (!cambios.length) return
+  if (modoApi()) {
+    despachar(apiEditarFilas(cambios), '')
+    return
+  }
   setState(
     (s) => {
       const porId = new Map(cambios.map((c) => [c.id, c.patch]))
@@ -79,6 +108,12 @@ export function editarFilas(cambios: { id: string; patch: Partial<Fila> }[]) {
 
 export function agregarFilas(parciales: Partial<Fila>[], index?: number) {
   if (!parciales.length) return [] as string[]
+  if (modoApi()) {
+    // Las filas completas se crean en el backend; las incompletas quedan como borrador hasta completarse.
+    const { ids, promesa } = apiAgregarFilas(parciales)
+    despachar(promesa, '')
+    return ids
+  }
   const nuevas = parciales.map((p) => nuevaFila(p))
   setState(
     (s) => {
@@ -96,8 +131,19 @@ export function agregarFilas(parciales: Partial<Fila>[], index?: number) {
   return nuevas.map((n) => n.id)
 }
 
+/** Igual que agregarFilas(), pero espera al backend y devuelve los ids reales de los cupos creados. */
+export async function agregarFilasConRespuesta(parciales: Partial<Fila>[]): Promise<{ ok: boolean; mensaje: string; ids: string[] }> {
+  if (!parciales.length) return { ok: true, mensaje: '', ids: [] }
+  if (modoApi()) return apiAgregarFilas(parciales).promesa
+  return { ok: true, mensaje: '', ids: agregarFilas(parciales) }
+}
+
 export function eliminarFilas(ids: string[]) {
   if (!ids.length) return
+  if (modoApi()) {
+    despachar(apiEliminarFilas(ids), '')
+    return
+  }
   setState(
     (s) => {
       const set = new Set(ids)
@@ -134,6 +180,11 @@ export function importarFilas(parciales: Partial<Fila>[], archivo: string) {
     existentes.add(k)
     nuevas.push(f)
   }
+  if (modoApi()) {
+    // Importación en dos fases en el backend (preview + commit); el aviso trae el resultado real.
+    if (nuevas.length) despachar(apiImportarFilas(nuevas, archivo), '', true)
+    return { agregadas: nuevas.length, omitidas, ids: [] as string[] }
+  }
   if (nuevas.length || omitidas) {
     setState(
       (st) => ({
@@ -151,6 +202,10 @@ export function importarFilas(parciales: Partial<Fila>[], archivo: string) {
 }
 
 export function marcarRevisada(fecha: string, filas: number) {
+  if (modoApi()) {
+    despachar(apiRevisarTabla(fecha), '')
+    return
+  }
   setState((s) => ({
     ...s,
     revisiones: [...s.revisiones.filter((r) => r.fecha !== fecha), { fecha, at: ahora(), filas }],
@@ -166,6 +221,10 @@ export function claveCandidato(c: Pick<Candidato, 'nombre' | 'telefono'>) {
 
 export function editarCandidatos(cambios: { id: string; patch: Partial<Candidato> }[]) {
   if (!cambios.length) return
+  if (modoApi()) {
+    despachar(apiEditarCandidatos(cambios), '')
+    return
+  }
   setState(
     (s) => {
       const porId = new Map(cambios.map((c) => [c.id, c.patch]))
@@ -176,6 +235,11 @@ export function editarCandidatos(cambios: { id: string; patch: Partial<Candidato
 }
 
 export function agregarCandidatos(parciales: Partial<Candidato>[], index?: number) {
+  if (modoApi()) {
+    const { ids, promesa } = apiAgregarCandidatos(parciales)
+    despachar(promesa, '')
+    return ids
+  }
   const nuevos = parciales.map((p) => nuevoCandidato(p))
   setState(
     (s) => {
@@ -190,6 +254,10 @@ export function agregarCandidatos(parciales: Partial<Candidato>[], index?: numbe
 }
 
 export function eliminarCandidatos(ids: string[]) {
+  if (modoApi()) {
+    despachar(apiEliminarCandidatos(ids), '')
+    return
+  }
   const set = new Set(ids)
   setState((s) => ({ ...s, candidatos: s.candidatos.filter((c) => !set.has(c.id)) }), {
     undo: ids.length === 1 ? 'Eliminar preparado' : `Eliminar ${ids.length} preparados`,
@@ -210,6 +278,10 @@ export function importarCandidatos(parciales: Partial<Candidato>[], archivo: str
     }
     existentes.add(k)
     nuevos.push(c)
+  }
+  if (modoApi()) {
+    if (nuevos.length) despachar(apiImportarCandidatos(nuevos, archivo), '', true)
+    return { agregadas: nuevos.length, omitidas }
   }
   if (nuevos.length || omitidas) {
     setState(
@@ -234,6 +306,11 @@ export function nuevaAlerta(a: Omit<Alerta, 'id' | 'creada' | 'estado' | 'decisi
 }
 
 export function resolverAlerta(id: string, decision: NonNullable<Alerta['decision']>, nota: string) {
+  if (modoApi()) {
+    // El backend aplica la acción de resolución (mantener, suspender...) en la misma transacción.
+    despachar(apiResolverAlerta(id, decision, nota), '')
+    return
+  }
   const s = getState()
   const a = s.alertas.find((x) => x.id === id)
   if (!a || a.estado === 'resuelta') return
@@ -258,6 +335,10 @@ export function resolverAlerta(id: string, decision: NonNullable<Alerta['decisio
 }
 
 export function suspenderCirugia(filaId: string, motivo: string) {
+  if (modoApi()) {
+    despachar(apiDecision(filaId, 'suspend_slot', motivo), '')
+    return
+  }
   const antes = getState()
   setState((s) => {
     const f = s.filas.find((x) => x.id === filaId)
@@ -277,6 +358,10 @@ export function suspenderCirugia(filaId: string, motivo: string) {
 }
 
 export function mantenerCirugia(filaId: string, nota = '') {
+  if (modoApi()) {
+    despachar(apiDecision(filaId, 'keep_original', nota || 'Coordinación decide mantener la cirugía.'), '')
+    return
+  }
   setState((s) => {
     const f = s.filas.find((x) => x.id === filaId)
     if (!f) return s
@@ -289,6 +374,11 @@ export function mantenerCirugia(filaId: string, nota = '') {
 }
 
 export function marcarEnRiesgo(filaId: string) {
+  if (modoApi()) {
+    // Con auto_probe_on_at_risk el backend inicia el sondeo; el tablero solo consulta.
+    despachar(apiDecision(filaId, 'mark_slot_at_risk', 'Coordinación marcó el cupo en riesgo.'), '')
+    return
+  }
   const antes = getState()
   setState((s) => {
     const f = s.filas.find((x) => x.id === filaId)
@@ -344,8 +434,51 @@ export interface Criterio {
   razon: string
 }
 
+/** Criterios con el veredicto del backend (discard_reasons) y textos de la UI. */
+function criteriosDesdeBackend(f: Fila, c: Candidato, razones: Set<DiscardReason>): Criterio[] {
+  const no = (r: DiscardReason) => !razones.has(r)
+  const bloque = f.backend?.blockCode || f.pabellon
+  const esp = no('specialty_mismatch')
+  const pab = no('block_incompatible')
+  const dur = no('duration_exceeds_slot')
+  const vig = no('preparation_expired')
+  const mar = no('insufficient_notice_margin')
+  const cama = no('bed_unavailable')
+  const insumos = no('supplies_unavailable')
+  const conDuraciones = c.duracion != null && f.duracion != null
+  return [
+    { clave: 'especialidad', ok: esp, razon: esp ? `Misma especialidad (${f.especialidad})` : `Es de ${c.especialidad || 'otra especialidad'} y el cupo es de ${f.especialidad || 'otra especialidad'}` },
+    { clave: 'pabellon', ok: pab, razon: pab ? `El bloque ${bloque} está entre sus bloques compatibles` : `El bloque ${bloque} no está entre sus bloques compatibles` },
+    {
+      clave: 'duracion',
+      ok: dur,
+      razon: conDuraciones
+        ? dur
+          ? `Su cirugía dura ${c.duracion} min y cabe en el cupo de ${f.duracion} min`
+          : `Su cirugía dura ${c.duracion} min y el cupo tiene ${f.duracion} min`
+        : dur
+          ? 'Cabe en la duración del cupo'
+          : 'No cabe en la duración del cupo',
+    },
+    {
+      clave: 'vigencia',
+      ok: vig,
+      razon: c.preparacionHasta ? (vig ? `Preparación vigente hasta el ${fechaCorta(c.preparacionHasta)}` : `Preparación vencida el ${fechaCorta(c.preparacionHasta)}`) : vig ? 'Preparación vigente' : 'Preparación vencida',
+    },
+    { clave: 'margen', ok: mar, razon: mar ? `Alcanza las ${c.avisoMinimoHoras} h de aviso que necesita` : `Necesita ${c.avisoMinimoHoras} h de aviso y no alcanzan` },
+    {
+      clave: 'cama',
+      ok: cama && insumos,
+      razon: !insumos ? 'Faltan insumos requeridos para su cirugía' : !c.requiereCama ? 'No requiere cama' : cama ? 'Requiere cama y hay cama disponible' : 'Requiere cama y no hay cama disponible',
+    },
+  ]
+}
+
 /** Los seis criterios de compatibilidad de un candidato con un cupo, en orden de revisión. */
 export function criteriosCandidato(f: Fila, c: Candidato, s: Estado, ahoraMs = Date.now()): Criterio[] {
+  // En modo backend manda la elegibilidad calculada por el backend.
+  const razones = f.backend ? elegibilidadBackend(f.id)?.razones.get(c.id) : undefined
+  if (razones) return criteriosDesdeBackend(f, c, razones)
   const inicioCupo = f.fecha && f.hora ? fromIso(f.fecha).getTime() + minutos(f.hora) * 60000 : 0
   const horasHasta = (inicioCupo - ahoraMs) / 3600000
   const faltan = Math.max(0, Math.floor(horasHasta))
@@ -402,6 +535,41 @@ export function criteriosCandidato(f: Fila, c: Candidato, s: Estado, ahoraMs = D
 
 /** Reglas de elegibilidad del escenario (el backend aplica las definitivas). */
 export function elegibilidad(f: Fila, s: Estado, ahoraMs = Date.now()): Elegibilidad {
+  if (modoApi() && f.backend) {
+    // GET /slots/{id}/candidates: eligible, reserves y discarded con sus motivos.
+    // Un candidato que ya está en sondeo/oferta para ESTE cupo viene con
+    // active_commitment_conflict en discarded aunque sea el participante activo.
+    const eb = elegibilidadBackend(f.id)?.respuesta
+    const porId = new Map(s.candidatos.map((c) => [c.id, c]))
+    const cand = (i: (NonNullable<typeof eb>['eligible'])[number]) => porId.get(i.candidate_id) ?? candidatoDesdeElegibilidad(i)
+    const participantes = new Set<string>()
+    const rep = s.reemplazos.find((x) => x.filaId === f.id && x.estado !== 'ratificado' && x.estado !== 'cerrado_original')
+    if (rep) for (const cid of Object.keys(rep.respuestas)) participantes.add(cid)
+    for (const c of s.candidatos) if (c.compromiso === f.id) participantes.add(c.id)
+
+    const elegibles = (eb?.eligible ?? []).map(cand)
+    const reserva = (eb?.reserves ?? []).map(cand)
+    const presentes = new Set([...elegibles, ...reserva].map((c) => c.id))
+    const descartadosItems = eb?.discarded ?? []
+    for (const cid of participantes) {
+      if (presentes.has(cid)) continue
+      const item = descartadosItems.find((i) => i.candidate_id === cid)
+      const c = item ? cand(item) : porId.get(cid)
+      if (!c) continue
+      presentes.add(cid)
+      if (c.reserva) reserva.push(c)
+      else elegibles.push(c)
+    }
+
+    return {
+      elegibles,
+      reserva,
+      // Igual que en local: otra especialidad ni se lista.
+      descartados: descartadosItems
+        .filter((i) => !participantes.has(i.candidate_id) && !(i.discard_reasons ?? []).includes('specialty_mismatch'))
+        .map((i) => ({ candidato: cand(i), motivo: motivoDescarte(i.discard_reasons) })),
+    }
+  }
   const elegibles: Candidato[] = []
   const reserva: Candidato[] = []
   const descartados: Descarte[] = []
@@ -420,9 +588,15 @@ export function elegibilidad(f: Fila, s: Estado, ahoraMs = Date.now()): Elegibil
 
 export function actualizarConfig(patch: Partial<Config>) {
   setState((s) => ({ ...s, config: { ...s.config, ...patch } }))
+  // En modo backend las reglas viven en la política de reintentos de la tabla del día.
+  if (modoApi()) despachar(apiActualizarConfig(patch), '')
 }
 
 export function marcarResultadoCirugia(filaId: string, estado: 'realizada' | 'suspendida' | 'programada') {
+  if (modoApi()) {
+    despachar(apiCerrarCupo(filaId, estado), '')
+    return
+  }
   setState((s) => {
     const f = s.filas.find((x) => x.id === filaId)
     if (!f) return s
@@ -438,6 +612,10 @@ export function marcarResultadoCirugia(filaId: string, estado: 'realizada' | 'su
 }
 
 export function cerrarJornada(fecha: string, resumen: string) {
+  if (modoApi()) {
+    despachar(apiCerrarJornada(fecha, resumen), '', true)
+    return
+  }
   setState((s) => ({
     ...s,
     jornadasCerradas: [...new Set([...s.jornadasCerradas, fecha])],
@@ -446,5 +624,9 @@ export function cerrarJornada(fecha: string, resumen: string) {
 }
 
 export function reabrirJornada(fecha: string) {
+  if (modoApi()) {
+    despachar(Promise.resolve({ ok: false, mensaje: 'El backend no permite reabrir una jornada cerrada.' }), '')
+    return
+  }
   setState((s) => ({ ...s, jornadasCerradas: s.jornadasCerradas.filter((d) => d !== fecha) }))
 }

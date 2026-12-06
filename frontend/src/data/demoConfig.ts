@@ -1,0 +1,119 @@
+import { useSyncExternalStore } from 'react'
+import type { LabCandidato, LabCupo, LabPersona } from './backendBridge'
+import { nextWorkday, today } from './format'
+import { candidatoFlujo2, cupoFlujo2 } from './testCases'
+
+/** Configuración persistente del caso demo en vivo (Escenario 2). */
+export interface DemoConfig {
+  cupo: LabCupo
+  candidato: LabCandidato
+}
+
+const CLAVE = 'eloisa:demo-config:v1'
+const RE_FECHA = /^\d{4}-\d{2}-\d{2}$/
+
+const esObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const str = (v: unknown, def: string) => (typeof v === 'string' ? v : def)
+const num = (v: unknown, def: number) => (typeof v === 'number' && Number.isFinite(v) ? v : def)
+
+function inicial(): DemoConfig {
+  return { cupo: cupoFlujo2(), candidato: candidatoFlujo2() }
+}
+
+function leerPersona(v: unknown, def: LabPersona): LabPersona {
+  if (!esObj(v)) return def
+  return {
+    nombre: str(v.nombre, def.nombre),
+    telefonoE164: str(v.telefonoE164, def.telefonoE164),
+    nacimiento: str(v.nacimiento, def.nacimiento),
+    codigo: str(v.codigo, def.codigo),
+  }
+}
+
+function alinearCompatibilidad(cupo: LabCupo, cand: LabCandidato): DemoConfig {
+  return {
+    cupo,
+    candidato: {
+      ...cand,
+      especialidad: cupo.especialidad,
+      bloques: [cupo.bloque],
+      duracion: cupo.duracion,
+      prioridad: 1,
+    },
+  }
+}
+
+function cargar(): DemoConfig {
+  const def = inicial()
+  try {
+    const raw = localStorage.getItem(CLAVE)
+    const parsed: unknown = raw ? JSON.parse(raw) : null
+    if (!esObj(parsed)) return def
+    const cRaw = parsed.cupo
+    const candRaw = parsed.candidato
+    const fechaRaw = esObj(cRaw) ? str(cRaw.fecha, def.cupo.fecha) : def.cupo.fecha
+    const cupo: LabCupo = esObj(cRaw)
+      ? {
+          fecha: RE_FECHA.test(fechaRaw) && fechaRaw >= today() ? fechaRaw : nextWorkday(),
+          hora: str(cRaw.hora, def.cupo.hora),
+          pabellon: str(cRaw.pabellon, def.cupo.pabellon),
+          bloque: str(cRaw.bloque, def.cupo.bloque),
+          especialidad: str(cRaw.especialidad, def.cupo.especialidad),
+          duracion: num(cRaw.duracion, def.cupo.duracion),
+          procedimiento: str(cRaw.procedimiento, def.cupo.procedimiento),
+          indicaciones: str(cRaw.indicaciones, def.cupo.indicaciones),
+          paciente: leerPersona(cRaw.paciente, def.cupo.paciente),
+        }
+      : def.cupo
+    const cand: LabCandidato = esObj(candRaw)
+      ? {
+          persona: leerPersona(candRaw.persona, def.candidato.persona),
+          especialidad: str(candRaw.especialidad, cupo.especialidad),
+          bloques: Array.isArray(candRaw.bloques) && candRaw.bloques.every((b) => typeof b === 'string') && candRaw.bloques.length ? (candRaw.bloques as string[]) : [cupo.bloque],
+          duracion: num(candRaw.duracion, cupo.duracion),
+          prioridad: num(candRaw.prioridad, def.candidato.prioridad),
+          vigenciaDias: num(candRaw.vigenciaDias, def.candidato.vigenciaDias),
+        }
+      : def.candidato
+    return alinearCompatibilidad(cupo, cand)
+  } catch {
+    return def
+  }
+}
+
+let actual: DemoConfig = cargar()
+const oyentes = new Set<() => void>()
+
+function persistir(next: DemoConfig): DemoConfig {
+  actual = next
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(actual))
+  } catch {
+    /* almacenamiento deshabilitado: sigue en memoria */
+  }
+  oyentes.forEach((l) => l())
+  return actual
+}
+
+export function getDemoConfig(): DemoConfig {
+  return actual
+}
+
+export function suscribirDemoConfig(l: () => void): () => void {
+  oyentes.add(l)
+  return () => {
+    oyentes.delete(l)
+  }
+}
+
+export function useDemoConfig(): DemoConfig {
+  return useSyncExternalStore(suscribirDemoConfig, getDemoConfig)
+}
+
+export function guardarDemoConfig(next: DemoConfig): DemoConfig {
+  return persistir(alinearCompatibilidad(next.cupo, next.candidato))
+}
+
+export function restablecerDemoConfig(): DemoConfig {
+  return persistir(inicial())
+}

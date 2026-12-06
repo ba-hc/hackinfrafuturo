@@ -1,6 +1,99 @@
 // Modelo del frontend. El backend (Jorge) es la fuente de verdad: estos tipos
-// describen lo que el tablero necesita mostrar y se ajustan al contrato de API
-// cuando esté acordado.
+// describen lo que el tablero necesita mostrar. En modo backend, cada entidad
+// conserva en `backend` los identificadores y versiones del contrato
+// (OpenAPI v1.1.0) para enviar `expected_version` exacto en cada mutación.
+
+import type {
+  AlertAllowedAction,
+  AlertCategory,
+  AlertSeverity,
+  AlertStatus,
+  AssignmentOrigin,
+  AttemptAllowedAction,
+  AttemptTechnicalStatus,
+  CandidateAllowedAction,
+  CandidateStatus,
+  CaseStatus,
+  ContactPurpose,
+  ConversationalOutcome,
+  OfferStatus,
+  SlotAllowedAction,
+  SlotStatus,
+} from './api'
+
+/** Metadatos del cupo (SurgicalSlot + caso activo) que vienen del backend. */
+export interface MetaFila {
+  tableId: string
+  tableVersion: number | null
+  slotVersion: number
+  slotStatus: SlotStatus
+  assignmentOrigin: AssignmentOrigin
+  caseId: string | null
+  caseVersion: number | null
+  caseStatus: CaseStatus | null
+  originalCaseId: string | null
+  originalCaseVersion: number | null
+  blockCode: string
+  specialtyCode: string
+  procedureName: string
+  identityCode: string | null
+  phoneE164: string
+  externalRowId: string | null
+  alertCount: number
+  backupsExhausted: boolean
+  allowedActions: SlotAllowedAction[]
+}
+
+export interface MetaCandidato {
+  candidateVersion: number
+  patientId: string
+  identityCode: string | null
+  phoneE164: string
+  specialtyCode: string
+  blockCodes: string[]
+  status: CandidateStatus
+  listOrder: number
+  externalCandidateId: string | null
+  allowedActions: CandidateAllowedAction[]
+}
+
+export interface MetaIntento {
+  slotId: string
+  caseId: string | null
+  offerId: string | null
+  purpose: ContactPurpose
+  technicalStatus: AttemptTechnicalStatus
+  conversationalOutcome: ConversationalOutcome | null
+  phoneE164: string
+  errorDetail: string | null
+  summary: string | null
+  allowedActions: AttemptAllowedAction[]
+}
+
+export interface MetaAlerta {
+  alertVersion: number
+  slotId: string
+  caseId: string | null
+  offerId: string | null
+  severity: AlertSeverity
+  category: AlertCategory
+  status: AlertStatus
+  allowedActions: AlertAllowedAction[]
+}
+
+export interface MetaReemplazo {
+  slotId: string
+  slotVersion: number
+  approvalBatchId: string | null
+  primaryOfferId: string | null
+  backupOfferIds: string[]
+  /** candidate_id → offer_id de la oferta vigente de ese candidato. */
+  offerIds: Record<string, string>
+  /** candidate_id → estado de su oferta en el backend. */
+  offerStatus: Record<string, OfferStatus>
+  backupsExhausted: boolean
+  allowedActions: SlotAllowedAction[]
+}
 
 export type EstadoContacto =
   | 'pendiente' // aún no se llama
@@ -55,6 +148,8 @@ export interface Fila {
   original: { paciente: string; telefono: string } | null
   avisoCambio: 'pendiente' | 'hecho' | null
   escenarioDemo?: EscenarioDemo
+  /** Solo en modo backend. */
+  backend?: MetaFila
 }
 
 export interface Candidato {
@@ -73,6 +168,8 @@ export interface Candidato {
   prioridad: number
   reserva: boolean
   compromiso: string | null // id de la fila con un compromiso activo
+  /** Solo en modo backend. */
+  backend?: MetaCandidato
 }
 
 export type Proposito = 'confirmacion' | 'sondeo' | 'citacion' | 'aviso_cambio'
@@ -140,6 +237,8 @@ export interface Intento {
   estadoVoz?: EstadoVoz
   accionActual?: string | null
   escenarioDemo?: EscenarioDemo
+  /** Solo en modo backend. */
+  backend?: MetaIntento
 }
 
 export type TipoAlerta =
@@ -164,6 +263,8 @@ export interface Alerta {
   decision: 'mantener' | 'suspender' | 'devolucion' | 'resuelta' | null
   nota: string
   resuelta: string | null
+  /** Solo en modo backend. */
+  backend?: MetaAlerta
 }
 
 export type RespuestaSondeo =
@@ -196,6 +297,8 @@ export interface Reemplazo {
   citacionVence: string | null
   original: { paciente: string; telefono: string; nacimiento: string; comuna: string }
   cerrado: string | null
+  /** Solo en modo backend. */
+  backend?: MetaReemplazo
 }
 
 export type TipoEvento = 'llamada' | 'cambio' | 'decision' | 'alerta' | 'importacion' | 'sistema'
@@ -207,6 +310,8 @@ export interface Evento {
   actor: 'Eloísa' | 'Agente' | 'Coordinación' | 'Sistema'
   filaId: string | null
   texto: string
+  /** Tipo original del evento en el backend (snake_case). */
+  backendTipo?: string
 }
 
 export interface Config {

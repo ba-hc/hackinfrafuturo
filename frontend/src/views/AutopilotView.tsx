@@ -4,10 +4,11 @@ import { DecisionIsland } from '@/components/island/DecisionIsland'
 import { PabellonesStrip } from '@/components/pabellones/PabellonesStrip'
 import { EloisaStage } from '@/components/stage/EloisaStage'
 import { Dialog, useToast } from '@/components/ui'
-import { agregarFilas } from '@/data/actions'
+import { agregarFilasConRespuesta } from '@/data/actions'
+import { enfocarCupoBackend, useBackendStatus } from '@/data/backendBridge'
 import { ESPECIALIDADES, PABELLONES, fechaCorta, fechaLarga, parseDuracion, parseFecha, parseHora, parseTelefono } from '@/data/format'
 import { AYUNO, nuevaFila } from '@/data/seed'
-import { iniciarRondaAutonoma, llamar } from '@/data/sim'
+import { iniciarRondaConRespuesta, llamarConRespuesta } from '@/data/sim'
 import { getState, useStore } from '@/data/store'
 import type { Estado, Fila, Intento } from '@/data/types'
 import { validarFila, type Problema } from '@/data/validation'
@@ -84,6 +85,11 @@ export function AutopilotView() {
   const focoId = filaEnFoco?.id ?? null
   const intento = useMemo(() => (focoId ? intentoDe(intentos, focoId) : null), [intentos, focoId])
   const pendientesCount = filasDia.filter((f) => f.estadoContacto === 'pendiente' && f.estadoCirugia === 'programada').length
+
+  // Con backend, el cupo en escena se refresca en cada ciclo (detalle, elegibilidad y ofertas).
+  useEffect(() => {
+    enfocarCupoBackend(focoId)
+  }, [focoId])
 
   /** Lleva una cirugía al escenario; si es de otro día, cambia también la fecha visible. */
   const enfocar = useCallback(
@@ -184,17 +190,18 @@ export function AutopilotView() {
 
   // ---------- Acciones del escenario ----------
 
+  // En modo backend se espera la respuesta real (202 o error 409/422) antes de avisar.
   const onLlamarFila = useCallback(
-    (id: string) => {
-      const r = llamar(id)
+    async (id: string) => {
+      const r = await llamarConRespuesta(id)
       if (!r.ok) toast(r.mensaje, { tone: 'bad' })
     },
     [toast],
   )
 
-  const onIniciarRonda = useCallback(() => {
-    const r = iniciarRondaAutonoma(fecha)
-    toast(r.mensaje, { tone: r.llamadas ? 'ok' : 'bad' })
+  const onIniciarRonda = useCallback(async () => {
+    const r = await iniciarRondaConRespuesta(fecha)
+    toast(r.mensaje, { tone: r.ok ? 'ok' : 'bad' })
   }, [fecha, toast])
 
   const cerrarDialogo = useCallback(() => setDialogo(null), [])
@@ -286,6 +293,8 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
   const idDe = (c: Campo) => `${uid}-${c}`
   const [b, setB] = useState<Borrador>(BORRADOR)
   const [problemas, setProblemas] = useState<Problemas>({})
+  const [guardando, setGuardando] = useState(false)
+  const conBackend = useBackendStatus().estado === 'conectado'
 
   const cambiar = (c: Campo) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const valor = e.target.value
@@ -294,8 +303,9 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
     if (problemas[c]) setProblemas((prev) => ({ ...prev, [c]: undefined }))
   }
 
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
+    if (guardando) return
     const p: Problemas = {}
     const hora = parseHora(b.hora)
     const duracion = parseDuracion(b.duracion)
@@ -328,11 +338,22 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
       return
     }
 
-    const [id] = agregarFilas([datos])
-    const aviso = ORDEN_CAMPOS.map((c) => p[c]).find((x) => x?.nivel === 'aviso')
-    toast(`Cirugía de ${datos.paciente} agregada a las ${datos.hora} en ${datos.pabellon}.${aviso ? ` ${aviso.mensaje}` : ''}`, { tone: 'ok', ms: aviso ? 6000 : undefined })
-    onClose()
-    if (id) onCreada(id)
+    // Con backend se espera el cupo creado (y su id real); si el backend lo rechaza, el diálogo sigue abierto.
+    setGuardando(true)
+    try {
+      const r = await agregarFilasConRespuesta([datos])
+      if (!r.ok) {
+        toast(r.mensaje, { tone: 'bad', ms: 6500 })
+        return
+      }
+      const [id] = r.ids
+      const aviso = ORDEN_CAMPOS.map((c) => p[c]).find((x) => x?.nivel === 'aviso')
+      toast(`Cirugía de ${datos.paciente} agregada a las ${datos.hora} en ${datos.pabellon}.${aviso ? ` ${aviso.mensaje}` : ''}`, { tone: 'ok', ms: aviso ? 6000 : undefined })
+      onClose()
+      if (id) onCreada(id)
+    } finally {
+      setGuardando(false)
+    }
   }
 
   const campo = (c: Campo, label: string, control: (aria: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode, opts: { ancho?: boolean; ayuda?: string } = {}) => {
@@ -370,8 +391,8 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
           <button type="button" className="btn" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" form={formId} className="btn btn--primary">
-            Agregar cirugía
+          <button type="submit" form={formId} className="btn btn--primary" disabled={guardando} aria-busy={guardando || undefined}>
+            {guardando ? 'Guardando…' : 'Agregar cirugía'}
           </button>
         </>
       }
@@ -406,12 +427,18 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
         {campo('nacimiento', 'Nacimiento', (a) => (
           <input {...a} className="input tnum" inputMode="numeric" autoComplete="off" placeholder="dd-mm-aaaa" value={b.nacimiento} onChange={cambiar('nacimiento')} />
         ))}
-        {campo('comuna', 'Comuna', (a) => <input {...a} className="input" autoComplete="off" value={b.comuna} onChange={cambiar('comuna')} />)}
+        {/* El backend no guarda comuna: comprueba identidad con nacimiento y código ficticio. */}
+        {!conBackend && campo('comuna', 'Comuna', (a) => <input {...a} className="input" autoComplete="off" value={b.comuna} onChange={cambiar('comuna')} />)}
         {campo(
           'telefono',
-          'Teléfono de prueba',
-          (a) => <input {...a} className="input tnum" type="tel" inputMode="tel" autoComplete="off" placeholder="+56 9 0000 0101" value={b.telefono} onChange={cambiar('telefono')} />,
-          { ancho: true, ayuda: 'Solo números de prueba autorizados. Nacimiento y comuna son ficticios y sirven para comprobar la identidad.' },
+          'Teléfono móvil',
+          (a) => <input {...a} className="input tnum" type="tel" inputMode="tel" autoComplete="off" placeholder="+56 9 1234 5678" value={b.telefono} onChange={cambiar('telefono')} />,
+          {
+            ancho: true,
+            ayuda: conBackend
+              ? 'Móvil chileno (+56 9 XXXX XXXX). Con el backend conectado la llamada es real. Nacimiento ficticio, obligatorio para comprobar la identidad.'
+              : 'Móvil chileno (+56 9 XXXX XXXX); en la simulación usa números de prueba. Nacimiento y comuna son ficticios y sirven para comprobar la identidad.',
+          },
         )}
         {campo(
           'indicaciones',

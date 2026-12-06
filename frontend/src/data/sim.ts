@@ -1,7 +1,29 @@
 import type { Alerta, Candidato, DatosGuion, EscenarioDemo, Estado, Extraccion, Fila, Intento, Linea, Proposito, Reemplazo } from './types'
-import { getState, setState } from './store'
+import { esRemoto, getState, setState } from './store'
 import { AYUNO, nuevaFila, uid } from './seed'
 import { abrirReemplazoEn, alQuedarEnRiesgo, criteriosCandidato, elegibilidad, evento, nuevaAlerta } from './actions'
+import { especialidadCodigo, fechaApi, normalizarTelefonoE164 } from './apiMapper'
+import {
+  apiAprobarReemplazo,
+  apiAvisarCambio,
+  apiInyectarJurado,
+  apiLlamar,
+  apiLlamarVarias,
+  apiMantenerOriginal,
+  apiOfrecerReserva,
+  apiRevisarIncierto,
+  apiRonda,
+  apiSondear,
+  despachar,
+  elegibilidadBackend,
+  filasLlamables,
+  iniciarBackendBridge,
+  modoApi,
+  pendientesDeRonda,
+  prevalidarAprobacion,
+  prevalidarLlamada,
+  prevalidarSondeo,
+} from './backendBridge'
 import {
   ACCION_CAMPO,
   ETIQUETA_ESCENARIO,
@@ -15,11 +37,15 @@ import {
 import { fechaLarga, horaDe, minutos, nextWorkday, parseTelefono, ultimoDigito } from './format'
 import { tieneErrores, validarFila } from './validation'
 
-// Simulación de llamadas mientras no exista el backend con ElevenLabs y Twilio.
+// Simulación de llamadas cuando el backend local (ElevenLabs y Twilio) no está.
 // Respeta las mismas reglas: se registra el intento antes de marcar, un intento
 // a la vez por persona, reintentos dentro de la ventana y corte configurable.
 // En la simulación, el escenario de la fila (si lo hay) o el último dígito del
 // teléfono decide la respuesta.
+//
+// Con el backend conectado (modoApi()), estas mismas funciones envían la
+// operación a la API y el temporizador local queda en pausa: los reintentos,
+// el sondeo automático y las citaciones los orquesta el backend.
 
 // Ritmo de la demo en vivo: ágil, pero se alcanza a leer cada línea.
 const T_MARCAR = 1100
@@ -203,6 +229,8 @@ function vigente(intentoId: string): Intento | null {
  * sondeo no asigna ni promete nada; aprobar sigue siendo decisión de coordinación.
  */
 function programarSondeo(filaId: string) {
+  // Con backend, el sondeo automático lo inicia el backend (auto_probe_on_at_risk).
+  if (esRemoto()) return
   later(T_AUTO_SONDEO, () => {
     const s = getState()
     const f = s.filas.find((x) => x.id === filaId)
@@ -220,6 +248,12 @@ alQuedarEnRiesgo(programarSondeo)
 // ---------- Confirmación ----------
 
 export function llamar(filaId: string): Respuesta {
+  if (modoApi()) {
+    const pre = prevalidarLlamada(filaId)
+    if (pre) return pre
+    const f = getState().filas.find((x) => x.id === filaId)
+    return despachar(apiLlamar(filaId), `Llamando a ${f?.paciente ?? 'la persona'}.`)
+  }
   const s = getState()
   const f = s.filas.find((x) => x.id === filaId)
   if (!f) return { ok: false, mensaje: 'La fila ya no existe.' }
@@ -346,6 +380,11 @@ function encolarLlamadas(filas: Fila[], todas: Fila[]): { llamadas: number; omit
 }
 
 export function llamarVarias(ids: string[]): { llamadas: number; omitidas: number } {
+  if (modoApi()) {
+    const { llamables, omitidas } = filasLlamables(ids)
+    if (llamables.length) despachar(apiLlamarVarias(ids), '')
+    return { llamadas: llamables.length, omitidas }
+  }
   const s = getState()
   const set = new Set(ids)
   return encolarLlamadas(
@@ -359,6 +398,12 @@ export function iniciarRondaAutonoma(fecha: string): { llamadas: number; mensaje
   const s = getState()
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fechaLarga(fecha).toLowerCase() : fecha
   if (s.jornadasCerradas.includes(fecha)) return { llamadas: 0, mensaje: `La jornada del ${dia} ya está cerrada.` }
+  if (modoApi()) {
+    const n = pendientesDeRonda(fecha).length
+    if (!n) return { llamadas: 0, mensaje: `No quedan cirugías pendientes de llamar el ${dia}.` }
+    despachar(apiRonda(fecha), '')
+    return { llamadas: n, mensaje: `Ronda autónoma: ${n} ${n === 1 ? 'llamada' : 'llamadas'} para el ${dia}, en orden de hora.` }
+  }
   const pendientes = s.filas
     .filter((f) => f.fecha === fecha && f.estadoContacto === 'pendiente' && f.estadoCirugia === 'programada')
     .sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99') || a.pabellon.localeCompare(b.pabellon))
@@ -371,8 +416,24 @@ export function iniciarRondaAutonoma(fecha: string): { llamadas: number; mensaje
   return { llamadas, mensaje }
 }
 
+/** Igual que llamar(), pero espera la respuesta real del backend (para mostrar el resultado exacto). */
+export function llamarConRespuesta(filaId: string): Promise<Respuesta> {
+  return modoApi() ? apiLlamar(filaId) : Promise.resolve(llamar(filaId))
+}
+
+/** Igual que iniciarRondaAutonoma(), pero espera la respuesta real del backend. */
+export function iniciarRondaConRespuesta(fecha: string): Promise<{ ok: boolean; llamadas: number; mensaje: string }> {
+  if (modoApi()) return apiRonda(fecha)
+  const r = iniciarRondaAutonoma(fecha)
+  return Promise.resolve({ ok: r.llamadas > 0, ...r })
+}
+
 /** Un intento incierto se revisa antes de volver a marcar. */
 export function revisarIncierto(intentoId: string) {
+  if (modoApi()) {
+    despachar(apiRevisarIncierto(intentoId), '')
+    return
+  }
   setState((s) => {
     const i = s.intentos.find((x) => x.id === intentoId)
     if (!i || i.estado !== 'incierto') return s
@@ -396,11 +457,10 @@ export interface JuradoInput {
 
 /** Datos ficticios de identidad que la persona del jurado dice en la llamada. */
 export const IDENTIDAD_JURADO = { nacimiento: '12-05-1980', comuna: 'Providencia' } as const
+/** Código ficticio (no es un RUT) con que el backend comprueba la identidad del jurado. */
+export const CODIGO_JURADO = 'FICT-120580'
 
 const BLOQUE_JURADO = { hora: '09:30', pabellon: 'Pabellón 2', especialidad: 'Cirugía general', duracion: 60 } as const
-
-// Ruta provisional: el contrato de API lo define el backend. Ajustar cuando esté acordado.
-const RUTA_LLAMADA_DEMO = '/api/demo/llamada'
 
 /** Día 1 del escenario: el próximo día hábil si tiene cirugías; si no, el primer día con datos (igual que el tablero). */
 function diaDemo(s: Estado): string {
@@ -408,42 +468,41 @@ function diaDemo(s: Estado): string {
   return s.filas.some((f) => f.fecha === prox) ? prox : s.filas[0]?.fecha || prox
 }
 
-/** URL del backend local, solo si apunta a este equipo. */
-function apiLocal(): string | null {
-  const url: unknown = import.meta.env.VITE_API_URL
-  if (typeof url !== 'string' || !url.trim()) return null
-  try {
-    const u = new URL(url)
-    if (!['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)) return null
-    return `${u.origin}${u.pathname.replace(/\/+$/, '')}`
-  } catch {
-    return null
-  }
-}
+const TELEFONO_INVALIDO = 'Usa un móvil chileno: +56 9 y 8 dígitos, por ejemplo +56 9 1234 5678.'
 
-/** Aviso no bloqueante al backend local; si falla, la simulación sigue igual. */
-function notificarBackend(cuerpo: Record<string, string | number>) {
-  const base = apiLocal()
-  if (!base) return
-  try {
-    fetch(`${base}${RUTA_LLAMADA_DEMO}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }).catch(() => {
-      /* sin backend: sigue la simulación local */
-    })
-  } catch {
-    /* sin backend: sigue la simulación local */
-  }
-}
+export type ResultadoJurado = { ok: boolean; filaId: string; mensaje: string }
 
 /**
- * Deja a la persona del jurado en el cupo de las 09:30 en Pabellón 2 del día 1
- * y la llama de inmediato. Si la fila ya se había probado, limpia sus alertas,
- * reemplazos y compromisos antes de volver a llamar.
+ * Deja a la persona del jurado en el cupo de las 09:30 en Pabellón 2 y la llama.
+ * - Modo backend: crea la tabla del día si falta, crea o actualiza el cupo con el
+ *   nombre y el móvil en E.164 y llama con POST /slots/{id}/contact. Un número del
+ *   rango sintético (+56900000xxx) responde 422 y se explica sin marcar.
+ * - Modo local: simulación con el escenario elegido. Si la fila ya se había
+ *   probado, limpia sus alertas, reemplazos y compromisos antes de volver a llamar.
  */
-export function inyectarJuradoYLlamar(input: JuradoInput): { ok: boolean; filaId: string; mensaje: string } {
+export async function inyectarJuradoYLlamar(input: JuradoInput): Promise<ResultadoJurado> {
   const nombre = input.nombre.trim().replace(/\s+/g, ' ')
-  const telefono = parseTelefono(input.telefono)
   if (!nombre) return { ok: false, filaId: '', mensaje: 'Escribe el nombre de la persona que recibirá la llamada.' }
-  if (!telefono) return { ok: false, filaId: '', mensaje: 'El teléfono debe tener 9 dígitos y empezar con 9, por ejemplo +56 9 0000 0101.' }
+  if (modoApi()) {
+    const e164 = normalizarTelefonoE164(input.telefono)
+    if (!e164) return { ok: false, filaId: '', mensaje: TELEFONO_INVALIDO }
+    return apiInyectarJurado({
+      nombre,
+      telefonoE164: e164,
+      nacimiento: fechaApi(IDENTIDAD_JURADO.nacimiento) ?? '1980-05-12',
+      codigo: CODIGO_JURADO,
+      hora: BLOQUE_JURADO.hora,
+      pabellon: BLOQUE_JURADO.pabellon,
+      especialidad: especialidadCodigo(BLOQUE_JURADO.especialidad),
+      duracion: BLOQUE_JURADO.duracion,
+    })
+  }
+  return inyectarJuradoLocal(nombre, input)
+}
+
+function inyectarJuradoLocal(nombre: string, input: JuradoInput): ResultadoJurado {
+  const telefono = parseTelefono(input.telefono)
+  if (!telefono) return { ok: false, filaId: '', mensaje: TELEFONO_INVALIDO }
   const escenario: EscenarioDemo = input.escenario ?? 'riesgo_anticoagulante'
 
   const s0 = getState()
@@ -493,7 +552,6 @@ export function inyectarJuradoYLlamar(input: JuradoInput): { ok: boolean; filaId
     }
   })
 
-  notificarBackend({ filaId, nombre, telefono, escenario, fecha, hora: BLOQUE_JURADO.hora, pabellon: BLOQUE_JURADO.pabellon })
   const r = llamar(filaId)
   return { ok: r.ok, filaId, mensaje: r.ok ? `Llamando a ${nombre}: cupo de las ${BLOQUE_JURADO.hora} en ${BLOQUE_JURADO.pabellon}.` : r.mensaje }
 }
@@ -504,6 +562,7 @@ export function avisarCambio(filaId: string): Respuesta {
   const s = getState()
   const f = s.filas.find((x) => x.id === filaId)
   if (!f) return { ok: false, mensaje: 'La fila ya no existe.' }
+  if (modoApi()) return despachar(apiAvisarCambio(filaId), `Avisando el cambio a ${f.original?.paciente ?? f.paciente}.`)
   if (intentoActivo(s, filaId)) return { ok: true, mensaje: `Ya hay una llamada en curso con ${f.paciente}.` }
   const texto = `Le llamo por un cambio en su cirugía: ahora es el ${fechaLarga(f.fecha).toLowerCase()} a las ${f.hora}, en ${f.pabellon}. Las indicaciones no cambian.`
   const intento = crearIntento(s, { filaId, candidatoId: null, proposito: 'aviso_cambio', destinatario: f.paciente, telefono: f.telefono, numero: 1 })
@@ -550,17 +609,31 @@ export function compatibilidadCandidato(f: Fila, c: Candidato, s: Estado = getSt
   const criterios = criteriosCandidato(f, c, s)
   const cumplidos = criterios.filter((x) => x.ok)
   const fallidos = criterios.filter((x) => !x.ok)
-  const otroCompromiso = !!c.compromiso && c.compromiso !== f.id
+  // En modo backend también cuentan el compromiso y la disponibilidad que informa el backend.
+  const razonesApi = f.backend ? elegibilidadBackend(f.id)?.razones.get(c.id) : undefined
+  const otroCompromiso =
+    c.compromiso !== f.id && (!!c.compromiso || !!razonesApi?.has('active_commitment_conflict'))
+  const noDisponible = !!razonesApi?.has('candidate_unavailable')
   return {
     porcentaje: Math.round((cumplidos.length / criterios.length) * 100),
     // Asignación única: con otro compromiso activo no se puede aprobar aunque calce.
-    compatible: !fallidos.length && !otroCompromiso,
+    compatible: !fallidos.length && !otroCompromiso && !noDisponible,
     // Primero lo que impide la asignación, luego lo que calza.
-    razones: [...(otroCompromiso ? ['Ya tiene otro cupo asignado'] : []), ...fallidos.map((x) => x.razon), ...cumplidos.map((x) => x.razon)],
+    razones: [
+      ...(otroCompromiso ? ['Ya tiene otro cupo asignado'] : []),
+      ...(noDisponible ? ['No está disponible'] : []),
+      ...fallidos.map((x) => x.razon),
+      ...cumplidos.map((x) => x.razon),
+    ],
   }
 }
 
 export function sondear(reemplazoId: string): Respuesta {
+  if (modoApi()) {
+    const pre = prevalidarSondeo(reemplazoId)
+    if (pre) return pre
+    return despachar(apiSondear(reemplazoId), 'Consultando disponibilidad a los candidatos elegibles, en orden de prioridad.')
+  }
   const s = getState()
   const r = s.reemplazos.find((x) => x.id === reemplazoId)
   if (!r) return { ok: false, mensaje: 'El caso ya no existe.' }
@@ -632,6 +705,13 @@ function sondearUno(reemplazoId: string, c: Candidato, alTerminar: () => void) {
 }
 
 export function aprobarReemplazo(reemplazoId: string, aprobadoId: string, suplentes: string[]): Respuesta & { repetido?: boolean } {
+  if (modoApi()) {
+    // Aprobación transaccional e idempotente en el backend (Idempotency-Key + expected_version).
+    const pre = prevalidarAprobacion(reemplazoId)
+    if (pre) return pre
+    const nombre = getState().candidatos.find((x) => x.id === aprobadoId)?.nombre ?? 'el candidato'
+    return despachar(apiAprobarReemplazo(reemplazoId, aprobadoId, suplentes), `Reemplazo aprobado. Citando a ${nombre}.`)
+  }
   const s = getState()
   const r = s.reemplazos.find((x) => x.id === reemplazoId)
   if (!r) return { ok: false, mensaje: 'El caso ya no existe.' }
@@ -763,6 +843,10 @@ export function ofrecerReserva(reemplazoId: string, candidatoId: string): Respue
   const s = getState()
   const r = s.reemplazos.find((x) => x.id === reemplazoId)
   if (!r || r.estado !== 'agotado') return { ok: false, mensaje: 'La reserva se usa solo cuando se agotan los suplentes.' }
+  if (modoApi()) {
+    const nombre = s.candidatos.find((x) => x.id === candidatoId)?.nombre ?? 'la reserva'
+    return despachar(apiOfrecerReserva(reemplazoId, candidatoId), `Citando a ${nombre}.`)
+  }
   const f = s.filas.find((x) => x.id === r.filaId)
   const c = s.candidatos.find((x) => x.id === candidatoId)
   if (!f || !c) return { ok: false, mensaje: 'No encontré el cupo o el candidato.' }
@@ -783,6 +867,15 @@ export function mantenerOriginal(reemplazoId: string): Respuesta {
   if (!r) return { ok: false, mensaje: 'El caso ya no existe.' }
   const f = s.filas.find((x) => x.id === r.filaId)
   if (!f) return { ok: false, mensaje: 'El cupo ya no existe.' }
+  if (modoApi()) {
+    // Tras aprobar, el backend no desplaza al candidato: registra la reaparición y abre una alerta.
+    const p = apiMantenerOriginal(reemplazoId)
+    if (r.aprobado) {
+      despachar(p, '')
+      return { ok: false, mensaje: 'El reemplazo ya está aprobado: el caso del original se deriva a la bandeja de alertas.' }
+    }
+    return despachar(p, `${r.original.paciente} mantiene su hora. Sondeo cerrado.`)
+  }
   if (r.aprobado) {
     // Después de aprobar, el original no desplaza al candidato: se deriva a coordinación.
     setState((st) => ({
@@ -809,6 +902,8 @@ let iniciado = false
 export function iniciarSimulacion() {
   if (iniciado) return
   iniciado = true
+  // Consulta /api/v1/health; si el backend responde, el tablero pasa a modo backend.
+  iniciarBackendBridge()
   // Al recargar, una llamada que estaba en curso queda incierta: se revisa antes de volver a marcar.
   setState((s) => {
     const enVuelo = s.intentos.filter((i) => i.estado === 'marcando' || i.estado === 'en_curso')
@@ -837,6 +932,8 @@ export function iniciarSimulacion() {
 }
 
 function tick() {
+  // Con backend, reintentos, cortes y plazos de citación los maneja su scheduler.
+  if (esRemoto()) return
   const s = getState()
   const now = Date.now()
   // Reintentos vencidos

@@ -42,11 +42,11 @@ function Shell() {
     document.title = `${titulos[vista]} · eloisa`
   }, [vista])
 
-  // Desde cualquier vista, la llamada al jurado vuelve al escenario con su cupo (09:30) en foco.
+  // Desde cualquier vista, la llamada de demo vuelve al escenario con su cupo en foco.
   const onJuradoCalled = useCallback(
-    (filaId: string) => {
+    (filaId: string, fechaCupo?: string) => {
       const fila = getState().filas.find((f) => f.id === filaId)
-      setFecha(fila?.fecha || nextWorkday())
+      setFecha(fechaCupo || fila?.fecha || nextWorkday())
       ir('tablero', { filaId })
     },
     [ir, setFecha],
