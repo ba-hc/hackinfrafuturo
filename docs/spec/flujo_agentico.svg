@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="950" viewBox="0 0 1600 950" role="img" aria-labelledby="titulo descripcion" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="titulo">Flujo propuesto de Pabellón Lleno</title>
+  <desc id="descripcion">El jueves la jefatura aprueba la tabla, la lista de condicionales y el protocolo. El agente de contacto avisa, llama y confirma. Según la respuesta, la cirugía queda confirmada, se abre el cupo o la alerta clínica pasa a enfermería o anestesia. Si el cupo se abre, el agente de reemplazo llama al siguiente condicional. Un verificador revisa cada llamada y todo queda en un registro de eventos.</desc>
+  <defs>
+    <marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/>
+    </marker>
+    <marker id="flechaAzul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2F6FDE"/>
+    </marker>
+    <style>
+      rect { stroke-width: 2; }
+      .titulo { font-size: 24px; font-weight: 700; fill: #111827; }
+      .bajada { font-size: 14px; fill: #4B5563; }
+      .fase { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; fill: #6B7280; }
+      .t { font-size: 15px; font-weight: 700; }
+      .l { font-size: 14px; }
+      .s { font-size: 12.5px; }
+      .persona { fill: #FFF4E0; stroke: #D98200; }
+      .agente { fill: #E6F0FF; stroke: #2F6FDE; }
+      .codigo { fill: #F0F2F5; stroke: #7A8696; }
+      .verificador { fill: #F1E9FF; stroke: #7B4FD6; }
+      .ok { fill: #E5F6EA; stroke: #2E9E55; }
+      .abierto { fill: #FDECEC; stroke: #D64545; }
+      .alerta { fill: #FFF9D6; stroke: #C9A400; }
+      .neutro { fill: #FFFFFF; stroke: #9AA5B1; }
+      .linea { fill: none; stroke: #4B5563; stroke-width: 2; }
+      .reserva { fill: none; stroke: #2F6FDE; stroke-width: 2; stroke-dasharray: 7 5; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1600" height="950" fill="#FFFFFF" stroke="none"/>
+
+  <!-- Encabezado -->
+  <text class="titulo" x="40" y="48">Flujo propuesto: una aprobación por semana y el agente ejecuta</text>
+  <text class="bajada" x="40" y="74">Propuesta por confirmar. Sigue las orientaciones técnicas del Minsal de proceso quirúrgico y de contactabilidad.</text>
+
+  <!-- Leyenda -->
+  <g font-size="13" fill="#1F2933">
+    <rect class="persona" x="1130" y="34" width="16" height="16" rx="4"/><text x="1153" y="47">Persona</text>
+    <rect class="agente" x="1225" y="34" width="16" height="16" rx="4"/><text x="1248" y="47">Agente de voz</text>
+    <rect class="codigo" x="1360" y="34" width="16" height="16" rx="4"/><text x="1383" y="47">Código</text>
+    <rect class="verificador" x="1450" y="34" width="16" height="16" rx="4"/><text x="1473" y="47">Verificador</text>
+  </g>
+
+  <!-- Fases -->
+  <text class="fase" x="40" y="106">JUEVES</text>
+  <text class="fase" x="330" y="106">JUEVES Y VIERNES</text>
+  <text class="fase" x="630" y="106">24 A 72 HORAS ANTES</text>
+  <text class="fase" x="920" y="106">RESULTADO DE LA LLAMADA</text>
+  <text class="fase" x="1260" y="106">CUPO ABIERTO</text>
+
+  <!-- Conexiones -->
+  <path class="linea" d="M290,300 H330" marker-end="url(#flecha)"/>
+  <path class="linea" d="M310,300 V177 H330" marker-end="url(#flecha)"/>
+  <path class="linea" d="M590,300 H630" marker-end="url(#flecha)"/>
+  <path class="linea" d="M880,300 H900"/>
+  <path class="linea" d="M900,180 V444"/>
+  <path class="linea" d="M900,180 H920" marker-end="url(#flecha)"/>
+  <path class="linea" d="M900,268 H920" marker-end="url(#flecha)"/>
+  <path class="linea" d="M900,356 H920" marker-end="url(#flecha)"/>
+  <path class="linea" d="M900,444 H920" marker-end="url(#flecha)"/>
+  <path class="linea" d="M1070,474 V510" marker-end="url(#flecha)"/>
+  <path class="linea" d="M990,600 V630" marker-end="url(#flecha)"/>
+  <path class="linea" d="M1150,600 V630" marker-end="url(#flecha)"/>
+  <path class="linea" d="M1220,268 H1260" marker-end="url(#flecha)"/>
+  <path class="linea" d="M1220,356 H1240 V268"/>
+  <path class="linea" d="M1220,652 H1240 V356"/>
+  <path class="linea" d="M1410,296 V330" marker-end="url(#flecha)"/>
+  <path class="linea" d="M1410,440 V480" marker-end="url(#flecha)"/>
+  <path class="linea" d="M1560,415 H1580 V613 H1560" marker-end="url(#flecha)"/>
+  <path class="reserva" d="M590,177 H608 V130 H1580 V360 H1560" marker-end="url(#flechaAzul)"/>
+  <text class="s" x="640" y="150" fill="#2F6FDE">lista de reserva ya confirmada</text>
+
+  <!-- Dónde entra una persona -->
+  <rect x="40" y="452" width="6" height="112" rx="3" fill="#D98200" stroke="none"/>
+  <g fill="#3D2A00">
+    <text class="t" x="62" y="470">Una persona entra solo en tres momentos</text>
+    <text class="l" x="62" y="498">1. El jueves, al aprobar la tabla, la lista de condicionales y el protocolo.</text>
+    <text class="l" x="62" y="522">2. Ante una alerta clínica, para decidir si la cirugía se mantiene.</text>
+    <text class="l" x="62" y="546">3. Si se agota la lista de condicionales o el verificador no coincide.</text>
+  </g>
+
+  <!-- Jueves: la única aprobación -->
+  <rect class="persona" x="40" y="215" width="250" height="170" rx="10"/>
+  <g text-anchor="middle" fill="#3D2A00">
+    <text class="t" x="165" y="246">Jefatura aprueba</text>
+    <text class="l" x="165" y="276">tabla de la semana</text>
+    <text class="l" x="165" y="298">condicionales en orden</text>
+    <text class="l" x="165" y="320">protocolo y guion</text>
+    <text class="s" x="165" y="362" font-style="italic">Única aprobación de la semana</text>
+  </g>
+
+  <!-- Jueves y viernes -->
+  <rect class="agente" x="330" y="135" width="260" height="84" rx="10"/>
+  <g text-anchor="middle" fill="#0B2A5B">
+    <text class="t" x="460" y="162">Agente de contacto</text>
+    <text class="l" x="460" y="184">Llama a los condicionales:</text>
+    <text class="l" x="460" y="204">«¿acepta quedar en reserva?»</text>
+  </g>
+  <rect class="agente" x="330" y="245" width="260" height="110" rx="10"/>
+  <g text-anchor="middle" fill="#0B2A5B">
+    <text class="t" x="460" y="280">Agente de contacto</text>
+    <text class="l" x="460" y="304">Aviso y primera llamada:</text>
+    <text class="l" x="460" y="324">disponibilidad e indicaciones</text>
+  </g>
+
+  <!-- 24 a 72 horas antes -->
+  <rect class="agente" x="630" y="245" width="250" height="110" rx="10"/>
+  <g text-anchor="middle" fill="#0B2A5B">
+    <text class="t" x="755" y="272">Agente de contacto</text>
+    <text class="l" x="755" y="295">Llamada de confirmación:</text>
+    <text class="l" x="755" y="315">identidad, fecha, hora</text>
+    <text class="l" x="755" y="335">e indicaciones</text>
+  </g>
+
+  <!-- Resultado de la llamada -->
+  <rect class="ok" x="920" y="150" width="300" height="60" rx="10"/>
+  <g text-anchor="middle" fill="#0E3D1F">
+    <text class="t" x="1070" y="176">Confirma</text>
+    <text class="s" x="1070" y="196">queda confirmada</text>
+  </g>
+  <rect class="neutro" x="920" y="238" width="300" height="60" rx="10"/>
+  <g text-anchor="middle" fill="#1F2933">
+    <text class="t" x="1070" y="264">No puede o rechaza</text>
+    <text class="s" x="1070" y="284">el agente libera la hora</text>
+  </g>
+  <rect class="neutro" x="920" y="326" width="300" height="60" rx="10"/>
+  <g text-anchor="middle" fill="#1F2933">
+    <text class="t" x="1070" y="352">Sin contacto al corte</text>
+    <text class="s" x="1070" y="372">«no confirmado», nunca «inasistente»</text>
+  </g>
+  <rect class="alerta" x="920" y="414" width="300" height="60" rx="10"/>
+  <g text-anchor="middle" fill="#4A3B00">
+    <text class="t" x="1070" y="440">Alerta clínica</text>
+    <text class="s" x="1070" y="460">medicamento, síntoma o examen</text>
+  </g>
+  <rect class="persona" x="920" y="510" width="300" height="90" rx="10"/>
+  <g text-anchor="middle" fill="#3D2A00">
+    <text class="t" x="1070" y="537">Enfermería o anestesia decide</text>
+    <text class="l" x="1070" y="559">el agente no opina: deriva</text>
+    <text class="l" x="1070" y="579">con la cita textual</text>
+  </g>
+  <rect class="ok" x="920" y="630" width="140" height="44" rx="10"/>
+  <g text-anchor="middle" fill="#0E3D1F">
+    <text class="l" x="990" y="649" font-weight="700">Mantiene</text>
+    <text class="s" x="990" y="666">sigue confirmada</text>
+  </g>
+  <rect class="abierto" x="1080" y="630" width="140" height="44" rx="10"/>
+  <g text-anchor="middle" fill="#5A1010">
+    <text class="l" x="1150" y="649" font-weight="700">Suspende</text>
+    <text class="s" x="1150" y="666">se abre el cupo</text>
+  </g>
+
+  <!-- Cupo abierto -->
+  <rect class="abierto" x="1260" y="240" width="300" height="56" rx="10"/>
+  <text x="1410" y="274" text-anchor="middle" font-size="16" font-weight="700" fill="#5A1010">Cupo abierto</text>
+  <rect class="agente" x="1260" y="330" width="300" height="110" rx="10"/>
+  <g text-anchor="middle" fill="#0B2A5B">
+    <text class="t" x="1410" y="362">Agente de reemplazo</text>
+    <text class="l" x="1410" y="386">Llama al siguiente condicional</text>
+    <text class="l" x="1410" y="406">compatible, en el orden aprobado</text>
+  </g>
+  <rect class="ok" x="1260" y="480" width="300" height="70" rx="10"/>
+  <g text-anchor="middle" fill="#0E3D1F">
+    <text class="t" x="1410" y="509">Acepta: cupo asignado</text>
+    <text class="s" x="1410" y="531">aviso a jefatura, que puede revertir</text>
+  </g>
+  <rect class="persona" x="1260" y="585" width="300" height="56" rx="10"/>
+  <text class="l" x="1410" y="618" text-anchor="middle" font-weight="700" fill="#3D2A00">Lista agotada: decide la jefatura</text>
+
+  <!-- Lo que corre en paralelo -->
+  <rect class="verificador" x="40" y="710" width="495" height="106" rx="10"/>
+  <g fill="#2E1A5E">
+    <text class="fase" x="58" y="733" fill="#6B4FB0">DESPUÉS DE CADA LLAMADA</text>
+    <text class="t" x="58" y="758">Verificador</text>
+    <text class="l" x="58" y="781">compara transcripción, registro y guion;</text>
+    <text class="l" x="58" y="801">si no coincide, pasa a una persona</text>
+  </g>
+  <rect class="codigo" x="552" y="710" width="495" height="106" rx="10"/>
+  <g fill="#1F2933">
+    <text class="fase" x="570" y="733">LA VÍSPERA</text>
+    <text class="t" x="570" y="758">Barrido de la tabla de mañana</text>
+    <text class="l" x="570" y="781">cada cupo en estado final;</text>
+    <text class="l" x="570" y="801">informe a la reunión de tabla</text>
+  </g>
+  <rect class="codigo" x="1064" y="710" width="496" height="106" rx="10"/>
+  <g fill="#1F2933">
+    <text class="fase" x="1082" y="733">DESPUÉS DE LA CIRUGÍA</text>
+    <text class="t" x="1082" y="758">Resultado real</text>
+    <text class="l" x="1082" y="781">operado, o suspendido y por qué;</text>
+    <text class="l" x="1082" y="801">cupos rellenados, contacto y alertas</text>
+  </g>
+
+  <!-- Lo que sostiene todo -->
+  <rect class="codigo" x="40" y="834" width="1520" height="40" rx="10"/>
+  <text class="l" x="58" y="859" fill="#1F2933"><tspan font-weight="700">Orquestador (código, sin modelo):</tspan> decide a quién llamar, cuándo, cuántos intentos y en qué orden, siempre dentro de lo aprobado el jueves.</text>
+  <rect x="40" y="884" width="1520" height="40" rx="10" fill="#1F2933" stroke="#1F2933"/>
+  <text class="l" x="58" y="909" fill="#FFFFFF"><tspan font-weight="700">Registro de eventos y transcripciones:</tspan> cada paso queda con hora, origen, responsable, versión del guion y número de intento.</text>
+</svg>
