@@ -4,7 +4,7 @@
 
 ## 1. Alcance y segmento
 
-Preservar y recuperar capacidad quirúrgica mediante la automatización del workflow de coordinación prequirúrgica, desde la tabla programada hasta su confirmación o modificación autorizada. La especificación operativa se modela sobre el hospital público chileno; la hipótesis comercial propone validar primero en unidades de cirugía mayor ambulatoria (CMA) privadas y expandir después. La elección de segmento sigue abierta. La [demo local](../product.md#1-objetivo-y-límites) usa un escenario sintético de coordinación quirúrgica.
+Preservar y recuperar capacidad quirúrgica mediante la automatización del workflow de coordinación prequirúrgica, desde la tabla programada hasta su confirmación o modificación autorizada. El segmento comercial inicial aprobado son unidades de cirugía mayor ambulatoria (CMA) de alto volumen, con entrada por clínicas privadas y expansión posterior a hospitales públicos. La demo operativa modela un hospital público chileno con datos sintéticos. La aprobación no equivale a validación de mercado. Ver la [demo local](../product.md#1-objetivo-y-límites).
 
 **Status quo:** gestores prequirúrgicos, llamadas, reuniones de tabla, planillas, sistemas hospitalarios y pacientes condicionales. Resuelven parte del problema; la oportunidad es reducir trabajo de coordinación y pérdidas de capacidad que persisten, no reemplazar indiscriminadamente esos mecanismos.
 
@@ -72,11 +72,11 @@ Flujo de valor: **anticipar → resolver → preservar → recuperar cuando corr
 
 **Matiz obligatorio:** la norma MINSAL ya asigna a la UPPQ coordinar el reemplazo cuando alguien no confirma (EV-021) y define pacientes condicionales en suplencia (EV-022). La hipótesis no es que el reemplazo manual no exista, sino que no hay una solución en uso que lo automatice llamando a la lista de espera. No convertir H-009 en una afirmación de mercado.
 
-**Hipótesis comercial:** el registro no contiene una hipótesis formal de precio ni disposición a pagar. H-005 (rol que autoriza una prueba) es la más cercana a adopción y se sintetiza en [domain.md](domain.md#7-hipótesis-operacionales-y-regulatorias-pendientes). Segmento de entrada, precio y modelo de adopción se retoman en el Lean Canvas v1.0; no se consolidan aquí.
+**Hipótesis comercial:** el segmento inicial ya está aprobado (CMA de alto volumen, entrada por clínicas privadas, expansión posterior a hospitales públicos); la aprobación no es validación de mercado. El registro no contiene una hipótesis formal de precio ni disposición a pagar. H-005 (rol que autoriza una prueba) es la más cercana a adopción y se sintetiza en [domain.md](domain.md#7-hipótesis-operacionales-y-regulatorias-pendientes). Precio y modelo de adopción quedan para el Lean Canvas v1.0; no se consolidan aquí.
 
 ## 5. Decisiones y pendientes de alineación
 
-- **Segmento de entrada:** no resuelto. Este benchmark examina la hipótesis de CMA privada. El escenario de la demo parte del flujo de coordinación descrito para el hospital público.
+- **Segmento comercial:** definido para CMA de alto volumen, con entrada por clínicas privadas y expansión posterior a hospitales públicos. La demo parte del flujo del hospital público. La validación de mercado sigue pendiente.
 - Mantener el problema y el segmento acordados; no pivotar únicamente por la existencia de competidores.
 - Contrastar el producto de Benja con el flujo diferencial y seleccionar qué capacidades serán realmente demostrables. Evitar anunciar integraciones o automatizaciones no implementadas.
 - Medir valor incremental respecto al status quo: capacidad preservada/recuperada, cirugías efectivamente realizadas y tiempo administrativo. No confundir simulación con eficacia clínica.

@@ -6,7 +6,7 @@
 
 El problema es la pérdida de capacidad quirúrgica por fallas de coordinación entre pacientes, requisitos y recursos. No buscamos resolver todas las listas de espera ni sustituir el software hospitalario.
 
-El modelo AS-IS y la especificación se basan en el hospital público chileno. La hipótesis comercial propone validar primero en unidades de cirugía mayor ambulatoria (CMA) privadas y expandir después a hospitales. Es una tensión abierta, no una decisión tomada: cambiar de segmento cambia ventanas, roles, prioridad y reglas locales. Ver [demo de hackatón](../product.md#1-objetivo-y-límites). El volumen y la frecuencia de incidencias recuperables deben justificar el piloto.
+El modelo AS-IS y la demo operativa se basan en el hospital público chileno. El segmento comercial inicial aprobado son unidades de cirugía mayor ambulatoria (CMA) de alto volumen, con entrada por clínicas privadas y expansión posterior a hospitales públicos. La aprobación no es validación de mercado: cambiar de segmento cambia ventanas, roles, prioridad y reglas locales, y el volumen y la frecuencia de incidencias recuperables deben justificar el piloto. Ver [demo de hackatón](../product.md#1-objetivo-y-límites).
 
 ## 2. Workflow actual (AS-IS)
 
@@ -149,7 +149,7 @@ Antes del cierre, evitar «¿usarías…?», «¿te serviría…?» y «¿confia
 
 ## 9. Decisiones y preguntas abiertas
 
-- **Segmento de entrada:** CMA privada u hospital público. La especificación modela el hospital público; el benchmark propone CMA privada. No está resuelto.
+- **Segmento comercial:** aprobado para CMA de alto volumen, con entrada por clínicas privadas y expansión posterior a hospitales públicos. La demo modela un hospital público con datos sintéticos. La validación de mercado sigue pendiente.
 - ¿Cómo se gestionan las cancelaciones y suplencias en una CMA privada? ¿Quién autoriza cada cambio?
 - ¿Qué volumen, tasa de suspensión y recuperación manual tiene el establecimiento? ¿Cuántos casos son realmente abordables?
 - ¿Dónde se registra cada dato, con qué actualización y qué acceso autorizado es posible?
