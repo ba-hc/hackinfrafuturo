@@ -11,7 +11,7 @@ Guía para agentes de código y para el equipo. Contexto general en [README.md](
 
 ## Estado y estructura
 
-Solo hay documentación. La estructura acordada es:
+El backend (`backend/`) ya está implementado; `frontend/` está pendiente de creación. La estructura acordada es:
 
 | Carpeta | Responsable | Ownership |
 |---|---|---|
@@ -19,7 +19,15 @@ Solo hay documentación. La estructura acordada es:
 | `backend/` | Jorge | Exclusivo |
 | `docs/` | Ambos | Compartido; los cambios se coordinan |
 
-Cada responsable elige framework y dependencias de su aplicación. No agregar Nx, Turborepo, paquetes compartidos, Docker ni infraestructura cloud. Los comandos de instalación, ejecución y pruebas están **por definir**: quien cree cada aplicación los agrega aquí.
+Cada responsable elige framework y dependencias de su aplicación. No agregar Nx, Turborepo, paquetes compartidos, Docker ni infraestructura cloud.
+
+### Comandos
+
+- **Backend (`backend/`):**
+  - Instalar dependencias: `cd backend && uv sync`
+  - Ejecutar API local (`127.0.0.1:8000`): `cd backend && uv run uvicorn app.main:app --host 127.0.0.1 --port 8000`
+  - Pruebas, lint y contrato: `cd backend && uv run pytest -v && uv run ruff check app tests && uv run openapi-spec-validator openapi.yaml`
+- **Frontend (`frontend/`):** **por definir** (los agrega quien cree la aplicación).
 
 ## Responsables
 
