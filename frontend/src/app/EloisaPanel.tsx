@@ -14,7 +14,6 @@ import {
   Flag,
   FlaskConical,
   Hourglass,
-  IdCard,
   Megaphone,
   Phone,
   PhoneCall,
@@ -216,9 +215,7 @@ function Pipeline({ pasos }: { pasos: Paso[] }) {
 
 function Captura({ ultima }: { ultima: Intento }) {
   const d = ultima.datos!
-  const items: { label: string; icon: ReactNode; value: string; state: 'ok' | 'warn' | 'pending'; wide?: boolean }[] = [
-    { label: 'Identidad', icon: <IdCard aria-hidden />, value: d.identidad ? 'OK (2 datos)' : 'Sin verificar', state: d.identidad ? 'ok' : 'warn' },
-  ]
+  const items: { label: string; icon: ReactNode; value: string; state: 'ok' | 'warn' | 'pending'; wide?: boolean }[] = []
   if (d.asistencia) items.push({ label: 'Asistencia', icon: <CalendarCheck aria-hidden />, value: d.asistencia, state: /^asistir/i.test(d.asistencia) ? 'ok' : 'warn' })
   if (d.ayuno) items.push({ label: 'Ayuno', icon: <UtensilsCrossed aria-hidden />, value: d.ayuno, state: /repite/i.test(d.ayuno) ? 'ok' : 'warn' })
   if (d.examenes) items.push({ label: 'Exámenes', icon: <FlaskConical aria-hidden />, value: d.examenes, state: /no consultado/i.test(d.examenes) ? 'pending' : 'ok' })

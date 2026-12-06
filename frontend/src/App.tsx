@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { NavProvider, useNav, type Vista } from './app/nav'
 import { ReglasDialog } from './app/ReglasDialog'
@@ -36,7 +36,8 @@ function VolverAlEscenario() {
 }
 
 function Shell() {
-  const { vista, ir, reglas, setReglas, fecha, setFecha } = useNav()
+  const { vista, ir, reglas, setReglas, fecha, setFecha, filaActiva } = useNav()
+  const [demoAbierto, setDemoAbierto] = useState(false)
 
   useEffect(() => {
     document.title = `${titulos[vista]} · eloisa`
@@ -65,10 +66,19 @@ function Shell() {
       >
         Saltar al contenido
       </a>
-      <MinimalHeader fecha={fecha} onChangeFecha={setFecha} onNavigate={ir} onOpenReglas={() => setReglas(true)} onJuradoCalled={onJuradoCalled} />
+      <MinimalHeader
+        fecha={fecha}
+        onChangeFecha={setFecha}
+        onNavigate={ir}
+        onOpenReglas={() => setReglas(true)}
+        filaActiva={filaActiva}
+        demoAbierto={demoAbierto}
+        onDemoOpenChange={setDemoAbierto}
+        onJuradoCalled={onJuradoCalled}
+      />
       <main className="main" id="contenido" tabIndex={-1} data-vista={vista}>
         {vista === 'tablero' ? (
-          <AutopilotView />
+          <AutopilotView onAbrirDemo={() => setDemoAbierto(true)} />
         ) : (
           <>
             <VolverAlEscenario />

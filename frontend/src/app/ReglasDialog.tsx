@@ -1,13 +1,22 @@
-import { useState, type FormEvent } from 'react'
-import { RotateCcw, Scissors } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowLeftRight, Gauge, RotateCcw, Scissors } from 'lucide-react'
 import { Confirm, Dialog, useToast } from '../components/ui'
 import { actualizarConfig } from '../data/actions'
 import { bloqueDesdePabellon, normalizarTelefonoE164 } from '../data/apiMapper'
-import type { LabCandidato, LabCupo } from '../data/backendBridge'
-import { guardarDemoConfig, restablecerDemoConfig, useDemoConfig } from '../data/demoConfig'
+import { apiGuardarVelocidadVoz, apiObtenerVelocidadVoz, type LabCandidato, type LabCupo } from '../data/backendBridge'
+import {
+  actualizarVisualDemo,
+  guardarDemoConfig,
+  intercambiarParticipantesDemo,
+  restablecerDemoConfig,
+  useDemoConfig,
+  type DemoVisualConfig,
+  type IntensidadOrbe,
+  type TemaOrbe,
+} from '../data/demoConfig'
 import { PABELLONES } from '../data/format'
 import { useStore, resetDemo } from '../data/store'
-import { ESPECIALIDADES_LAB, errorCandidato, errorCupo, telefonoVisible } from '../data/testCases'
+import { ESPECIALIDADES_LAB, errorCandidato, errorCupo, primerNombre, telefonoVisible } from '../data/testCases'
 import { useNav } from './nav'
 
 const INTERVALOS = [
@@ -27,6 +36,32 @@ const PLAZOS = [
   { v: 120, label: '2 horas' },
 ]
 
+const TEMAS_ORBE: { v: TemaOrbe; label: string }[] = [
+  { v: 'aqua', label: 'Aqua Splash' },
+  { v: 'cristal', label: 'Cristal clínico' },
+  { v: 'oceano', label: 'Océano profundo' },
+]
+
+const INTENSIDADES_ORBE: { v: IntensidadOrbe; label: string }[] = [
+  { v: 'calma', label: 'Calma' },
+  { v: 'normal', label: 'Normal' },
+  { v: 'alta', label: 'Alta' },
+]
+
+const PRESETS_VELOCIDAD: { v: number; label: string }[] = [
+  { v: 0.88, label: '0.88× Pausada' },
+  { v: 1.0, label: '1.00× Normal' },
+  { v: 1.08, label: '1.08× Fluida' },
+  { v: 1.18, label: '1.18× Rápida' },
+]
+
+function etiquetaVelocidad(v: number): string {
+  if (v <= 0.92) return 'Pausada'
+  if (v <= 1.04) return 'Normal'
+  if (v <= 1.12) return 'Fluida'
+  return 'Rápida'
+}
+
 type Pestana = 'demo' | 'reglas'
 
 export function ReglasDialog() {
@@ -38,12 +73,37 @@ export function ReglasDialog() {
   const [pestana, setPestana] = useState<Pestana>('demo')
   const [reset, setReset] = useState(false)
 
-  // Borrador editable de los datos del caso demo (Escenario 2).
   const [cupo, setCupo] = useState<LabCupo>(demo.cupo)
   const [telInicial, setTelInicial] = useState(() => telefonoVisible(demo.cupo.paciente.telefonoE164))
   const [cand, setCand] = useState<LabCandidato>(demo.candidato)
   const [telReemplazo, setTelReemplazo] = useState(() => telefonoVisible(demo.candidato.persona.telefonoE164))
+  const [visual, setVisual] = useState<DemoVisualConfig>(demo.visual)
   const [errorDemo, setErrorDemo] = useState<string | null>(null)
+
+  const [velocidadVoz, setVelocidadVoz] = useState(1.08)
+  const [velocidadInicial, setVelocidadInicial] = useState<number | null>(null)
+  const [rangoVoz, setRangoVoz] = useState({ min: 0.7, max: 1.2 })
+  const [vozDisponible, setVozDisponible] = useState(false)
+  const [cargandoVoz, setCargandoVoz] = useState(true)
+  const [guardandoVoz, setGuardandoVoz] = useState(false)
+  const [notaVoz, setNotaVoz] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelado = false
+    void (async () => {
+      const r = await apiObtenerVelocidadVoz()
+      if (cancelado) return
+      setVelocidadVoz(r.speed)
+      setVelocidadInicial(r.available ? r.speed : null)
+      setRangoVoz({ min: r.min, max: r.max })
+      setVozDisponible(r.available)
+      setNotaVoz(r.mensaje)
+      setCargandoVoz(false)
+    })()
+    return () => {
+      cancelado = true
+    }
+  }, [])
 
   const close = () => setReglas(false)
 
@@ -62,8 +122,14 @@ export function ReglasDialog() {
     if (errorDemo) setErrorDemo(null)
   }
 
-  const guardarDemo = (e?: FormEvent) => {
+  const cambiarVisual = (patch: Partial<DemoVisualConfig>) => {
+    setVisual((prev) => ({ ...prev, ...patch }))
+    actualizarVisualDemo(patch)
+  }
+
+  const guardarDemo = async (e?: FormEvent) => {
     e?.preventDefault()
+    if (guardandoVoz) return
     const e164Inicial = normalizarTelefonoE164(telInicial)
     if (!e164Inicial) {
       setErrorDemo('El teléfono del paciente inicial debe ser un móvil chileno (+56 9 XXXX XXXX).')
@@ -88,6 +154,7 @@ export function ReglasDialog() {
     }
     const candLimpio: LabCandidato = {
       ...cand,
+      vigenciaDias: Math.max(1, Math.min(365, Math.round(cand.vigenciaDias) || 30)),
       especialidad: cupoLimpio.especialidad,
       bloques: [cupoLimpio.bloque],
       duracion: cupoLimpio.duracion,
@@ -111,9 +178,44 @@ export function ReglasDialog() {
       return
     }
 
-    guardarDemoConfig({ cupo: cupoLimpio, candidato: candLimpio })
-    toast('Datos de la demo guardados.', { tone: 'ok' })
+    guardarDemoConfig({ cupo: cupoLimpio, candidato: candLimpio, visual })
+
+    if (vozDisponible && velocidadInicial !== null && Math.abs(velocidadVoz - velocidadInicial) >= 0.005) {
+      setGuardandoVoz(true)
+      try {
+        const res = await apiGuardarVelocidadVoz(velocidadVoz)
+        if (!res.ok) {
+          setErrorDemo(res.mensaje)
+          return
+        }
+        setVelocidadInicial(res.speed)
+        setVelocidadVoz(res.speed)
+        toast('Configuración y velocidad de voz actualizadas.', { tone: 'ok' })
+      } finally {
+        setGuardandoVoz(false)
+      }
+      close()
+      return
+    }
+
+    toast('Configuración de la demo guardada.', { tone: 'ok' })
     close()
+  }
+
+  const intercambiarOrden = () => {
+    const tel1 = normalizarTelefonoE164(telInicial) ?? cupo.paciente.telefonoE164
+    const tel2 = normalizarTelefonoE164(telReemplazo) ?? cand.persona.telefonoE164
+    const p1 = { ...cupo.paciente, telefonoE164: tel1 }
+    const p2 = { ...cand.persona, telefonoE164: tel2 }
+    const nextCupo = { ...cupo, paciente: p2 }
+    const nextCand = { ...cand, persona: p1 }
+    setCupo(nextCupo)
+    setCand(nextCand)
+    setTelInicial(telefonoVisible(p2.telefonoE164))
+    setTelReemplazo(telefonoVisible(p1.telefonoE164))
+    intercambiarParticipantesDemo()
+    setErrorDemo(null)
+    toast(`Orden invertido: ${primerNombre(p2.nombre)} → ${primerNombre(p1.nombre)}.`, { tone: 'info' })
   }
 
   const restablecerDemo = () => {
@@ -122,6 +224,7 @@ export function ReglasDialog() {
     setTelInicial(telefonoVisible(def.cupo.paciente.telefonoE164))
     setCand(def.candidato)
     setTelReemplazo(telefonoVisible(def.candidato.persona.telefonoE164))
+    setVisual(def.visual)
     setErrorDemo(null)
     toast('Valores por defecto de la demo restablecidos.', { tone: 'ok' })
   }
@@ -129,7 +232,7 @@ export function ReglasDialog() {
   return (
     <Dialog
       title="Configuración"
-      sub={pestana === 'demo' ? 'Edita los participantes y el cupo que usa «Iniciar demo».' : 'Se aplican desde el próximo intento.'}
+      sub={pestana === 'demo' ? 'Edita el escenario en vivo, la visualización del orbe 3D o las reglas de llamadas.' : 'Se aplican desde el próximo intento.'}
       onClose={close}
       width={680}
       foot={
@@ -139,8 +242,8 @@ export function ReglasDialog() {
               <RotateCcw size={15} aria-hidden />
               Restablecer valores
             </button>
-            <button type="submit" form="demo-config-form" className="btn btn--primary">
-              Guardar cambios
+            <button type="submit" form="demo-config-form" disabled={guardandoVoz} className="btn btn--primary">
+              {guardandoVoz ? 'Guardando…' : 'Guardar cambios'}
             </button>
           </>
         ) : (
@@ -160,7 +263,18 @@ export function ReglasDialog() {
       </div>
 
       {pestana === 'demo' ? (
-        <form id="demo-config-form" onSubmit={guardarDemo} noValidate className="flex flex-col gap-5">
+        <form id="demo-config-form" onSubmit={guardarDemo} noValidate className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn btn--sm" onClick={intercambiarOrden}>
+              <ArrowLeftRight size={14} aria-hidden />
+              Intercambiar orden ({primerNombre(cand.persona.nombre)} → {primerNombre(cupo.paciente.nombre)})
+            </button>
+            <button type="button" className="btn btn--sm btn--quiet" onClick={restablecerDemo}>
+              <RotateCcw size={14} aria-hidden />
+              Restablecer (Benjamín → Jorge)
+            </button>
+          </div>
+
           {errorDemo && (
             <p role="alert" className="m-0 rounded-[8px] bg-[#FDF2F2] px-3 py-2 text-[13px] leading-snug text-[#C93B3B]">
               {errorDemo}
@@ -192,14 +306,6 @@ export function ReglasDialog() {
                   }}
                   placeholder="+56 9 3733 0143"
                 />
-              </label>
-              <label className="field">
-                <span className="field__label">Fecha de nacimiento</span>
-                <input className="input tabular-nums" type="date" value={cupo.paciente.nacimiento} onChange={(e) => cambiarPaciente({ nacimiento: e.target.value })} />
-              </label>
-              <label className="field">
-                <span className="field__label">Código ficticio</span>
-                <input className="input font-mono tabular-nums" value={cupo.paciente.codigo} onChange={(e) => cambiarPaciente({ codigo: e.target.value })} placeholder="FICT-001002" />
               </label>
               <label className="field">
                 <span className="field__label">Fecha de cirugía</span>
@@ -289,13 +395,96 @@ export function ReglasDialog() {
                 />
               </label>
               <label className="field">
-                <span className="field__label">Fecha de nacimiento</span>
-                <input className="input tabular-nums" type="date" value={cand.persona.nacimiento} onChange={(e) => cambiarReemplazo({ nacimiento: e.target.value })} />
+                <span className="field__label">Vigencia de preparación (días)</span>
+                <input
+                  className="input tabular-nums"
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={cand.vigenciaDias}
+                  onChange={(e) => setCand((prev) => ({ ...prev, vigenciaDias: Number(e.target.value) || 30 }))}
+                />
+              </label>
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-3 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3.5" aria-labelledby="demo-p3">
+            <div>
+              <h3 id="demo-p3" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
+                3 · Orbe 3D y voz de Eloísa
+              </h3>
+              <p className="m-0 mt-0.5 text-[12px] text-[#566B6E]">
+                Ajusta el escenario en tiempo real y el ritmo con que Eloísa habla en las llamadas.
+              </p>
+            </div>
+            <div className="form-grid">
+              <label className="field">
+                <span className="field__label">Paleta del orbe 3D</span>
+                <select className="select" value={visual.temaOrbe} onChange={(e) => cambiarVisual({ temaOrbe: e.target.value as TemaOrbe })}>
+                  {TEMAS_ORBE.map((t) => (
+                    <option key={t.v} value={t.v}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label className="field">
-                <span className="field__label">Código ficticio</span>
-                <input className="input font-mono tabular-nums" value={cand.persona.codigo} onChange={(e) => cambiarReemplazo({ codigo: e.target.value })} placeholder="FICT-002001" />
+                <span className="field__label">Intensidad 3D</span>
+                <select className="select" value={visual.intensidadOrbe} onChange={(e) => cambiarVisual({ intensidadOrbe: e.target.value as IntensidadOrbe })}>
+                  {INTENSIDADES_ORBE.map((i) => (
+                    <option key={i.v} value={i.v}>
+                      {i.label}
+                    </option>
+                  ))}
+                </select>
               </label>
+            </div>
+
+            <div className="flex flex-col gap-2 border-0 border-t border-[#E3ECEC] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0F1B1C]">
+                  <Gauge size={14} className="text-[#116469]" aria-hidden="true" />
+                  Velocidad de voz en llamadas
+                </span>
+                <span className="rounded-full border border-[#BCE5E7] bg-[#E6F6F7] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#116469] tabular-nums">
+                  {cargandoVoz ? 'Cargando…' : `${velocidadVoz.toFixed(2)}× · ${etiquetaVelocidad(velocidadVoz)}`}
+                </span>
+              </div>
+
+              <input
+                type="range"
+                aria-label="Velocidad de voz en llamadas"
+                min={rangoVoz.min}
+                max={rangoVoz.max}
+                step={0.02}
+                value={velocidadVoz}
+                disabled={!vozDisponible || cargandoVoz || guardandoVoz}
+                onChange={(e) => setVelocidadVoz(Number(e.target.value))}
+                className="h-2 w-full cursor-pointer accent-[#116469] disabled:cursor-not-allowed disabled:opacity-50"
+              />
+
+              <div className="flex flex-wrap gap-1.5">
+                {PRESETS_VELOCIDAD.map((p) => {
+                  const activo = Math.abs(velocidadVoz - p.v) < 0.015
+                  return (
+                    <button
+                      key={p.v}
+                      type="button"
+                      disabled={!vozDisponible || cargandoVoz || guardandoVoz}
+                      onClick={() => setVelocidadVoz(p.v)}
+                      className={`h-7 cursor-pointer rounded-[7px] border px-2 text-[12px] font-medium transition-[background-color,border-color,color] duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
+                        activo ? 'border-[#116469] bg-[#E6F6F7] text-[#116469]' : 'border-[#D5E0E1] bg-white text-[#4E6467] hover:border-[#85CED1] hover:text-[#0F1B1C]'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <span className="field__hint">
+                {vozDisponible ? 'Se aplica directo al agente en ElevenLabs para la próxima llamada.' : (notaVoz ?? 'Disponible cuando el backend local está conectado.')}
+              </span>
             </div>
           </section>
         </form>

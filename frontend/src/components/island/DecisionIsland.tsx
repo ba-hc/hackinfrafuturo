@@ -36,7 +36,7 @@ const TIPOS_ALERTA: readonly TipoAlerta[] = ['alerta', 'riesgo_grave', 'rechaza'
 const porHora = (a: Fila, b: Fila) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`)
 
 /** Decisiones pendientes en orden: reemplazos listos para aprobar y luego alertas abiertas. */
-function decisionesPendientes(s: Estado): Decision[] {
+export function decisionesPendientes(s: Estado): Decision[] {
   const porId = new Map(s.filas.map((f) => [f.id, f]))
   const abierta = (f: Fila) => !s.jornadasCerradas.includes(f.fecha)
   const reemplazos: Decision[] = []

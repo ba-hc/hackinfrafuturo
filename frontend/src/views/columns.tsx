@@ -185,8 +185,8 @@ export function columnasTabla(semana: boolean, acc: AccionesFila, mostrarMas = f
   if (mostrarMas)
     cols.push(
       { key: 'indicaciones', title: 'Indicaciones', width: 220, minWidth: 180, flex: true, get: (f) => f.indicaciones, parse: texto<Fila>('indicaciones'), hint: 'Lo que Eloísa repetirá: ayuno, medicamentos, qué traer' },
-      { key: 'nacimiento', title: 'Nacimiento', width: 110, align: 'right', mono: true, get: (f) => f.nacimiento, parse: fecha<Fila>('nacimiento', false), hint: 'dd-mm-aaaa (dato ficticio de identidad)' },
-      { key: 'comuna', title: 'Comuna', width: 126, get: (f) => f.comuna, parse: texto<Fila>('comuna'), hint: 'Dato ficticio de identidad' },
+      { key: 'nacimiento', title: 'Nacimiento', width: 110, align: 'right', mono: true, get: (f) => f.nacimiento, parse: fecha<Fila>('nacimiento', false), hint: 'dd-mm-aaaa (dato ficticio)' },
+      { key: 'comuna', title: 'Comuna', width: 126, get: (f) => f.comuna, parse: texto<Fila>('comuna'), hint: 'Dato ficticio' },
     )
   return cols
 }

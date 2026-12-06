@@ -16,6 +16,7 @@ import {
   Repeat2,
   RotateCw,
   ShieldAlert,
+  ShieldCheck,
   XCircle,
   type LucideIcon,
 } from 'lucide-react'
@@ -53,6 +54,20 @@ export function reemplazoVigente(filaId: string, reemplazos: Reemplazo[]): Reemp
   return reemplazos.find((r) => r.filaId === filaId && r.estado !== 'ratificado' && r.estado !== 'cerrado_original')
 }
 
+/** Tiempo de pabellón asegurado por el cupo: confirmado por su paciente o rescatado con un reemplazo. */
+export interface CupoProtegido {
+  tipo: 'protegido' | 'rescatado'
+  /** Minutos de pabellón del cupo; null si la tabla no trae duración. */
+  minutos: number | null
+}
+
+export function cupoProtegido(f: Fila): CupoProtegido | null {
+  if (f.estadoCirugia !== 'programada' || enRiesgo(f)) return null
+  if (f.estadoCupo === 'reasignado') return { tipo: 'rescatado', minutos: f.duracion }
+  if (f.estadoContacto === 'confirmada') return { tipo: 'protegido', minutos: f.duracion }
+  return null
+}
+
 // ---------- Tono y estado visible ----------
 
 type Tono = 'neutro' | 'ok' | 'llamada' | 'riesgo' | 'grave'
@@ -60,8 +75,11 @@ type Tono = 'neutro' | 'ok' | 'llamada' | 'riesgo' | 'grave'
 interface ClasesTono {
   card: string
   notch: string
+  /** Color (currentColor) de los puntos de la perforación. */
   perf: string
   stub: string
+  /** Texto secundario del talón, teñido del tono de su fondo. */
+  stubText: string
   chip: string
   bloque: string
 }
@@ -73,16 +91,18 @@ const TONO: Record<Tono, ClasesTono> = {
   neutro: {
     card: 'border-[#E3ECEC]',
     notch: 'border-[#E3ECEC]',
-    perf: 'border-[#C5D5D7]',
+    perf: 'text-[#C5D5D7]',
     stub: 'bg-transparent',
+    stubText: 'text-[#4E6467]',
     chip: 'bg-[#EEF2F5] text-[#475569]',
     bloque: 'border-[#C5D5D7]',
   },
   ok: {
     card: 'border-[#E3ECEC]',
     notch: 'border-[#E3ECEC]',
-    perf: 'border-[#C5D5D7]',
+    perf: 'text-[#C5D5D7]',
     stub: 'bg-transparent',
+    stubText: 'text-[#4E6467]',
     chip: 'bg-[#E6F6F7] text-[#116469]',
     bloque: 'border-[#C5D5D7]',
   },
@@ -90,25 +110,30 @@ const TONO: Record<Tono, ClasesTono> = {
   llamada: {
     card: 'border-[#116469]',
     notch: 'border-[#116469]',
-    perf: 'border-[#85CED1]',
+    perf: 'text-[#85CED1]',
     stub: 'bg-transparent',
+    stubText: 'text-[#4E6467]',
     chip: 'bg-white text-[#116469] shadow-[inset_0_0_0_1px_#116469]',
     bloque: 'border-[#85CED1]',
   },
-  // #D97706 para bordes e íconos; el texto usa #B45309 (4,5:1 sobre #FEF3C7, 13px/500).
+  // #D97706 para bordes e íconos; el texto usa #B45309 (4,5:1 sobre #FEF3C7, 13px/500)
+  // y el talón ámbar lleva su secundario en #92400E (6,4:1).
   riesgo: {
     card: 'border-[#D97706]',
     notch: 'border-[#D97706]',
-    perf: 'border-[#D97706]',
+    perf: 'text-[#D97706]',
     stub: 'bg-[#FEF3C7]',
+    stubText: 'text-[#92400E]',
     chip: 'bg-[#FEF3C7] text-[#B45309] [&_svg]:text-[#D97706]',
     bloque: 'border-[#D97706]',
   },
+  // Talón rosado: secundario en #B42318 (6,0:1 sobre #FDF2F2).
   grave: {
     card: 'border-[#C93B3B]',
     notch: 'border-[#C93B3B]',
-    perf: 'border-[#C93B3B]',
+    perf: 'text-[#C93B3B]',
     stub: 'bg-[#FDF2F2]',
+    stubText: 'text-[#B42318]',
     chip: 'bg-[#FDF2F2] text-[#C93B3B]',
     bloque: 'border-[#C93B3B]',
   },
@@ -361,17 +386,52 @@ function BloqueReemplazo({ f, s, tono }: { f: Fila; s: Estado; tono: Tono }) {
 
 // ---------- Tarjeta ----------
 
-const ANCHO_TALON = 'w-[88px]'
+export const ANCHO_TALON = 'w-[88px]'
 
-/** Perforación del boarding pass: línea punteada con dos muescas que muerden el borde. */
-function Perforacion({ t }: { t: ClasesTono }) {
-  const transicion = 'transition-[border-color] duration-300 ease-eloisa'
-  const muesca = 'absolute left-0 z-[1] size-[14px] -translate-x-1/2 rounded-full border bg-[var(--bp-ground,#F7FAFA)]'
+/**
+ * Perforación del boarding pass: puntos finos (2px cada 5px) entre dos muescas
+ * que muerden el borde. `notch` es el color del borde de las muescas y `perf`
+ * el color (currentColor) de los puntos; ambos se funden al cambiar de tono.
+ */
+export function Perforacion({ notch, perf }: { notch: string; perf: string }) {
+  const muesca = 'absolute left-0 z-[1] size-4 -translate-x-1/2 rounded-full border bg-[var(--bp-ground,#F7FAFA)] transition-[border-color] duration-300 ease-eloisa'
   return (
     <span aria-hidden="true" className="relative w-0 shrink-0">
-      <span className={cn(muesca, transicion, t.notch, 'top-[-8px] [clip-path:inset(7px_0_0_0)]')} />
-      <span className={cn('absolute inset-y-[12px] left-0 border-l border-dashed', transicion, t.perf)} />
-      <span className={cn(muesca, transicion, t.notch, 'bottom-[-8px] [clip-path:inset(0_0_7px_0)]')} />
+      <span className={cn(muesca, notch, 'top-[-9px] [clip-path:inset(8px_0_0_0)]')} />
+      <span
+        className={cn(
+          'absolute inset-y-[13px] left-0 w-px bg-[repeating-linear-gradient(to_bottom,currentColor_0_2px,transparent_2px_5px)] transition-[color] duration-300 ease-eloisa',
+          perf,
+        )}
+      />
+      <span className={cn(muesca, notch, 'bottom-[-9px] [clip-path:inset(0_0_8px_0)]')} />
+    </span>
+  )
+}
+
+/** Contexto de producción del cupo: una línea discreta, no otro chip. */
+function ContextoProtegido({ p }: { p: CupoProtegido }) {
+  // Duración en IBM Plex Mono a 12px: ópticamente igual al Outfit de 13px que la rodea.
+  const n = p.minutos != null ? <span className="font-mono text-[12px] tabular-nums">{p.minutos}</span> : null
+  if (p.tipo === 'protegido' && !n) return null
+  return (
+    <span className="inline-flex items-center gap-1 text-[13px] leading-none font-medium whitespace-nowrap text-[#116469]">
+      <ShieldCheck size={14} strokeWidth={2} aria-hidden />
+      {p.tipo === 'rescatado' ? (
+        <>
+          Cupo rescatado
+          {n && (
+            <>
+              <span aria-hidden="true" className="text-[#7D8F91]">
+                ·
+              </span>
+              {n} min
+            </>
+          )}
+        </>
+      ) : (
+        <>{n} min protegidos</>
+      )}
     </span>
   )
 }
@@ -391,7 +451,10 @@ export function BoardingPassCard({ fila: f, estado: s, activa = false, onSelect 
   const t = TONO[e.tono]
   const riesgo = enRiesgo(f)
   const reasignado = f.estadoCupo === 'reasignado'
+  const protegido = cupoProtegido(f)
   const detalle = [f.especialidad, duracionTexto(f.duracion)].filter(Boolean).join(' · ')
+  // Un cupo rescatado tiñe su talón con el tinte de marca: éxito silencioso, sin otro chip.
+  const stub = reasignado && e.tono === 'ok' ? 'bg-[#E6F6F7]' : t.stub
 
   return (
     <article
@@ -419,19 +482,19 @@ export function BoardingPassCard({ fila: f, estado: s, activa = false, onSelect 
             'flex shrink-0 flex-col justify-center gap-1.5 py-3 pr-3 pl-4 transition-[background-color] duration-300 ease-eloisa',
             ANCHO_TALON,
             riesgo ? 'rounded-tl-[11px]' : 'rounded-l-[11px]',
-            t.stub,
+            stub,
           )}
         >
           <span className="font-mono text-[22px] leading-none font-medium tracking-[-0.02em] text-[#0F1B1C] tabular-nums">{f.hora || '--:--'}</span>
-          <span className="text-[13px] leading-tight font-medium text-[#4E6467]">{pabCorto(f.pabellon)}</span>
+          <span className={cn('truncate text-[13px] leading-tight font-medium transition-[color] duration-300 ease-eloisa', t.stubText)}>{pabCorto(f.pabellon)}</span>
         </span>
 
-        <Perforacion t={t} />
+        <Perforacion notch={t.notch} perf={t.perf} />
 
         <span className="flex min-w-0 flex-1 flex-col gap-1 py-3 pr-4 pl-4">
-          <span className="truncate text-[15px] leading-snug font-semibold text-[#0F1B1C]">{f.paciente || 'Paciente sin nombre'}</span>
-          {detalle && <span className="truncate text-[13px] leading-snug text-[#4E6467]">{detalle}</span>}
-          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+          <span className="truncate text-[15px] leading-snug font-semibold tracking-[-0.005em] text-[#0F1B1C]">{f.paciente || 'Paciente sin nombre'}</span>
+          {detalle && <span className="truncate text-[13px] leading-snug text-[#4E6467] tabular-nums">{detalle}</span>}
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <Chip clase={t.chip} icon={e.icon}>
               {e.label}
             </Chip>
@@ -453,6 +516,7 @@ export function BoardingPassCard({ fila: f, estado: s, activa = false, onSelect 
                 </motion.span>
               )}
             </AnimatePresence>
+            {protegido && <ContextoProtegido p={protegido} />}
           </span>
           {reasignado && f.original && (
             <span className="truncate text-[13px] leading-snug text-[#566B6E]">

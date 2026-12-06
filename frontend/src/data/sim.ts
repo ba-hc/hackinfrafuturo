@@ -1,11 +1,12 @@
 import type { Alerta, Candidato, DatosGuion, EscenarioDemo, Estado, Extraccion, Fila, Intento, Linea, Proposito, Reemplazo } from './types'
-import { esRemoto, getState, setState } from './store'
+import { esRemoto, getState, resetDemo, setState } from './store'
 import { AYUNO, nuevaFila, uid } from './seed'
 import { abrirReemplazoEn, alQuedarEnRiesgo, criteriosCandidato, elegibilidad, evento, nuevaAlerta } from './actions'
 import { especialidadCodigo, fechaApi, normalizarTelefonoE164 } from './apiMapper'
 import {
   apiAprobarReemplazo,
   apiAvisarCambio,
+  apiCancelarDemo,
   apiInyectarJurado,
   apiLlamar,
   apiLlamarVarias,
@@ -455,9 +456,9 @@ export interface JuradoInput {
   escenario?: EscenarioDemo
 }
 
-/** Datos ficticios de identidad que la persona del jurado dice en la llamada. */
+/** Datos ficticios del jurado para registrarlo (Eloísa no los pide en la llamada). */
 export const IDENTIDAD_JURADO = { nacimiento: '12-05-1980', comuna: 'Providencia' } as const
-/** Código ficticio (no es un RUT) con que el backend comprueba la identidad del jurado. */
+/** Código ficticio (no es un RUT) que el backend exige al registrar al jurado. */
 export const CODIGO_JURADO = 'FICT-120580'
 
 const BLOQUE_JURADO = { hora: '09:30', pabellon: 'Pabellón 2', especialidad: 'Cirugía general', duracion: 60 } as const
@@ -500,7 +501,13 @@ export async function inyectarJuradoYLlamar(input: JuradoInput): Promise<Resulta
   return inyectarJuradoLocal(nombre, input)
 }
 
-function inyectarJuradoLocal(nombre: string, input: JuradoInput): ResultadoJurado {
+export function prepararDemoLocal(input: JuradoInput): ResultadoJurado {
+  const nombre = input.nombre.trim().replace(/\s+/g, ' ')
+  if (!nombre) return { ok: false, filaId: '', mensaje: 'Escribe el nombre de la persona que recibirá la llamada.' }
+  return inyectarJuradoLocal(nombre, input, false)
+}
+
+function inyectarJuradoLocal(nombre: string, input: JuradoInput, llamarAhora = true): ResultadoJurado {
   const telefono = parseTelefono(input.telefono)
   if (!telefono) return { ok: false, filaId: '', mensaje: TELEFONO_INVALIDO }
   const escenario: EscenarioDemo = input.escenario ?? 'riesgo_anticoagulante'
@@ -552,6 +559,9 @@ function inyectarJuradoLocal(nombre: string, input: JuradoInput): ResultadoJurad
     }
   })
 
+  if (!llamarAhora) {
+    return { ok: true, filaId, mensaje: 'Pacientes cargados. Listo para iniciar la demo.' }
+  }
   const r = llamar(filaId)
   return { ok: r.ok, filaId, mensaje: r.ok ? `Llamando a ${nombre}: cupo de las ${BLOQUE_JURADO.hora} en ${BLOQUE_JURADO.pabellon}.` : r.mensaje }
 }
@@ -569,7 +579,7 @@ export function avisarCambio(filaId: string): Respuesta {
   setState((st) => ({ ...st, intentos: [...st.intentos, intento], eventos: [...st.eventos, evento('llamada', 'Eloísa', `Llama a ${f.paciente} para avisar un cambio de horario.`, filaId)] }))
   later(T_MARCAR, () => {
     if (!vigente(intento.id)) return
-    const res = conversacionAviso(f.paciente, f.nacimiento, f.comuna, texto)
+    const res = conversacionAviso(f.paciente, texto)
     reproducir(intento.id, res.lineas, () => {
       if (!vigente(intento.id)) return
       setState((st) => ({
@@ -590,7 +600,7 @@ function avisarOriginal(r: Reemplazo, cupo: Fila) {
   later(T_MARCAR, () => {
     if (!vigente(intento.id)) return
     // Sin datos clínicos: solo el cambio y que queda pendiente de reagendar.
-    const res = conversacionAviso(r.original.paciente, r.original.nacimiento, r.original.comuna, 'Le aviso que su hora quirúrgica se reasignó. Mantiene su lugar en la lista y coordinación le llamará para reagendar.')
+    const res = conversacionAviso(r.original.paciente, 'Le aviso que su hora quirúrgica se reasignó. Mantiene su lugar en la lista y coordinación le llamará para reagendar.')
     reproducir(intento.id, res.lineas, () => {
       if (!vigente(intento.id)) return
       setState((st) => ({
@@ -971,4 +981,14 @@ function tick() {
       cerrarOferta(r.id, `Venció el plazo de citación de ${c?.nombre ?? 'la persona citada'}`)
     }
   }
+}
+
+/** Cancela la demo activa: detiene intentos y limpia todo el estado para empezar de nuevo. */
+export async function cancelarDemoConRespuesta(slotId?: string | null): Promise<Respuesta> {
+  if (modoApi()) return apiCancelarDemo(slotId)
+
+  for (const t of timers) clearTimeout(t)
+  timers.clear()
+  resetDemo()
+  return { ok: true, mensaje: 'Demo cancelada y tablero reiniciado.' }
 }

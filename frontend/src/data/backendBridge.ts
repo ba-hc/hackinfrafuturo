@@ -79,7 +79,7 @@ export interface BackendStatus {
 }
 
 const POLL_MS = 3000
-const HEALTH_TIMEOUT_MS = 1500
+const HEALTH_TIMEOUT_MS = 3500
 const FALLOS_ANTES_DE_SOLTAR = 3
 const LIMITE = 200
 
@@ -403,16 +403,28 @@ export function sincronizar(): Promise<void> {
   return siguiente
 }
 
-function programar(ms = POLL_MS) {
+const POLL_LIVE_MS = 1200
+
+function hayLlamadaEnVivo(): boolean {
+  for (const tabla of porTabla.values()) {
+    for (const a of tabla.intentos) {
+      if (ESTADO_INTENTO_ACTIVO.has(a.technical_status)) return true
+    }
+  }
+  return false
+}
+
+function programar(ms?: number) {
   if (timer) clearTimeout(timer)
   timer = null
   if (!modoApi()) return
+  const espera = ms ?? (hayLlamadaEnVivo() ? POLL_LIVE_MS : POLL_MS)
   timer = setTimeout(async () => {
     timer = null
     await sincronizar()
     // Si una respuesta 202 ya programó un ciclo más corto, se respeta.
     if (!timer) programar()
-  }, ms)
+  }, espera)
 }
 
 /** Tras un 202 Accepted: refresca ahora y vuelve a consultar según poll_after_seconds. */
@@ -557,7 +569,7 @@ function noGuardada(f: Fila): Respuesta {
 }
 
 const GUION_PREDETERMINADO =
-  'Informar que la llamada es automatizada y grabada. Confirmar identidad con fecha de nacimiento y código ficticio. Leer fecha, hora, lugar e indicaciones del guion. Derivar dudas clínicas a coordinación.'
+  'Informar que la llamada es automatizada y grabada. Confirmar que habla con la persona citada, sin pedir datos de identidad. Leer fecha, hora, lugar e indicaciones del guion. Derivar dudas clínicas a coordinación.'
 
 const tablasEnCreacion = new Map<string, Promise<SurgicalTable>>()
 
@@ -1079,7 +1091,7 @@ export async function apiEditarFilas(cambios: { id: string; patch: Partial<Fila>
   await sincronizar()
   recomponer()
   if (errores.length) return { ok: false, mensaje: errores.join(' ') }
-  if (sinEquivalente) return { ok: true, mensaje: 'La comuna no se guarda en el backend: la identidad se comprueba con nacimiento y código ficticio.' }
+  if (sinEquivalente) return { ok: true, mensaje: 'La comuna no se guarda en el backend.' }
   return { ok: true, mensaje: 'Cambios guardados en el backend.' }
 }
 
@@ -1647,6 +1659,51 @@ export function apiLabFlujo2(cupo: LabCupo, candidato: LabCandidato): Promise<La
   )
 }
 
+/** Prepara la demo en vivo cargando cupo inicial y reemplazo sin disparar la llamada todavía. */
+export async function apiPrepararDemoFlujo2(cupo: LabCupo, candidato: LabCandidato): Promise<LabInicio> {
+  let listo: CupoListo | null = null
+  let candidateId: string | null = null
+  const avisos: string[] = []
+  try {
+    listo = await prepararCupoLab(cupo)
+    avisos.push(...listo.avisos)
+    const cand = await asegurarCandidatoLab(candidato, {
+      fecha: cupo.fecha,
+      hora: listo.hora,
+      duracion: cupo.duracion,
+      especialidad: cupo.especialidad,
+      bloque: cupo.bloque,
+    })
+    candidateId = cand.id
+    avisos.push(...cand.avisos)
+    seguirEnTablero(cupo.fecha, listo.slotId)
+    await sincronizar()
+    return {
+      ok: true,
+      mensaje: 'Pacientes cargados. Listo para iniciar la demo.',
+      slotId: listo.slotId,
+      attemptId: null,
+      candidateId,
+      fecha: cupo.fecha,
+      hora: listo.hora,
+      avisos,
+    }
+  } catch (e) {
+    if (listo) seguirEnTablero(cupo.fecha, listo.slotId)
+    void sincronizar()
+    return {
+      ok: false,
+      mensaje: mensajeLab(e),
+      slotId: listo?.slotId ?? null,
+      attemptId: null,
+      candidateId,
+      fecha: cupo.fecha,
+      hora: listo?.hora ?? cupo.hora,
+      avisos,
+    }
+  }
+}
+
 /** Estado completo del cupo del laboratorio, directo del backend (no depende del día visible en el tablero). */
 export async function apiLabSnapshot(slotId: string, candidateId: string | null): Promise<LabSnapshot> {
   const c = cliente()
@@ -1712,4 +1769,99 @@ export function apiLabAprobar(slotId: string, candidateId: string, nombre: strin
       return `Reemplazo aprobado. El backend está citando a ${nombre}.`
     }),
   )
+}
+
+const ESTADO_INTENTO_ACTIVO = new Set(['scheduled', 'dispatching', 'initiated', 'in_progress'])
+
+/**
+ * Cancela la demo activa y reinicia por completo el backend local:
+ * detiene intentos pendientes/en curso, limpia todas las tablas SQLite via /demo/reset
+ * y resetea las cachés del puente para dejar todo listo para una nueva demo.
+ */
+export function apiCancelarDemo(slotId?: string | null): Promise<Respuesta> {
+  return unaVez(`cancel-demo:${slotId ?? 'all'}`, (key) =>
+    conManejo(async () => {
+      const c = cliente()
+      const fecha = fechaActiva || fechaInicial()
+      const dash = await c.getDailyDashboard(fecha)
+      const objetivos = slotId
+        ? [slotId]
+        : (dash.slots ?? []).filter((s) => s.status !== 'completed' && s.status !== 'suspended').map((s) => s.id)
+
+      let intentosCancelados = 0
+      for (const sid of objetivos) {
+        const atts = await c.listAttempts({ slot_id: sid, limit: LIMITE }).catch(() => ({ items: [] }))
+        for (const a of atts.items ?? []) {
+          if (ESTADO_INTENTO_ACTIVO.has(a.technical_status) || (a.allowed_actions ?? []).includes('cancel')) {
+            try {
+              await c.cancelAttempt(a.id, { reason: 'Demo cancelada por coordinación' })
+              intentosCancelados++
+            } catch {
+              /* si terminó durante el clic, el reset completo igual limpia la BD */
+            }
+          }
+        }
+      }
+
+      await c.resetDemo(key)
+      limpiarCaches()
+      foco = null
+      await sincronizar()
+      return intentosCancelados > 0
+        ? `Demo cancelada (${intentosCancelados} llamada${intentosCancelados === 1 ? '' : 's'} detenida${intentosCancelados === 1 ? '' : 's'}) y tablero reiniciado desde cero.`
+        : 'Demo cancelada y base de datos limpia. Lista para iniciar de nuevo.'
+    }),
+  )
+}
+
+export async function apiObtenerVelocidadVoz(): Promise<{
+  ok: boolean
+  speed: number
+  min: number
+  max: number
+  available: boolean
+  mensaje: string | null
+}> {
+  if (!modoApi()) {
+    return {
+      ok: false,
+      speed: 1.08,
+      min: 0.7,
+      max: 1.2,
+      available: false,
+      mensaje: 'Conecta el backend local para ajustar la velocidad de voz.',
+    }
+  }
+  try {
+    const r = await cliente().getDemoVoiceSpeed()
+    return {
+      ok: true,
+      speed: r.speed,
+      min: r.min,
+      max: r.max,
+      available: r.available,
+      mensaje: r.detail ?? null,
+    }
+  } catch (e) {
+    return {
+      ok: false,
+      speed: 1.08,
+      min: 0.7,
+      max: 1.2,
+      available: false,
+      mensaje: mensajeError(e),
+    }
+  }
+}
+
+export async function apiGuardarVelocidadVoz(speed: number): Promise<{ ok: boolean; speed: number; mensaje: string }> {
+  if (!modoApi()) {
+    return { ok: false, speed, mensaje: 'Conecta el backend local para ajustar la velocidad de voz.' }
+  }
+  try {
+    const r = await cliente().setDemoVoiceSpeed(speed)
+    return { ok: true, speed: r.speed, mensaje: `Velocidad de voz ajustada a ${r.speed.toFixed(2)}×.` }
+  } catch (e) {
+    return { ok: false, speed, mensaje: mensajeError(e) }
+  }
 }

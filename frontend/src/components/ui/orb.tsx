@@ -1,494 +1,538 @@
-import { useEffect, useMemo, useRef } from "react"
-import { useTexture } from "@react-three/drei"
-import { Canvas, useFrame, useThree } from "@react-three/fiber"
-import * as THREE from "three"
+import { useEffect, useMemo, useRef } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
 
-export type AgentState = null | "thinking" | "listening" | "talking"
+export type AgentState = null | 'thinking' | 'listening' | 'talking'
+export type OrbTheme = 'aqua' | 'cristal' | 'oceano'
+export type OrbIntensity = 'calma' | 'normal' | 'alta'
 
-type OrbProps = {
+export type OrbProps = {
   colors?: [string, string]
   colorsRef?: React.RefObject<[string, string]>
   resizeDebounce?: number
   seed?: number
   agentState?: AgentState
-  volumeMode?: "auto" | "manual"
+  ready?: boolean
+  volumeMode?: 'auto' | 'manual'
   manualInput?: number
   manualOutput?: number
   inputVolumeRef?: React.RefObject<number>
   outputVolumeRef?: React.RefObject<number>
   getInputVolume?: () => number
   getOutputVolume?: () => number
+  theme?: OrbTheme
+  intensity?: OrbIntensity
+  interactive?: boolean
   className?: string
 }
 
+interface PaletaVidrio {
+  /** Aqua dominante del vidrio */
+  aqua: string
+  /** Azul cielo iridiscente secundario */
+  azure: string
+  /** Teal clínico profundo para pliegues y profundidad */
+  teal: string
+  /** Destello nacarado/lila en los bordes y pliegues */
+  pearl: string
+  /** Núcleo blanco porcelana */
+  core: string
+  /** Halo cian atmosférico exterior */
+  halo: string
+}
+
+const PALETAS: Record<OrbTheme, PaletaVidrio> = {
+  aqua: {
+    aqua: '#4AF0F5',
+    azure: '#489CFF',
+    teal: '#148E94',
+    pearl: '#D99EFF',
+    core: '#FFFFFF',
+    halo: '#72F1F6',
+  },
+  cristal: {
+    aqua: '#7AE7EC',
+    azure: '#6EB9FF',
+    teal: '#1F9196',
+    pearl: '#E2BAFF',
+    core: '#FFFFFF',
+    halo: '#9AF2F5',
+  },
+  oceano: {
+    aqua: '#35D5DF',
+    azure: '#3B82F6',
+    teal: '#116469',
+    pearl: '#B5B8FF',
+    core: '#F4FBFB',
+    halo: '#4AD4DA',
+  },
+}
+
+const ESCALA_INTENSIDAD: Record<OrbIntensity, number> = {
+  calma: 0.72,
+  normal: 1.0,
+  alta: 1.32,
+}
+
 export function Orb({
-  colors = ["#CADCFC", "#A0B9D1"],
+  colors,
   colorsRef,
   resizeDebounce = 100,
-  seed,
+  seed = 1866,
   agentState = null,
-  volumeMode = "auto",
-  manualInput,
+  ready = false,
+  volumeMode = 'auto',
   manualOutput,
-  inputVolumeRef,
   outputVolumeRef,
-  getInputVolume,
   getOutputVolume,
+  theme = 'aqua',
+  intensity = 'normal',
+  interactive = true,
   className,
 }: OrbProps) {
+  const pointerRef = useRef({ x: 0, y: 0 })
+
   return (
-    <div className={className ?? "relative h-full w-full"}>
+    <div
+      className={className ?? 'relative h-full w-full'}
+      onPointerMove={
+        interactive
+          ? (e) => {
+              const rect = e.currentTarget.getBoundingClientRect()
+              if (!rect.width || !rect.height) return
+              pointerRef.current.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
+              pointerRef.current.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1)
+            }
+          : undefined
+      }
+      onPointerLeave={
+        interactive
+          ? () => {
+              pointerRef.current.x = 0
+              pointerRef.current.y = 0
+            }
+          : undefined
+      }
+    >
       <Canvas
+        dpr={[1, 2]}
         resize={{ debounce: resizeDebounce }}
         gl={{
           alpha: true,
           antialias: true,
           premultipliedAlpha: true,
+          powerPreference: 'high-performance',
         }}
       >
-        <Scene
+        <LiquidGlassOrbScene
           colors={colors}
           colorsRef={colorsRef}
           seed={seed}
           agentState={agentState}
+          ready={ready}
           volumeMode={volumeMode}
-          manualInput={manualInput}
           manualOutput={manualOutput}
-          inputVolumeRef={inputVolumeRef}
           outputVolumeRef={outputVolumeRef}
-          getInputVolume={getInputVolume}
           getOutputVolume={getOutputVolume}
+          theme={theme}
+          intensity={intensity}
+          pointerRef={pointerRef}
         />
       </Canvas>
     </div>
   )
 }
 
-function Scene({
+interface SceneProps {
+  colors?: [string, string]
+  colorsRef?: React.RefObject<[string, string]>
+  seed: number
+  agentState: AgentState
+  ready: boolean
+  volumeMode: 'auto' | 'manual'
+  manualOutput?: number
+  outputVolumeRef?: React.RefObject<number>
+  getOutputVolume?: () => number
+  theme: OrbTheme
+  intensity: OrbIntensity
+  pointerRef: React.RefObject<{ x: number; y: number }>
+}
+
+function LiquidGlassOrbScene({
   colors,
   colorsRef,
   seed,
   agentState,
+  ready,
   volumeMode,
-  manualInput,
   manualOutput,
-  inputVolumeRef,
   outputVolumeRef,
-  getInputVolume,
   getOutputVolume,
-}: {
-  colors: [string, string]
-  colorsRef?: React.RefObject<[string, string]>
-  seed?: number
-  agentState: AgentState
-  volumeMode: "auto" | "manual"
-  manualInput?: number
-  manualOutput?: number
-  inputVolumeRef?: React.RefObject<number>
-  outputVolumeRef?: React.RefObject<number>
-  getInputVolume?: () => number
-  getOutputVolume?: () => number
-}) {
-  const { gl } = useThree()
-  const circleRef =
-    useRef<THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial>>(null)
-  const initialColorsRef = useRef<[string, string]>(colors)
-  const targetColor1Ref = useRef(new THREE.Color(colors[0]))
-  const targetColor2Ref = useRef(new THREE.Color(colors[1]))
-  const animSpeedRef = useRef(0.1)
-  const perlinNoiseTexture = useTexture("/textures/perlin-noise.png")
+  theme,
+  intensity,
+  pointerRef,
+}: SceneProps) {
+  const { gl, size } = useThree()
+  const matRef = useRef<THREE.ShaderMaterial>(null)
 
-  const agentRef = useRef<AgentState>(agentState)
-  const modeRef = useRef<"auto" | "manual">(volumeMode)
-  const manualInRef = useRef<number>(manualInput ?? 0)
-  const manualOutRef = useRef<number>(manualOutput ?? 0)
-  const curInRef = useRef(0)
-  const curOutRef = useRef(0)
+  const paleta = PALETAS[theme]
+  const targetAqua = useRef(new THREE.Color(colors?.[0] ?? paleta.aqua))
+  const targetAzure = useRef(new THREE.Color(paleta.azure))
+  const targetTeal = useRef(new THREE.Color(colors?.[1] ?? paleta.teal))
+  const targetPearl = useRef(new THREE.Color(paleta.pearl))
+  const targetCore = useRef(new THREE.Color(paleta.core))
+  const targetHalo = useRef(new THREE.Color(paleta.halo))
+
+  const curVoice = useRef(0)
+  const curPulse = useRef(0)
+  const curReady = useRef(ready ? 1 : 0)
+  const smoothTime = useRef(0)
+  const curPointer = useRef({ x: 0, y: 0 })
+  const intensityRef = useRef(ESCALA_INTENSIDAD[intensity])
+  const seedOffset = useMemo(() => (seed % 997) * 0.017, [seed])
 
   useEffect(() => {
-    agentRef.current = agentState
-  }, [agentState])
+    const p = PALETAS[theme]
+    const pair = colorsRef?.current ?? colors
+    targetAqua.current.set(pair?.[0] ?? p.aqua)
+    targetAzure.current.set(p.azure)
+    targetTeal.current.set(pair?.[1] ?? p.teal)
+    targetPearl.current.set(p.pearl)
+    targetCore.current.set(p.core)
+    targetHalo.current.set(p.halo)
+  }, [theme, colors, colorsRef])
 
   useEffect(() => {
-    modeRef.current = volumeMode
-  }, [volumeMode])
+    intensityRef.current = ESCALA_INTENSIDAD[intensity]
+  }, [intensity])
 
-  useEffect(() => {
-    manualInRef.current = clamp01(
-      manualInput ?? inputVolumeRef?.current ?? getInputVolume?.() ?? 0
-    )
-  }, [manualInput, inputVolumeRef, getInputVolume])
-
-  useEffect(() => {
-    manualOutRef.current = clamp01(
-      manualOutput ?? outputVolumeRef?.current ?? getOutputVolume?.() ?? 0
-    )
-  }, [manualOutput, outputVolumeRef, getOutputVolume])
-
-  const random = useMemo(
-    () => splitmix32(seed ?? Math.floor(Math.random() * 2 ** 32)),
-    [seed]
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uSwirlTime: { value: 0 },
+      uSeed: { value: seedOffset },
+      uAspect: { value: 1 },
+      uVoice: { value: 0 },
+      uPulse: { value: 0 },
+      uReady: { value: ready ? 1 : 0 },
+      uIntensity: { value: ESCALA_INTENSIDAD[intensity] },
+      uPointer: { value: new THREE.Vector2(0, 0) },
+      uAqua: { value: new THREE.Color(paleta.aqua) },
+      uAzure: { value: new THREE.Color(paleta.azure) },
+      uTeal: { value: new THREE.Color(paleta.teal) },
+      uPearl: { value: new THREE.Color(paleta.pearl) },
+      uCore: { value: new THREE.Color(paleta.core) },
+      uHalo: { value: new THREE.Color(paleta.halo) },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   )
-  const offsets = useMemo(
-    () =>
-      new Float32Array(Array.from({ length: 7 }, () => random() * Math.PI * 2)),
-    [random]
-  )
-
-  useEffect(() => {
-    targetColor1Ref.current = new THREE.Color(colors[0])
-    targetColor2Ref.current = new THREE.Color(colors[1])
-  }, [colors])
-
-  useEffect(() => {
-    const apply = () => {
-      if (!circleRef.current) return
-      const isDark = document.documentElement.classList.contains("dark")
-      circleRef.current.material.uniforms.uInverted.value = isDark ? 1 : 0
-    }
-
-    apply()
-
-    const observer = new MutationObserver(apply)
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    })
-    return () => observer.disconnect()
-  }, [])
-
-  useFrame((_, delta: number) => {
-    const mat = circleRef.current?.material
-    if (!mat) return
-    const live = colorsRef?.current
-    if (live) {
-      if (live[0]) targetColor1Ref.current.set(live[0])
-      if (live[1]) targetColor2Ref.current.set(live[1])
-    }
-    const u = mat.uniforms
-    u.uTime.value += delta * 0.5
-
-    if (u.uOpacity.value < 1) {
-      u.uOpacity.value = Math.min(1, u.uOpacity.value + delta * 2)
-    }
-
-    let targetIn = 0
-    let targetOut = 0.3
-    if (modeRef.current === "manual") {
-      targetIn = clamp01(
-        manualInput ?? inputVolumeRef?.current ?? getInputVolume?.() ?? 0
-      )
-      targetOut = clamp01(
-        manualOutput ?? outputVolumeRef?.current ?? getOutputVolume?.() ?? 0
-      )
-    } else {
-      const t = u.uTime.value * 2
-      if (agentRef.current === null) {
-        targetIn = 0
-        targetOut = 0.3
-      } else if (agentRef.current === "listening") {
-        targetIn = clamp01(0.55 + Math.sin(t * 3.2) * 0.35)
-        targetOut = 0.45
-      } else if (agentRef.current === "talking") {
-        targetIn = clamp01(0.65 + Math.sin(t * 4.8) * 0.22)
-        targetOut = clamp01(0.75 + Math.sin(t * 3.6) * 0.22)
-      } else {
-        const base = 0.38 + 0.07 * Math.sin(t * 0.7)
-        const wander = 0.05 * Math.sin(t * 2.1) * Math.sin(t * 0.37 + 1.2)
-        targetIn = clamp01(base + wander)
-        targetOut = clamp01(0.48 + 0.12 * Math.sin(t * 1.05 + 0.6))
-      }
-    }
-
-    curInRef.current += (targetIn - curInRef.current) * 0.2
-    curOutRef.current += (targetOut - curOutRef.current) * 0.2
-
-    const targetSpeed = 0.1 + (1 - Math.pow(curOutRef.current - 1, 2)) * 0.9
-    animSpeedRef.current += (targetSpeed - animSpeedRef.current) * 0.12
-
-    u.uAnimation.value += delta * animSpeedRef.current
-    u.uInputVolume.value = curInRef.current
-    u.uOutputVolume.value = curOutRef.current
-    u.uColor1.value.lerp(targetColor1Ref.current, 0.08)
-    u.uColor2.value.lerp(targetColor2Ref.current, 0.08)
-  })
 
   useEffect(() => {
     const canvas = gl.domElement
-    const onContextLost = (event: Event) => {
-      event.preventDefault()
-      setTimeout(() => {
-        gl.forceContextRestore()
-      }, 1)
+    const onContextLost = (e: Event) => {
+      e.preventDefault()
     }
-    canvas.addEventListener("webglcontextlost", onContextLost, false)
-    return () =>
-      canvas.removeEventListener("webglcontextlost", onContextLost, false)
+    canvas.addEventListener('webglcontextlost', onContextLost)
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onContextLost)
+    }
   }, [gl])
 
-  const uniforms = useMemo(() => {
-    perlinNoiseTexture.wrapS = THREE.RepeatWrapping
-    perlinNoiseTexture.wrapT = THREE.RepeatWrapping
-    const isDark =
-      typeof document !== "undefined" &&
-      document.documentElement.classList.contains("dark")
-    return {
-      uColor1: new THREE.Uniform(new THREE.Color(initialColorsRef.current[0])),
-      uColor2: new THREE.Uniform(new THREE.Color(initialColorsRef.current[1])),
-      uOffsets: { value: offsets },
-      uPerlinTexture: new THREE.Uniform(perlinNoiseTexture),
-      uTime: new THREE.Uniform(0),
-      uAnimation: new THREE.Uniform(0.1),
-      uInverted: new THREE.Uniform(isDark ? 1 : 0),
-      uInputVolume: new THREE.Uniform(0),
-      uOutputVolume: new THREE.Uniform(0),
-      uOpacity: new THREE.Uniform(0),
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05)
+    const elapsed = state.clock.getElapsedTime()
+
+    // Reacciona EXCLUSIVAMENTE cuando Eloísa está hablando ('talking').
+    // En reposo ('null') o preparada ('ready') conserva un flujo líquido vivo y cristalino.
+    const isSpeaking = agentState === 'talking'
+
+    let externalLevel = 0
+    if (isSpeaking) {
+      if (volumeMode === 'manual') {
+        externalLevel = manualOutput ?? outputVolumeRef?.current ?? getOutputVolume?.() ?? 0.65
+      } else {
+        externalLevel = outputVolumeRef?.current ?? getOutputVolume?.() ?? 0
+      }
     }
-  }, [perlinNoiseTexture, offsets])
+
+    const clampedExternal = Math.max(0, Math.min(1, externalLevel))
+    const syllableEnvelope = isSpeaking
+      ? Math.max(
+          clampedExternal,
+          0.48 +
+            0.24 * Math.sin(elapsed * 7.6 + seedOffset) +
+            0.16 * Math.sin(elapsed * 13.4 + 1.3) +
+            0.12 * Math.cos(elapsed * 4.2),
+        )
+      : 0
+
+    const targetVoice = isSpeaking ? 1 : 0
+    const targetPulse = isSpeaking ? Math.min(1, Math.max(0.25, syllableEnvelope)) : 0
+    const targetReady = ready && !isSpeaking ? 1 : 0
+
+    const smoothVoice = 1 - Math.exp(-delta * (isSpeaking ? 7.0 : 3.2))
+    const smoothPulse = 1 - Math.exp(-delta * (isSpeaking ? 11.0 : 4.2))
+    const smoothReady = 1 - Math.exp(-delta * 4.5)
+    curVoice.current += (targetVoice - curVoice.current) * smoothVoice
+    curPulse.current += (targetPulse - curPulse.current) * smoothPulse
+    curReady.current += (targetReady - curReady.current) * smoothReady
+
+    // Flujo hipnótico constante en reposo, más vibrante al quedar lista y con impulso al hablar.
+    const flowRate = 0.52 + curReady.current * 0.18 + curVoice.current * 0.72 + curPulse.current * 0.52 * intensityRef.current
+    smoothTime.current += delta * flowRate
+
+    // Parallax amortiguado del puntero.
+    const px = pointerRef.current.x
+    const py = pointerRef.current.y
+    const pSmooth = 1 - Math.exp(-delta * 5.2)
+    curPointer.current.x += (px - curPointer.current.x) * pSmooth
+    curPointer.current.y += (py - curPointer.current.y) * pSmooth
+
+    const mat = matRef.current
+    if (!mat) return
+
+    const pair = colorsRef?.current ?? colors
+    if (pair) {
+      targetAqua.current.set(pair[0])
+      targetTeal.current.set(pair[1])
+    }
+
+    const colLerp = 1 - Math.exp(-delta * 6)
+    mat.uniforms.uTime.value = elapsed
+    mat.uniforms.uSwirlTime.value = smoothTime.current
+    mat.uniforms.uSeed.value = seedOffset
+    mat.uniforms.uAspect.value = size.height > 0 ? size.width / size.height : 1
+    mat.uniforms.uVoice.value = curVoice.current
+    mat.uniforms.uPulse.value = curPulse.current
+    mat.uniforms.uReady.value = curReady.current
+    mat.uniforms.uIntensity.value += (intensityRef.current - mat.uniforms.uIntensity.value) * (1 - Math.exp(-delta * 5))
+    mat.uniforms.uPointer.value.set(curPointer.current.x, curPointer.current.y)
+    mat.uniforms.uAqua.value.lerp(targetAqua.current, colLerp)
+    mat.uniforms.uAzure.value.lerp(targetAzure.current, colLerp)
+    mat.uniforms.uTeal.value.lerp(targetTeal.current, colLerp)
+    mat.uniforms.uPearl.value.lerp(targetPearl.current, colLerp)
+    mat.uniforms.uCore.value.lerp(targetCore.current, colLerp)
+    mat.uniforms.uHalo.value.lerp(targetHalo.current, colLerp)
+  })
 
   return (
-    <mesh ref={circleRef}>
-      <circleGeometry args={[3.5, 64]} />
+    <mesh frustumCulled={false}>
+      <planeGeometry args={[2, 2]} />
       <shaderMaterial
+        ref={matRef}
         uniforms={uniforms}
-        fragmentShader={fragmentShader}
-        vertexShader={vertexShader}
-        transparent={true}
+        vertexShader={glassVertexShader}
+        fragmentShader={glassFragmentShader}
+        transparent
+        depthWrite={false}
+        depthTest={false}
       />
     </mesh>
   )
 }
 
-function splitmix32(a: number) {
-  return function () {
-    a |= 0
-    a = (a + 0x9e3779b9) | 0
-    let t = a ^ (a >>> 16)
-    t = Math.imul(t, 0x21f0aaad)
-    t = t ^ (t >>> 15)
-    t = Math.imul(t, 0x735a2d97)
-    return ((t = t ^ (t >>> 15)) >>> 0) / 4294967296
-  }
-}
-
-function clamp01(n: number) {
-  if (!Number.isFinite(n)) return 0
-  return Math.min(1, Math.max(0, n))
-}
-const vertexShader = /* glsl */ `
-uniform float uTime;
-uniform sampler2D uPerlinTexture;
-varying vec2 vUv;
+const glassVertexShader = /* glsl */ `
+varying vec2 vClip;
 
 void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vClip = position.xy;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
 }
 `
 
-const fragmentShader = /* glsl */ `
+const glassFragmentShader = /* glsl */ `
+precision highp float;
+
 uniform float uTime;
-uniform float uAnimation;
-uniform float uInverted;
-uniform float uOffsets[7];
-uniform vec3 uColor1;
-uniform vec3 uColor2;
-uniform float uInputVolume;
-uniform float uOutputVolume;
-uniform float uOpacity;
-uniform sampler2D uPerlinTexture;
-varying vec2 vUv;
+uniform float uSwirlTime;
+uniform float uSeed;
+uniform float uAspect;
+uniform float uVoice;
+uniform float uPulse;
+uniform float uReady;
+uniform float uIntensity;
+uniform vec2 uPointer;
 
-const float PI = 3.14159265358979323846;
+uniform vec3 uAqua;
+uniform vec3 uAzure;
+uniform vec3 uTeal;
+uniform vec3 uPearl;
+uniform vec3 uCore;
+uniform vec3 uHalo;
 
-// Draw a single oval with soft edges and calculate its gradient color
-bool drawOval(vec2 polarUv, vec2 polarCenter, float a, float b, bool reverseGradient, float softness, out vec4 color) {
-    vec2 p = polarUv - polarCenter;
-    float oval = (p.x * p.x) / (a * a) + (p.y * p.y) / (b * b);
+varying vec2 vClip;
 
-    float edge = smoothstep(1.0, 1.0 - softness, oval);
+vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
+vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
 
-    if (edge > 0.0) {
-        float gradient = reverseGradient ? (1.0 - (p.x / a + 1.0) / 2.0) : ((p.x / a + 1.0) / 2.0);
-        // Flatten gradient toward middle value for more uniform appearance
-        gradient = mix(0.5, gradient, 0.1);
-        color = vec4(vec3(gradient), 0.85 * edge);
-        return true;
-    }
-    return false;
+float snoise(vec3 v) {
+  const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
+  const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+  vec3 i = floor(v + dot(v, C.yyy));
+  vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz);
+  vec3 l = 1.0 - g;
+  vec3 i1 = min(g.xyz, l.zxy);
+  vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + C.xxx;
+  vec3 x2 = x0 - i2 + C.yyy;
+  vec3 x3 = x0 - D.yyy;
+  i = mod289(i);
+  vec4 p = permute(permute(permute(
+    i.z + vec4(0.0, i1.z, i2.z, 1.0)) +
+    i.y + vec4(0.0, i1.y, i2.y, 1.0)) +
+    i.x + vec4(0.0, i1.x, i2.x, 1.0));
+  float n_ = 0.142857142857;
+  vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+  vec4 x_ = floor(j * ns.z);
+  vec4 y_ = floor(j - 7.0 * x_);
+  vec4 x = x_ * ns.x + ns.yyyy;
+  vec4 y = y_ * ns.x + ns.yyyy;
+  vec4 h = 1.0 - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy);
+  vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0) * 2.0 + 1.0;
+  vec4 s1 = floor(b1) * 2.0 + 1.0;
+  vec4 sh = -step(h, vec4(0.0));
+  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+  vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+  vec3 p0 = vec3(a0.xy, h.x);
+  vec3 p1 = vec3(a0.zw, h.y);
+  vec3 p2 = vec3(a1.xy, h.z);
+  vec3 p3 = vec3(a1.zw, h.w);
+  vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
+  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+  vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
+  m = m * m;
+  return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
 }
 
-// Map grayscale value to a 4-color ramp (color1, color2, color3, color4)
-vec3 colorRamp(float grayscale, vec3 color1, vec3 color2, vec3 color3, vec3 color4) {
-    if (grayscale < 0.33) {
-        return mix(color1, color2, grayscale * 3.0);
-    } else if (grayscale < 0.66) {
-        return mix(color2, color3, (grayscale - 0.33) * 3.0);
-    } else {
-        return mix(color3, color4, (grayscale - 0.66) * 3.0);
-    }
+mat2 rot2(float a) {
+  float c = cos(a);
+  float s = sin(a);
+  return mat2(c, -s, s, c);
 }
 
-vec2 hash2(vec2 p) {
-    return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
-}
-
-// 2D noise for the ring
-float noise2D(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    float n = mix(
-        mix(dot(hash2(i + vec2(0.0, 0.0)), f - vec2(0.0, 0.0)),
-            dot(hash2(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), u.x),
-        mix(dot(hash2(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)),
-            dot(hash2(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0)), u.x),
-        u.y
-    );
-
-    return 0.5 + 0.5 * n;
-}
-
-float sharpRing(vec3 decomposed, float time) {
-    float ringStart = 1.0;
-    float ringWidth = 0.3;
-    float noiseScale = 5.0;
-
-    float noise = mix(
-        noise2D(vec2(decomposed.x, time) * noiseScale),
-        noise2D(vec2(decomposed.y, time) * noiseScale),
-        decomposed.z
-    );
-
-    noise = (noise - 0.5) * 2.5;
-
-    return ringStart + noise * ringWidth * 1.5;
-}
-
-float smoothRing(vec3 decomposed, float time) {
-    float ringStart = 0.9;
-    float ringWidth = 0.2;
-    float noiseScale = 6.0;
-
-    float noise = mix(
-        noise2D(vec2(decomposed.x, time) * noiseScale),
-        noise2D(vec2(decomposed.y, time) * noiseScale),
-        decomposed.z
-    );
-
-    noise = (noise - 0.5) * 5.0;
-
-    return ringStart + noise * ringWidth;
-}
-
-float flow(vec3 decomposed, float time) {
-    return mix(
-        texture(uPerlinTexture, vec2(time, decomposed.x / 2.0)).r,
-        texture(uPerlinTexture, vec2(time, decomposed.y / 2.0)).r,
-        decomposed.z
-    );
+// Arco cáustico asimétrico: borde nítido por un lado y estela sedosa por el otro.
+float crescentArc(vec2 p, vec2 center, float angle, float radius, float width, float sharpSide) {
+  vec2 q = rot2(angle) * (p - center);
+  q.x *= 0.84;
+  float d = length(q) - radius;
+  float span = smoothstep(0.70, 0.12, abs(q.x));
+  float outer = smoothstep(-width * 0.22, width * 0.12, d * sharpSide);
+  float tail = exp(-max(0.0, d * sharpSide) / max(0.015, width * 1.65));
+  float coreEdge = exp(-abs(d) / max(0.006, width * 0.26));
+  return span * (outer * tail * 0.78 + coreEdge * 0.50);
 }
 
 void main() {
-    // Normalize vUv to be centered around (0.0, 0.0)
-    vec2 uv = vUv * 2.0 - 1.0;
+  // Coordenadas corregidas por aspecto para esfera perfecta y margen libre del halo.
+  vec2 p = vClip;
+  if (uAspect >= 1.0) {
+    p.x *= uAspect;
+  } else {
+    p.y /= uAspect;
+  }
 
-    // Convert uv to polar coordinates
-    float radius = length(uv);
-    float theta = atan(uv.y, uv.x);
-    if (theta < 0.0) theta += 2.0 * PI; // Normalize theta to [0, 2*PI]
+  // Respiración viva en reposo y expansión orgánica cuando Eloísa habla.
+  float speakLift = uPulse * uIntensity;
+  float breath = 1.0 + 0.018 * sin(uTime * 1.65) + 0.036 * speakLift;
+  vec2 centerShift = uPointer * 0.020;
+  vec2 sp = (p - centerShift) / breath;
 
-    // Decomposed angle is used for sampling noise textures without seams:
-    // float noise = mix(sample(decomposed.x), sample(decomposed.y), decomposed.z);
-    vec3 decomposed = vec3(
-        // angle in the range [0, 1]
-        theta / (2.0 * PI),
-        // angle offset by 180 degrees in the range [1, 2]
-        mod(theta / (2.0 * PI) + 0.5, 1.0) + 1.0,
-        // mixing factor between two noises
-        abs(theta / PI - 1.0)
-    );
+  float radius = 0.64;
+  float dist = length(sp);
+  float rn = dist / radius;
 
-    // Add noise to the angle for a flow-like distortion (reduced for flatter look)
-    float noise = flow(decomposed, radius * 0.03 - uAnimation * 0.2) - 0.5;
-    theta += noise * mix(0.08, 0.25, uOutputVolume);
+  // --------- 1. Halo atmosférico cian-aqua exterior ---------
+  float ringBand = exp(-pow((dist - 0.665) / 0.135, 2.0));
+  float outerGlow = smoothstep(0.99, 0.58, dist);
+  float outerBloom = outerGlow * (0.18 + 0.54 * ringBand);
+  float outerShimmer = 0.92 + 0.08 * sin(atan(sp.y, sp.x) * 2.0 - uSwirlTime * 1.55 + uSeed);
+  float readyGlow = 1.0 + 0.16 * uReady;
+  float haloAlpha = clamp(outerBloom * outerShimmer * readyGlow * (0.68 + 0.26 * speakLift), 0.0, 0.86);
+  vec3 haloCol = mix(uHalo, vec3(0.88, 0.995, 1.0), 0.30 + 0.24 * ringBand + 0.12 * uReady);
 
-    // Initialize the base color to white
-    vec4 color = vec4(1.0, 1.0, 1.0, 1.0);
+  // --------- 2. Superficie analítica de vidrio líquido (r <= 1.0) ---------
+  float sphereMask = 1.0 - smoothstep(0.88, 1.06, rn);
+  if (sphereMask <= 0.001 && haloAlpha <= 0.001) {
+    discard;
+  }
 
-    // Original parameters for the ovals in polar coordinates
-    float originalCenters[7] = float[7](0.0, 0.5 * PI, 1.0 * PI, 1.5 * PI, 2.0 * PI, 2.5 * PI, 3.0 * PI);
+  float rClamped = min(rn, 0.999);
+  float z = sqrt(max(0.0001, 1.0 - rClamped * rClamped));
+  vec3 N = normalize(vec3(sp / radius, z));
 
-    // Parameters for the animated centers in polar coordinates
-    float centers[7];
-    for (int i = 0; i < 7; i++) {
-        centers[i] = originalCenters[i] + 0.5 * sin(uTime / 20.0 + uOffsets[i]);
-    }
+  // Rotación 3D orgánica + parallax del cursor.
+  vec3 V = N;
+  V.xz = rot2(uPointer.x * 0.30 + uSwirlTime * 0.28) * V.xz;
+  V.yz = rot2(-uPointer.y * 0.26 + sin(uSwirlTime * 0.42) * 0.16) * V.yz;
 
-    float a, b;
-    vec4 ovalColor;
+  // Coordenadas esféricas retorcidas para múltiples cintas de seda líquida.
+  float sw = uSwirlTime;
+  float radialTwist = (1.0 - rClamped * 0.62) * 1.72 + sw * 0.56;
+  vec2 q2 = rot2(radialTwist * 0.44 + snoise(V * 1.75 + vec3(sw * 0.22, uSeed, 0.0)) * 0.62) * (sp / radius);
 
-    // Check if the pixel is inside any of the ovals
-    for (int i = 0; i < 7; i++) {
-        float noise = texture(uPerlinTexture, vec2(mod(centers[i] + uTime * 0.05, 1.0), 0.5)).r;
-        a = 0.5 + noise * 0.3; // Increased for more coverage
-        b = noise * mix(3.5, 2.5, uInputVolume); // Increased height for fuller appearance
-        bool reverseGradient = (i % 2 == 1); // Reverse gradient for every second oval
+  float flowA = snoise(vec3(q2 * 1.85, sw * 0.32 + uSeed));
+  float flowB = snoise(vec3(q2.yx * 2.35 - flowA * 0.58, -sw * 0.26 + 3.1));
+  float flowC = snoise(vec3((q2 + vec2(0.4, -0.3)) * 2.75, sw * 0.29 + 5.7));
+  float ribbonWave = sin((q2.x * 2.25 + q2.y * 1.72) + flowA * 2.35 + sw * 0.72);
+  float ribbonWave2 = cos((q2.x * 1.38 - q2.y * 2.52) + flowB * 2.15 - sw * 0.56);
 
-        // Calculate the distance in polar coordinates
-        float distTheta = min(
-            abs(theta - centers[i]),
-            min(
-                abs(theta + 2.0 * PI - centers[i]),
-                abs(theta - 2.0 * PI - centers[i])
-            )
-        );
-        float distRadius = radius;
+  // Paleta iridiscente profunda pero luminosa: aqua dominante, azul cielo, perla-lila y pliegue teal.
+  float wAqua = smoothstep(-0.28, 0.76, ribbonWave * 0.62 + flowA * 0.46);
+  float wAzure = smoothstep(-0.18, 0.80, (-q2.x * 0.70 + q2.y * 0.55) + flowB * 0.52);
+  float wPearl = smoothstep(0.06, 0.86, (q2.x * 0.40 + q2.y * 0.74) - flowA * 0.44 + flowC * 0.20) * smoothstep(0.18, 0.86, rClamped);
+  float wTealFold = smoothstep(0.28, 0.90, abs(flowB) * 0.60 + (1.0 - max(ribbonWave, 0.0)) * 0.30) * smoothstep(0.24, 0.88, rClamped);
 
-        float softness = 0.6; // Increased softness for flatter, less pronounced edges
+  vec3 glassCol = mix(vec3(0.84, 0.988, 0.994), uAqua, 0.62 + 0.34 * wAqua);
+  glassCol = mix(glassCol, uAzure, 0.56 * wAzure);
+  glassCol = mix(glassCol, uPearl, 0.46 * wPearl);
+  glassCol = mix(glassCol, uTeal, 0.22 * wTealFold);
 
-        // Check if the pixel is inside the oval in polar coordinates
-        if (drawOval(vec2(distTheta, distRadius), vec2(0.0, 0.0), a, b, reverseGradient, softness, ovalColor)) {
-            // Blend the oval color with the existing color
-            color.rgb = mix(color.rgb, ovalColor.rgb, ovalColor.a);
-            color.a = max(color.a, ovalColor.a); // Max alpha
-        }
-    }
-    
-    // Calculate both noisy rings
-    float ringRadius1 = sharpRing(decomposed, uTime * 0.1);
-    float ringRadius2 = smoothRing(decomposed, uTime * 0.1);
-    
-    // Adjust rings based on input volume (reduced for flatter appearance)
-    float inputRadius1 = radius + uInputVolume * 0.2;
-    float inputRadius2 = radius + uInputVolume * 0.15;
-    float opacity1 = mix(0.2, 0.6, uInputVolume);
-    float opacity2 = mix(0.15, 0.45, uInputVolume);
+  // Dispersión nacarada suave en el borde interno del vidrio.
+  float fresnel = pow(clamp(1.0 - z, 0.0, 1.0), 1.95);
+  vec3 prism = mix(uHalo, mix(uPearl, vec3(0.84, 0.99, 1.0), 0.32), 0.5 + 0.5 * sin(atan(sp.y, sp.x) * 2.0 + 1.05 + sw * 0.38));
+  glassCol = mix(glassCol, prism, fresnel * 0.46);
 
-    // Blend both rings
-    float ringAlpha1 = (inputRadius2 >= ringRadius1) ? opacity1 : 0.0;
-    float ringAlpha2 = smoothstep(ringRadius2 - 0.05, ringRadius2 + 0.05, inputRadius1) * opacity2;
-    
-    float totalRingAlpha = max(ringAlpha1, ringAlpha2);
-    
-    // Apply screen blend mode for combined rings
-    vec3 ringColor = vec3(1.0); // White ring color
-    color.rgb = 1.0 - (1.0 - color.rgb) * (1.0 - ringColor * totalRingAlpha);
+  // Núcleo neblinoso porcelana más compacto y flotante para no blanquear todo el interior.
+  vec2 mistOffset = 0.08 * vec2(cos(sw * 0.60), sin(sw * 0.50));
+  float mistDist = length((sp / radius) - mistOffset);
+  float centerMist = exp(-pow(mistDist / (0.34 + 0.05 * speakLift), 2.1));
+  float mistMod = 0.88 + 0.12 * snoise(vec3(q2 * 2.0, sw * 0.28));
+  glassCol = mix(glassCol, uCore, clamp(centerMist * mistMod * 0.56, 0.0, 0.54));
 
-    // Define colours to ramp against greyscale (could increase the amount of colours in the ramp)
-    vec3 color1 = vec3(0.0, 0.0, 0.0); // Black
-    vec3 color2 = uColor1; // Darker Color
-    vec3 color3 = uColor2; // Lighter Color
-    vec3 color4 = vec3(1.0, 1.0, 1.0); // White
+  // --------- 3. Arcos cáusticos curvos internos (pliegues de vidrio) ---------
+  vec2 arcUv = sp / radius;
+  float arcDrift = 0.075 * sin(sw * 0.62) + 0.045 * speakLift * sin(uTime * 3.1);
+  float arc1 = crescentArc(arcUv, vec2(-0.18 + arcDrift, 0.06), -0.58 + 0.15 * sin(sw * 0.36), 0.52, 0.052, 1.0);
+  float arc2 = crescentArc(arcUv, vec2(0.22 - arcDrift * 0.8, -0.10), 2.48 + 0.16 * cos(sw * 0.32), 0.48, 0.046, 1.0);
+  float arc3 = crescentArc(arcUv, vec2(0.06, -0.32 + arcDrift * 0.6), 0.62 - 0.13 * sin(sw * 0.44), 0.58, 0.058, -1.0);
 
-    // Convert grayscale color to the color ramp
-    float luminance = mix(color.r, 1.0 - color.r, uInverted);
-    color.rgb = colorRamp(luminance, color1, color2, color3, color4); // Apply the color ramp
+  float causticMask = smoothstep(0.95, 0.18, rClamped);
+  float arcEnergy = 0.92 + 0.18 * uReady + 0.65 * speakLift;
+  glassCol += vec3(0.28, 0.74, 0.80) * arc1 * causticMask * 0.46 * arcEnergy;
+  glassCol += mix(uAqua, vec3(1.0), 0.60) * arc2 * causticMask * 0.48 * arcEnergy;
+  glassCol += mix(uAzure, uPearl, 0.44) * arc3 * causticMask * 0.38 * arcEnergy;
 
-    // Apply fade-in opacity
-    color.a *= uOpacity;
+  // Destello especular orbital + halo luminoso suave en el borde.
+  vec2 specCenter = vec2(-0.24 + 0.10 * cos(sw * 0.48), 0.28 + 0.08 * sin(sw * 0.42));
+  float topGlow = exp(-pow(length(arcUv - specCenter) / 0.42, 2.0)) * 0.28;
+  float rimSoftLight = smoothstep(0.62, 0.98, rClamped) * (0.30 + 0.12 * uReady + 0.18 * speakLift);
+  glassCol = mix(glassCol, mix(uHalo, uCore, 0.42), rimSoftLight * 0.58);
+  glassCol += vec3(1.0) * topGlow * (0.68 + 0.32 * ribbonWave2);
 
-    gl_FragColor = color;
+  // Compuesto suave de halo + esfera sin borde gris ni costura dura.
+  float innerFill = smoothstep(1.06, 0.84, rn);
+  float combinedAlpha = clamp(max(haloAlpha, sphereMask), 0.0, 1.0);
+  vec3 finalCol = mix(haloCol, glassCol, innerFill);
+  finalCol = mix(finalCol, haloCol, ringBand * (1.0 - innerFill * 0.72) * (0.50 + 0.12 * uReady));
+  finalCol = clamp(finalCol, 0.0, 1.0);
+
+  gl_FragColor = vec4(finalCol, combinedAlpha);
 }
 `

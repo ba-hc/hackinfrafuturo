@@ -28,6 +28,7 @@ from app.adapters.protocols import (
 )
 from app.adapters.twilio import TwilioAdapter
 from app.api.router import api_router
+from app.api.routes import demo
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.db.engine import create_session_factory, create_sqlite_engine, init_db
@@ -229,6 +230,7 @@ def create_app(
     )
     _register_exception_handlers(app)
     app.include_router(api_router, prefix="/api/v1")
+    app.include_router(demo.router, include_in_schema=False)
     return app
 
 

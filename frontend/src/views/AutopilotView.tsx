@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNav } from '@/app/nav'
-import { DecisionIsland } from '@/components/island/DecisionIsland'
+import { DecisionIsland, decisionesPendientes } from '@/components/island/DecisionIsland'
 import { PabellonesStrip } from '@/components/pabellones/PabellonesStrip'
 import { EloisaStage } from '@/components/stage/EloisaStage'
 import { Dialog, useToast } from '@/components/ui'
@@ -8,7 +8,7 @@ import { agregarFilasConRespuesta } from '@/data/actions'
 import { enfocarCupoBackend, useBackendStatus } from '@/data/backendBridge'
 import { ESPECIALIDADES, PABELLONES, fechaCorta, fechaLarga, parseDuracion, parseFecha, parseHora, parseTelefono } from '@/data/format'
 import { AYUNO, nuevaFila } from '@/data/seed'
-import { iniciarRondaConRespuesta, llamarConRespuesta } from '@/data/sim'
+import { cancelarDemoConRespuesta, iniciarRondaConRespuesta, llamarConRespuesta } from '@/data/sim'
 import { getState, useStore } from '@/data/store'
 import type { Estado, Fila, Intento } from '@/data/types'
 import { validarFila, type Problema } from '@/data/validation'
@@ -71,13 +71,15 @@ function escenarioOcupado(s: Estado, filaId: string | null, ignorar: ReadonlySet
   return Date.now() - fin < PAUSA_RESULTADO
 }
 
-export function AutopilotView() {
+export function AutopilotView({ onAbrirDemo }: { onAbrirDemo?: () => void }) {
   const { fecha, setFecha, filaActiva, seleccionarFila } = useNav()
   const filas = useStore((s) => s.filas)
   const intentos = useStore((s) => s.intentos)
   const eventos = useStore((s) => s.eventos)
+  const conDecision = useStore((s) => decisionesPendientes(s).length > 0)
   const toast = useToast()
   const [dialogo, setDialogo] = useState<'nueva' | 'importar' | null>(null)
+  const [cancelandoDemo, setCancelandoDemo] = useState(false)
 
   const filasDia = useMemo(() => filas.filter((f) => f.fecha === fecha).sort(cronologico), [filas, fecha])
   // Si la fila activa es de otro día (o no hay), el escenario muestra la primera del día visible.
@@ -204,29 +206,44 @@ export function AutopilotView() {
     toast(r.mensaje, { tone: r.ok ? 'ok' : 'bad' })
   }, [fecha, toast])
 
+  const onCancelarDemo = useCallback(
+    async (slotId?: string | null) => {
+      if (cancelandoDemo) return
+      setCancelandoDemo(true)
+      try {
+        const r = await cancelarDemoConRespuesta(slotId)
+        toast(r.mensaje, { tone: r.ok ? 'ok' : 'bad' })
+      } finally {
+        setCancelandoDemo(false)
+      }
+    },
+    [cancelandoDemo, toast],
+  )
+
   const cerrarDialogo = useCallback(() => setDialogo(null), [])
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain min-[961px]:grid min-[961px]:h-full min-[961px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[961px]:grid-rows-[minmax(0,1fr)] min-[961px]:overflow-hidden">
       <h1 className="sr-only">Escenario en vivo</h1>
 
-      {/* Plano principal. En escritorio, el escenario desplaza su contenido por dentro y
-          deja libre la franja de la isla de decisiones. En móvil crece con su contenido
-          y desplaza la vista completa: así no hay un scroll dentro de otro. */}
-      <div className="flex min-w-0 flex-none flex-col bg-white max-[961px]:[&>.stage]:h-auto! max-[961px]:[&>.stage]:overflow-visible! min-[961px]:h-full min-[961px]:min-h-0 min-[961px]:pb-[96px]">
+      {/* Plano principal. En escritorio, el escenario reserva el espacio inferior de la
+          isla de decisiones solo cuando existe al menos una decisión pendiente. */}
+      <div className={`flex min-w-0 flex-none flex-col bg-white max-[961px]:[&>.stage]:h-auto! max-[961px]:[&>.stage]:overflow-visible! min-[961px]:h-full min-[961px]:min-h-0 ${conDecision ? 'min-[961px]:pb-[96px]' : ''}`}>
         <EloisaStage
           filaEnFoco={filaEnFoco}
           intento={intento}
           eventos={eventos}
           onLlamarFila={onLlamarFila}
           onIniciarRonda={onIniciarRonda}
+          onAbrirDemo={onAbrirDemo}
+          onCancelarDemo={onCancelarDemo}
+          cancelandoDemo={cancelandoDemo}
           pendientesCount={pendientesCount}
         />
       </div>
 
-      {/* Plano secundario. El relleno inferior reserva el lugar de la isla para que el
-          último boarding pass y las acciones del pie nunca queden debajo de ella. */}
-      <div className="flex min-w-0 flex-none flex-col border-t border-[#E3ECEC] bg-[#F7FAFA] pb-[152px] min-[961px]:h-full min-[961px]:min-h-0 min-[961px]:border-t-0 min-[961px]:border-l min-[961px]:pb-[96px]">
+      {/* Plano secundario. El relleno inferior reserva el lugar de la isla solo si hay decisión pendiente. */}
+      <div className={`flex min-w-0 flex-none flex-col border-t border-[#E3ECEC] bg-[#F7FAFA] min-[961px]:h-full min-[961px]:min-h-0 min-[961px]:border-t-0 min-[961px]:border-l ${conDecision ? 'pb-[152px] min-[961px]:pb-[96px]' : 'pb-4'}`}>
         <PabellonesStrip
           className="min-h-0 flex-1 max-[961px]:h-auto"
           fecha={fecha}
@@ -427,7 +444,7 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
         {campo('nacimiento', 'Nacimiento', (a) => (
           <input {...a} className="input tnum" inputMode="numeric" autoComplete="off" placeholder="dd-mm-aaaa" value={b.nacimiento} onChange={cambiar('nacimiento')} />
         ))}
-        {/* El backend no guarda comuna: comprueba identidad con nacimiento y código ficticio. */}
+        {/* El backend no guarda comuna; el nacimiento solo se usa para registrar al paciente. */}
         {!conBackend && campo('comuna', 'Comuna', (a) => <input {...a} className="input" autoComplete="off" value={b.comuna} onChange={cambiar('comuna')} />)}
         {campo(
           'telefono',
@@ -436,8 +453,8 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
           {
             ancho: true,
             ayuda: conBackend
-              ? 'Móvil chileno (+56 9 XXXX XXXX). Con el backend conectado la llamada es real. Nacimiento ficticio, obligatorio para comprobar la identidad.'
-              : 'Móvil chileno (+56 9 XXXX XXXX); en la simulación usa números de prueba. Nacimiento y comuna son ficticios y sirven para comprobar la identidad.',
+              ? 'Móvil chileno (+56 9 XXXX XXXX). Con el backend conectado la llamada es real. Nacimiento ficticio, obligatorio para registrar al paciente.'
+              : 'Móvil chileno (+56 9 XXXX XXXX); en la simulación usa números de prueba. Nacimiento y comuna son ficticios y opcionales.',
           },
         )}
         {campo(

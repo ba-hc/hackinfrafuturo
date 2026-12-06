@@ -104,7 +104,10 @@ esquema solicitado.
 
 Reglas:
 - No inventes información. Si un dato no aparece en la transcripción, usa null.
-- identity_verified solo es true si la persona confirmó positivamente su identidad.
+- identity_verified es true si la persona confirmó ser quien se buscaba (por \
+ejemplo «sí, soy yo» o «sí, con ella») o su representante autorizado. La llamada \
+no pide fecha de nacimiento ni código, así que no los exijas. Es false si dijo \
+que no es esa persona y null si nunca lo confirmó.
 - answered_by_type describe quién respondió: patient, authorized_representative, \
 unauthorized_third_party o unknown.
 - reported_preparation resume solo lo que la persona reportó sobre asistencia, \

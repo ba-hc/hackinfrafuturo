@@ -23,7 +23,8 @@ export function telefonoValido(tel: string): boolean {
 // La misma validación sirve para la edición en la grilla y para la importación CSV.
 // En modo backend, lo que viene del backend ya es válido para él (especialidades
 // y pabellones propios) y la comuna no existe en el contrato; en cambio la fecha
-// de nacimiento es obligatoria porque el backend la usa para comprobar identidad.
+// de nacimiento es obligatoria porque el backend la exige para registrar al paciente
+// (Eloísa ya no la pide en la llamada).
 export function validarFila(f: Fila, todas: Fila[]): Problemas {
   const p: Problemas = {}
   const remoto = esRemoto()
@@ -40,11 +41,8 @@ export function validarFila(f: Fila, todas: Fila[]): Problemas {
   if (!f.paciente.trim()) p.paciente = { nivel: 'error', mensaje: 'Falta el nombre del paciente.' }
   if (!f.telefono) p.telefono = { nivel: 'error', mensaje: 'Falta el teléfono.' }
   else if (!telefonoValido(f.telefono)) p.telefono = { nivel: 'error', mensaje: TELEFONO_INVALIDO }
-  if (!f.nacimiento)
-    p.nacimiento = remoto
-      ? { nivel: 'error', mensaje: 'Falta la fecha de nacimiento: el backend la exige para comprobar la identidad.' }
-      : { nivel: 'aviso', mensaje: 'Falta la fecha de nacimiento: el agente la usa para comprobar la identidad.' }
-  if (!remoto && !f.comuna.trim()) p.comuna = { nivel: 'aviso', mensaje: 'Falta la comuna: el agente la usa para comprobar la identidad.' }
+  if (remoto && !f.nacimiento)
+    p.nacimiento = { nivel: 'error', mensaje: 'Falta la fecha de nacimiento: el backend la exige para registrar al paciente.' }
 
   // Validación operativa: cruces en el mismo pabellón y filas repetidas.
   if (!p.hora && !p.fecha && !p.pabellon && f.duracion != null) {
@@ -97,10 +95,7 @@ export function validarCandidato(c: Candidato): Problemas {
   }
   if (c.duracion == null) p.duracion = { nivel: 'error', mensaje: 'Falta la duración en minutos.' }
   if (!c.preparacionHasta || !parseFecha(c.preparacionHasta)) p.preparacionHasta = { nivel: 'error', mensaje: 'Falta la fecha de vigencia de la preparación.' }
-  if (!c.nacimiento)
-    p.nacimiento = remoto
-      ? { nivel: 'error', mensaje: 'Falta la fecha de nacimiento: el backend la exige para comprobar la identidad.' }
-      : { nivel: 'aviso', mensaje: 'Falta la fecha de nacimiento para comprobar identidad.' }
-  if (!remoto && !c.comuna.trim()) p.comuna = { nivel: 'aviso', mensaje: 'Falta la comuna para comprobar identidad.' }
+  if (remoto && !c.nacimiento)
+    p.nacimiento = { nivel: 'error', mensaje: 'Falta la fecha de nacimiento: el backend la exige para registrar al paciente.' }
   return p
 }

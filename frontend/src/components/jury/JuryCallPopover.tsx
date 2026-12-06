@@ -1,13 +1,12 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactElement, type ReactNode } from 'react'
 import { Dialog, Popover } from 'radix-ui'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { LoaderCircle, PhoneCall, Settings2, X } from 'lucide-react'
+import { CheckCircle2, LoaderCircle, Settings2, X } from 'lucide-react'
 import { useNav } from '../../app/nav'
 import { normalizarTelefonoE164, telefonoLegible } from '../../data/apiMapper'
-import { apiLabFlujo2, modoApi, useBackendStatus } from '../../data/backendBridge'
+import { apiPrepararDemoFlujo2, modoApi, useBackendStatus } from '../../data/backendBridge'
 import { guardarDemoConfig, useDemoConfig } from '../../data/demoConfig'
-import { fechaCorta } from '../../data/format'
-import { inyectarJuradoYLlamar } from '../../data/sim'
+import { prepararDemoLocal } from '../../data/sim'
 import { cn } from '../../lib/utils'
 import { useToast } from '../ui'
 
@@ -49,10 +48,10 @@ function NotaModo({ id }: { id?: string }) {
   const { estado } = useBackendStatus()
   const conectado = estado === 'conectado'
   const texto = conectado
-    ? 'Backend conectado: llamadas telefónicas reales por Twilio + ElevenLabs.'
+    ? 'Backend conectado · llamadas reales'
     : estado === 'conectando'
-      ? 'Conectando con el backend local…'
-      : 'Simulación local activa (sin backend).'
+      ? 'Conectando con backend…'
+      : 'Simulación local'
   return (
     <span id={id} className="flex items-center gap-1.5 text-[12px] leading-snug text-[#566B6E]">
       <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', conectado ? 'bg-[#116469]' : 'bg-[#9AAAAC]')} />
@@ -134,7 +133,7 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
     setEnviando(true)
     try {
       if (modoApi()) {
-        const res = await apiLabFlujo2(actualizado.cupo, actualizado.candidato)
+        const res = await apiPrepararDemoFlujo2(actualizado.cupo, actualizado.candidato)
         if (!res.ok) {
           setError(res.mensaje)
           if (res.slotId) onLlamado(res.slotId, res.fecha)
@@ -146,7 +145,7 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
         return
       }
 
-      const localRes = await inyectarJuradoYLlamar({
+      const localRes = prepararDemoLocal({
         nombre: limpioInicial,
         telefono: legibleInicial,
         escenario: 'riesgo_anticoagulante',
@@ -180,7 +179,7 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3">
         <legend className="px-1 text-[12px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
-          1 · Paciente inicial (cupo en riesgo)
+          1 · Titular (cancela)
         </legend>
         <div className="flex flex-col gap-1">
           <label htmlFor={`${ids}-nom-1`} className="text-[12px] font-medium text-[#4E6467]">
@@ -218,13 +217,13 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
           {errorTelInicial && <span className="text-[12px] text-[#C93B3B]">{errorTelInicial}</span>}
         </div>
         <p className="m-0 text-[12px] leading-snug text-[#566B6E] tabular-nums">
-          {fechaCorta(demo.cupo.paciente.nacimiento)} · {demo.cupo.paciente.codigo} · {demo.cupo.pabellon} ({demo.cupo.hora}) · {demo.cupo.procedimiento}
+          {demo.cupo.pabellon} ({demo.cupo.hora}) · {demo.cupo.procedimiento}
         </p>
       </fieldset>
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3">
         <legend className="px-1 text-[12px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
-          2 · Reemplazo preparado (100% compatible)
+          2 · Reemplazo (confirma)
         </legend>
         <div className="flex flex-col gap-1">
           <label htmlFor={`${ids}-nom-2`} className="text-[12px] font-medium text-[#4E6467]">
@@ -262,7 +261,7 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
           {errorTelReemplazo && <span className="text-[12px] text-[#C93B3B]">{errorTelReemplazo}</span>}
         </div>
         <p className="m-0 text-[12px] leading-snug text-[#566B6E] tabular-nums">
-          {fechaCorta(demo.candidato.persona.nacimiento)} · {demo.candidato.persona.codigo} · Prioridad {demo.candidato.prioridad}
+          Prioridad {demo.candidato.prioridad}
         </p>
       </fieldset>
 
@@ -280,8 +279,8 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
         aria-busy={enviando || undefined}
         className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[8px] border-0 bg-[#116469] px-4 text-[15px]! font-medium! text-[#F7FAFA]! transition-[background-color,translate] duration-150 hover:bg-[#0D5256] active:translate-y-px disabled:cursor-wait disabled:opacity-80"
       >
-        {enviando ? <LoaderCircle size={16} aria-hidden className="animate-spin motion-reduce:animate-none" /> : <PhoneCall size={16} aria-hidden />}
-        {enviando ? 'Iniciando llamada…' : 'Iniciar demo y llamar'}
+        {enviando ? <LoaderCircle size={16} aria-hidden className="animate-spin motion-reduce:animate-none" /> : <CheckCircle2 size={16} aria-hidden />}
+        {enviando ? 'Cargando pacientes…' : 'Confirmar y cargar pacientes'}
       </button>
 
       <button
@@ -338,7 +337,7 @@ export function JuryCallPopover({ open, onOpenChange, onCalled, children }: Jury
                   exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, transition: { duration: 0.18, ease: EASE_OUT } }}
                   transition={{ duration: 0.28, ease: EASE_OUT }}
                 >
-                  <FormularioDemo titulo={<Dialog.Title className="text-[16px] font-semibold tracking-[-0.015em] text-[#0F1B1C]">Demo en vivo · Incidencia y reasignación</Dialog.Title>} onCerrar={cerrar} onLlamado={onCalled} />
+                  <FormularioDemo titulo={<Dialog.Title className="text-[16px] font-semibold tracking-[-0.015em] text-[#0F1B1C]">Preparar demo en vivo</Dialog.Title>} onCerrar={cerrar} onLlamado={onCalled} />
                 </motion.div>
               </Dialog.Content>
             </Dialog.Portal>
@@ -363,7 +362,7 @@ export function JuryCallPopover({ open, onOpenChange, onCalled, children }: Jury
                 exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, transition: { duration: 0.14, ease: EASE_OUT } }}
                 transition={{ duration: 0.2, ease: EASE_OUT }}
               >
-                <FormularioDemo titulo={<h2 id={tituloId} className="m-0 text-[16px] font-semibold tracking-[-0.015em] text-[#0F1B1C]">Demo en vivo · Incidencia y reasignación</h2>} onCerrar={cerrar} onLlamado={onCalled} />
+                <FormularioDemo titulo={<h2 id={tituloId} className="m-0 text-[16px] font-semibold tracking-[-0.015em] text-[#0F1B1C]">Preparar demo en vivo</h2>} onCerrar={cerrar} onLlamado={onCalled} />
               </motion.div>
             </Popover.Content>
           </Popover.Portal>

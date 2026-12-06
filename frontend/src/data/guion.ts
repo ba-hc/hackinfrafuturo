@@ -9,8 +9,6 @@ import { fechaLarga, nombreCorto } from './format'
 
 export const HOSPITAL = 'Hospital de demostración'
 
-const IDENTIDAD = 'Para confirmar que es usted, ¿me dice su fecha de nacimiento y su comuna?'
-
 /** Nombre visible de cada escenario de demostración. */
 export const ETIQUETA_ESCENARIO: Record<EscenarioDemo, string> = {
   riesgo_anticoagulante: 'Anticoagulante sin suspender',
@@ -37,7 +35,6 @@ const cuando = (f: Pick<Fila, 'fecha' | 'hora' | 'pabellon'>) =>
 export function guionConfirmacion(f: Fila): string[] {
   return [
     presentacion(f.paciente || 'la persona registrada'),
-    IDENTIDAD,
     `Su cirugía es ${cuando(f)}.`,
     `El equipo le indica: ${f.indicaciones || '(sin indicaciones escritas)'}`,
     '¿Me repite la indicación principal con sus palabras?',
@@ -85,24 +82,9 @@ function saludo(nombre: string): Linea[] {
   return [A(presentacion(nombreCorto(nombre)), { accion: 'Presentándose...' }), P('Sí, soy yo.')]
 }
 
-function identidadCompleta(f: Pick<Fila, 'nacimiento' | 'comuna'>): boolean {
-  return !!f.nacimiento.trim() && !!f.comuna.trim()
-}
-
-/** Saludo y comprobación de dos datos ficticios de identidad. */
+/** Saludo: basta con que la persona confirme su nombre (sin pedir datos de identidad). */
 function identificacion(f: Fila): Linea[] {
-  const ok = identidadCompleta(f)
-  const faltan = [f.nacimiento.trim(), f.comuna.trim()].filter((x) => !x).length
-  return [
-    ...saludo(f.paciente),
-    A(IDENTIDAD, consulta('identidad')),
-    P(
-      `${f.nacimiento || 'No me acuerdo bien'}, ${f.comuna || 'no sé'}.`,
-      ok
-        ? registra('identidad', 'ok', '2 datos coinciden', 'Identidad validada (2 datos)')
-        : registra('identidad', 'warn', faltan === 1 ? 'Falta 1 de 2 datos' : 'Faltan los 2 datos', 'Identidad no verificada: pasa a revisión humana'),
-    ),
-  ]
+  return saludo(f.paciente)
 }
 
 /** Fecha, hora, lugar e indicación clave, que la persona debe repetir. */
@@ -148,19 +130,6 @@ export function conversacionConfirmacion(f: Fila, digito: number, intento: numbe
   }
 
   const ident = identificacion(f)
-
-  // Sin dos datos de identidad no se dan detalles ni se confirma: revisión humana.
-  if (!identidadCompleta(f)) {
-    const cita = ident[ident.length - 1].texto
-    return {
-      resultado: 'alerta',
-      lineas: [...ident, A('No pude comprobar sus datos. Por seguridad no doy detalles de su cirugía por teléfono. Alguien del equipo le llamará.', { accion: 'Derivando a revisión humana...' })],
-      datos: datosGuion({ identidad: false, identidadEstado: 'warn' }),
-      cita,
-      motivo: 'Identidad no verificada: faltan datos para comprobarla.',
-      prioridad: 'normal',
-    }
-  }
 
   const sinAyuno = f.indicaciones.toLowerCase().includes('sin ayuno')
   const repite = sinAyuno ? 'Que no necesito ayuno.' : 'Que no coma nada desde las diez de la noche.'
@@ -285,13 +254,9 @@ export function conversacionConfirmacion(f: Fila, digito: number, intento: numbe
   }
 }
 
-/** Saludo e identidad de un candidato o del original (sin evento en el stream). */
-function introCandidato(nombre: string, nacimiento: string, comuna: string): Linea[] {
-  return [
-    ...saludo(nombre),
-    A(IDENTIDAD, consulta('identidad')),
-    P(`${nacimiento || 'No me acuerdo'}, ${comuna || 'no sé'}.`, registra('identidad', 'ok', '2 datos coinciden')),
-  ]
+/** Saludo a un candidato o al original (sin evento en el stream ni datos de identidad). */
+function introCandidato(nombre: string): Linea[] {
+  return saludo(nombre)
 }
 
 const datosIdentidad = (extra: Omit<DatosGuion, 'identidad'> = {}): DatosGuion => ({ identidad: true, identidadEstado: 'ok', ...extra })
@@ -299,7 +264,7 @@ const datosIdentidad = (extra: Omit<DatosGuion, 'identidad'> = {}): DatosGuion =
 export function conversacionSondeo(c: Candidato, digito: number, cupo: Fila): ResultadoConversacion {
   if (digito === 6) return { resultado: 'no_contesta', lineas: [], datos: null, cita: null }
   const intro: Linea[] = [
-    ...introCandidato(c.nombre, c.nacimiento, c.comuna),
+    ...introCandidato(c.nombre),
     A(`Gracias. Podría liberarse una hora de ${cupo.especialidad.toLowerCase()} el ${fechaLarga(cupo.fecha).toLowerCase()} en la mañana.`, { accion: 'Consultando disponibilidad...' }),
     A('Solo consulto su disponibilidad: no es una citación. ¿Podría venir?'),
   ]
@@ -330,7 +295,7 @@ export function conversacionSondeo(c: Candidato, digito: number, cupo: Fila): Re
 export function conversacionCitacion(c: Candidato, digito: number, cupo: Fila): ResultadoConversacion {
   if (digito === 6) return { resultado: 'no_contesta', lineas: [], datos: null, cita: null }
   const intro: Linea[] = [
-    ...introCandidato(c.nombre, c.nacimiento, c.comuna),
+    ...introCandidato(c.nombre),
     A(`Gracias. Coordinación aprobó citarle: su cirugía es ${cuando(cupo)}.`, { accion: 'Citando al candidato aprobado...' }),
     A(`El equipo le indica: ${cupo.indicaciones} ¿Confirma que vendrá?`, consulta('ayuno')),
   ]
@@ -355,10 +320,10 @@ export function conversacionCitacion(c: Candidato, digito: number, cupo: Fila): 
   }
 }
 
-export function conversacionAviso(nombre: string, nacimiento: string, comuna: string, texto: string): ResultadoConversacion {
+export function conversacionAviso(nombre: string, texto: string): ResultadoConversacion {
   return {
     resultado: 'informado',
-    lineas: [...introCandidato(nombre, nacimiento, comuna), A(texto, { accion: 'Avisando el cambio...' }), P('Ya, entiendo. Gracias por avisar.')],
+    lineas: [...introCandidato(nombre), A(texto, { accion: 'Avisando el cambio...' }), P('Ya, entiendo. Gracias por avisar.')],
     datos: datosIdentidad(),
     cita: null,
   }

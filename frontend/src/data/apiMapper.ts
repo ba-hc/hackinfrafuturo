@@ -1094,7 +1094,7 @@ function pacienteDesdeFila(f: Pick<Fila, 'paciente' | 'telefono' | 'nacimiento'>
   const phone_e164 = normalizarTelefonoE164(f.telefono)
   if (!phone_e164) return { ok: false, error: `El teléfono de ${full_name} no es un móvil chileno válido (+56 9 XXXX XXXX).` }
   const birth_date = fechaApi(f.nacimiento)
-  if (!birth_date) return { ok: false, error: `Falta la fecha de nacimiento de ${full_name}: el backend la usa para comprobar la identidad.` }
+  if (!birth_date) return { ok: false, error: `Falta la fecha de nacimiento de ${full_name}: el backend la exige para registrar al paciente.` }
   return {
     ok: true,
     valor: { full_name, phone_e164, birth_date, identity_code: identityCode || codigoIdentidadFicticio(`${full_name}|${birth_date}`), authorized_representative: null },

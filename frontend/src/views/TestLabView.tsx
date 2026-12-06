@@ -239,7 +239,7 @@ function Flujo1({ conectado }: { conectado: boolean }) {
             <h2 id="f1-titulo" className={H2}>
               Flujo 1 · Confirmación exitosa
             </h2>
-            <p className="text-[13px] leading-snug text-[#566B6E]">Eloísa llama a {cupo.paciente.nombre}, confirma su identidad, repite las indicaciones y deja la cirugía confirmada.</p>
+            <p className="text-[13px] leading-snug text-[#566B6E]">Eloísa llama a {cupo.paciente.nombre}, repite las indicaciones y deja la cirugía confirmada.</p>
           </div>
           <ResumenCupo cupo={cupo} />
           <EditorCupo cupo={cupo} onCambio={(c) => actualizarMemoriaLab((x) => ({ ...x, form1: c }))} onRestablecer={() => restablecerFlujo(1)} />
@@ -253,7 +253,7 @@ function Flujo1({ conectado }: { conectado: boolean }) {
           </div>
         </section>
 
-        <GuiaLlamada titulo={`Qué decir al contestar (${telefonoVisible(cupo.paciente.telefonoE164)})`} frases={guiaFlujo1(cupo)} esperado="Mistral marca las cinco cápsulas en verde y el cupo queda «Confirmada»." />
+        <GuiaLlamada titulo={`Qué decir al contestar (${telefonoVisible(cupo.paciente.telefonoE164)})`} frases={guiaFlujo1(cupo)} esperado="Mistral marca las cuatro cápsulas en verde y el cupo queda «Confirmada»." />
       </div>
 
       <SeguimientoFlujo1 ejec={ejec} snap={snap} error={error} conectado={conectado} nombre={nombre} />

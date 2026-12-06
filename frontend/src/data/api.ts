@@ -1168,6 +1168,14 @@ function comoFormData(archivo: File | Blob | FormData, nombre = 'archivo.csv'): 
   return fd
 }
 
+export interface DemoVoiceSpeedResponse {
+  speed: number
+  min: number
+  max: number
+  available: boolean
+  detail?: string | null
+}
+
 /**
  * POST /slots/{id}/contact despacha la llamada al proveedor dentro de la misma
  * solicitud (Twilio + ElevenLabs): puede tardar bastante más que una consulta.
@@ -1246,6 +1254,11 @@ export function crearApiClient(baseUrl: string) {
 
     // historial
     listEvents: (params: ListEventsParams = {}) => get<EventsListResponse>('/api/v1/events', params),
+
+    // reinicio completo y ajuste de voz de la demo local (fuera de /api/v1)
+    resetDemo: (key?: string) => post<{ status: string; tables_cleared: number; reset_at: IsoDateTime }>('/demo/reset', {}, key),
+    getDemoVoiceSpeed: () => get<DemoVoiceSpeedResponse>('/demo/voice-speed'),
+    setDemoVoiceSpeed: (speed: number) => patch<DemoVoiceSpeedResponse>('/demo/voice-speed', { speed }),
 
     // importación en dos fases
     previewTableImport: (archivo: File | Blob | FormData, key?: string) =>
