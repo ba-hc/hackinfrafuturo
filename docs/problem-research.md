@@ -1,5 +1,7 @@
 # Pabellón Lleno — Problem Research
 
+> **Nota de consolidación (2026-12-05):** este documento conserva la investigación inicial y los escenarios de impacto. Las cifras vigentes, el workflow y las hipótesis están en [domain.md](discovery/domain.md); la competencia y el posicionamiento, en [benchmark.md](discovery/benchmark.md). No usar este documento como fuente única.
+
 **Fecha:** 2026-12-05 · **Estado:** investigación documental inicial consolidada; pendiente de validación en terreno. Síntesis del documento de respaldo original (13 páginas), con referencia a la actualización posterior del Domain Discovery.
 
 ## 1. Tesis y alcance
