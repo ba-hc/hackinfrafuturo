@@ -29,3 +29,10 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+
+# Documentación y guías: se mantienen solo en local, no se versionan
+docs/
+AGENTS.md
+.obsidian/
+frontend/DESIGN.md
+skills-lock.json
