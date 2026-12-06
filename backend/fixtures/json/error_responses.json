@@ -1,0 +1,132 @@
+{
+  "bad_request": {
+    "code": "VALIDATION_ERROR",
+    "message": "El parámetro date no tiene un formato válido.",
+    "details": {
+      "field": "date",
+      "value": "07-12-2026",
+      "expected_format": "YYYY-MM-DD"
+    }
+  },
+  "not_found": {
+    "code": "NOT_FOUND",
+    "message": "No existe el cupo solicitado.",
+    "details": {
+      "resource": "slot",
+      "slot_id": "33333333-3333-4333-8333-333333333399"
+    }
+  },
+  "version_conflict": {
+    "code": "VERSION_CONFLICT",
+    "message": "La versión enviada no coincide con la versión actual.",
+    "details": {
+      "expected_version": 3,
+      "current_version": 4
+    }
+  },
+  "idempotency_key_reused": {
+    "code": "IDEMPOTENCY_KEY_REUSED",
+    "message": "La Idempotency-Key ya fue usada con otro contenido.",
+    "details": {
+      "idempotency_key": "16161616-1616-4616-8616-161616161699"
+    }
+  },
+  "invalid_state_transition": {
+    "code": "INVALID_STATE_TRANSITION",
+    "message": "La acción no está permitida para el estado actual del cupo.",
+    "details": {
+      "current_status": "closed",
+      "attempted_action": "approve_replacement"
+    }
+  },
+  "candidate_not_eligible": {
+    "code": "CANDIDATE_NOT_ELIGIBLE",
+    "message": "El candidato ya no es elegible para el cupo.",
+    "details": {
+      "slot_id": "33333333-3333-4333-8333-333333333302",
+      "candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc09",
+      "discard_reasons": ["preparation_expired", "insufficient_notice_margin"]
+    }
+  },
+  "slot_already_assigned": {
+    "code": "SLOT_ALREADY_ASSIGNED",
+    "message": "El cupo ya tiene una asignación activa.",
+    "details": {
+      "slot_id": "33333333-3333-4333-8333-333333333301",
+      "active_case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
+      "attempted_candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc06"
+    }
+  },
+  "candidate_commitment_conflict": {
+    "code": "CANDIDATE_COMMITMENT_CONFLICT",
+    "message": "El candidato ya mantiene un compromiso activo en otro cupo.",
+    "details": {
+      "candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc16",
+      "active_commitment_slot_id": "33333333-3333-4333-8333-333333333301",
+      "requested_slot_id": "33333333-3333-4333-8333-333333333302"
+    }
+  },
+  "import_validation_error": {
+    "code": "IMPORT_VALIDATION_ERROR",
+    "message": "La importación contiene filas inválidas y no puede confirmarse.",
+    "details": {
+      "preview_id": "14141414-1414-4414-8414-141414141402",
+      "error_rows": 5,
+      "first_issue": {
+        "row_number": 7,
+        "field": "start_time",
+        "code": "overlapping_slot"
+      }
+    }
+  },
+  "provider_unavailable": {
+    "code": "PROVIDER_UNAVAILABLE",
+    "message": "El proveedor de telefonía no está disponible para iniciar la llamada.",
+    "details": {
+      "provider": "elevenlabs",
+      "operation": "outbound_call",
+      "retryable": true
+    }
+  },
+  "overlapping_slot": {
+    "code": "OVERLAPPING_SLOT",
+    "message": "La ventana del cupo se solapa con otro cupo del mismo pabellón y fecha.",
+    "details": {
+      "conflicting_slot_id": "33333333-3333-4333-8333-333333333301",
+      "operating_room": "Pabellón 3",
+      "service_date": "2026-12-07",
+      "existing_window": {
+        "start_at": "2026-12-07T08:30:00-03:00",
+        "end_at": "2026-12-07T10:00:00-03:00"
+      },
+      "requested_window": {
+        "start_at": "2026-12-07T09:00:00-03:00",
+        "end_at": "2026-12-07T10:00:00-03:00"
+      }
+    }
+  },
+  "unauthorized_test_phone": {
+    "code": "UNAUTHORIZED_TEST_PHONE",
+    "message": "El teléfono no pertenece al rango sintético ni a la allowlist de pruebas.",
+    "details": {
+      "phone_e164": "+56900000200",
+      "authorized_range": "+56900000101..+56900000199",
+      "allowlist_env": "AUTHORIZED_TEST_PHONES"
+    }
+  },
+  "unprocessable_entity": {
+    "code": "VALIDATION_ERROR",
+    "message": "La solicitud no cumple el esquema.",
+    "details": [
+      {
+        "field": "expected_version",
+        "issue": "must be greater than or equal to 1"
+      }
+    ]
+  },
+  "internal_server_error": {
+    "code": "UNKNOWN_ERROR",
+    "message": "Ocurrió un error interno al procesar la solicitud.",
+    "details": null
+  }
+}

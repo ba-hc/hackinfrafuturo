@@ -1,0 +1,297 @@
+{
+  "start_date": "2026-12-07",
+  "end_date": "2026-12-13",
+  "version": 12,
+  "polled_at": "2026-12-07T08:21:00-03:00",
+  "updated_at": "2026-12-07T08:20:30-03:00",
+  "summary": {
+    "total_slots": 18,
+    "confirmed": 13,
+    "at_risk": 3,
+    "unconfirmed": 0,
+    "reassigned": 1,
+    "completed": 1,
+    "suspended": 0,
+    "open_alerts": 2,
+    "pending_attempts": 4
+  },
+  "days": [
+    {
+      "date": "2026-12-07",
+      "summary": {
+        "total_slots": 3,
+        "confirmed": 1,
+        "at_risk": 1,
+        "unconfirmed": 0,
+        "reassigned": 0,
+        "completed": 0,
+        "suspended": 0,
+        "open_alerts": 2,
+        "pending_attempts": 1
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "summary": {
+        "total_slots": 2,
+        "confirmed": 2,
+        "at_risk": 0,
+        "unconfirmed": 0,
+        "reassigned": 0,
+        "completed": 0,
+        "suspended": 0,
+        "open_alerts": 0,
+        "pending_attempts": 0
+      }
+    },
+    {
+      "date": "2026-12-09",
+      "summary": {
+        "total_slots": 4,
+        "confirmed": 3,
+        "at_risk": 1,
+        "unconfirmed": 0,
+        "reassigned": 0,
+        "completed": 0,
+        "suspended": 0,
+        "open_alerts": 0,
+        "pending_attempts": 1
+      }
+    },
+    {
+      "date": "2026-12-10",
+      "summary": {
+        "total_slots": 3,
+        "confirmed": 3,
+        "at_risk": 0,
+        "unconfirmed": 0,
+        "reassigned": 0,
+        "completed": 0,
+        "suspended": 0,
+        "open_alerts": 0,
+        "pending_attempts": 0
+      }
+    },
+    {
+      "date": "2026-12-11",
+      "summary": {
+        "total_slots": 5,
+        "confirmed": 4,
+        "at_risk": 1,
+        "unconfirmed": 0,
+        "reassigned": 1,
+        "completed": 0,
+        "suspended": 0,
+        "open_alerts": 0,
+        "pending_attempts": 2
+      }
+    },
+    {
+      "date": "2026-12-12",
+      "summary": {
+        "total_slots": 1,
+        "confirmed": 0,
+        "at_risk": 0,
+        "unconfirmed": 0,
+        "reassigned": 0,
+        "completed": 1,
+        "suspended": 0,
+        "open_alerts": 0,
+        "pending_attempts": 0
+      }
+    },
+    {
+      "date": "2026-12-13",
+      "summary": {
+        "total_slots": 0,
+        "confirmed": 0,
+        "at_risk": 0,
+        "unconfirmed": 0,
+        "reassigned": 0,
+        "completed": 0,
+        "suspended": 0,
+        "open_alerts": 0,
+        "pending_attempts": 0
+      }
+    }
+  ],
+  "tables": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "service_date": "2026-12-07",
+      "title": "Tabla quirúrgica lunes 7 de diciembre",
+      "status": "active",
+      "reviewed_revision": 1,
+      "reviewed_at": "2026-12-06T18:00:00-03:00",
+      "closed_at": null,
+      "script_guidance": "Informar que la llamada es automatizada y grabada. Confirmar identidad con fecha de nacimiento y código ficticio. Leer fecha, hora, lugar e indicaciones.",
+      "retry_policy": {
+        "window_start_at": "2026-12-07T07:00:00-03:00",
+        "cutoff_at": "2026-12-07T11:30:00-03:00",
+        "interval_minutes": 10,
+        "max_attempts": 4,
+        "citation_timeout_minutes": 15,
+        "auto_probe_on_at_risk": true
+      },
+      "version": 4,
+      "allowed_actions": [
+        "add_slot",
+        "edit",
+        "contact_batch",
+        "close",
+        "view_history"
+      ],
+      "created_at": "2026-12-05T15:00:00-03:00",
+      "updated_at": "2026-12-07T08:15:00-03:00"
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222201",
+      "service_date": "2026-12-08",
+      "title": "Tabla quirúrgica martes 8 de diciembre",
+      "status": "active",
+      "reviewed_revision": 1,
+      "reviewed_at": "2026-12-07T18:00:00-03:00",
+      "closed_at": null,
+      "script_guidance": "Confirmar identidad con fecha de nacimiento y código ficticio. Leer fecha, hora, lugar e indicaciones antes de iniciar las llamadas.",
+      "retry_policy": {
+        "window_start_at": "2026-12-08T07:00:00-03:00",
+        "cutoff_at": "2026-12-08T11:30:00-03:00",
+        "interval_minutes": 10,
+        "max_attempts": 4,
+        "citation_timeout_minutes": 15,
+        "auto_probe_on_at_risk": true
+      },
+      "version": 3,
+      "allowed_actions": [
+        "add_slot",
+        "edit",
+        "contact_batch",
+        "close",
+        "view_history"
+      ],
+      "created_at": "2026-12-06T10:30:00-03:00",
+      "updated_at": "2026-12-08T08:00:00-03:00"
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222202",
+      "service_date": "2026-12-09",
+      "title": "Tabla quirúrgica miércoles 9 de diciembre",
+      "status": "active",
+      "reviewed_revision": 1,
+      "reviewed_at": "2026-12-08T18:00:00-03:00",
+      "closed_at": null,
+      "script_guidance": "Confirmar identidad con fecha de nacimiento y código ficticio. Leer fecha, hora, lugar e indicaciones antes de iniciar las llamadas.",
+      "retry_policy": {
+        "window_start_at": "2026-12-09T07:00:00-03:00",
+        "cutoff_at": "2026-12-09T11:30:00-03:00",
+        "interval_minutes": 10,
+        "max_attempts": 4,
+        "citation_timeout_minutes": 15,
+        "auto_probe_on_at_risk": true
+      },
+      "version": 2,
+      "allowed_actions": [
+        "add_slot",
+        "edit",
+        "contact_batch",
+        "close",
+        "view_history"
+      ],
+      "created_at": "2026-12-06T10:40:00-03:00",
+      "updated_at": "2026-12-09T08:00:00-03:00"
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222203",
+      "service_date": "2026-12-10",
+      "title": "Tabla quirúrgica jueves 10 de diciembre",
+      "status": "closed",
+      "reviewed_revision": 2,
+      "reviewed_at": "2026-12-09T18:00:00-03:00",
+      "closed_at": "2026-12-10T15:00:00-03:00",
+      "script_guidance": "Confirmar identidad con fecha de nacimiento y código ficticio. Leer fecha, hora, lugar e indicaciones antes de iniciar las llamadas.",
+      "retry_policy": {
+        "window_start_at": "2026-12-10T07:00:00-03:00",
+        "cutoff_at": "2026-12-10T11:30:00-03:00",
+        "interval_minutes": 10,
+        "max_attempts": 4,
+        "citation_timeout_minutes": 15,
+        "auto_probe_on_at_risk": true
+      },
+      "version": 4,
+      "allowed_actions": ["view_history"],
+      "created_at": "2026-12-06T10:50:00-03:00",
+      "updated_at": "2026-12-10T15:00:00-03:00"
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "service_date": "2026-12-11",
+      "title": "Tabla quirúrgica viernes 11 de diciembre",
+      "status": "draft",
+      "reviewed_revision": 0,
+      "reviewed_at": null,
+      "closed_at": null,
+      "script_guidance": "Confirmar identidad con fecha de nacimiento y código ficticio. Leer fecha, hora, lugar e indicaciones antes de iniciar llamadas.",
+      "retry_policy": {
+        "window_start_at": "2026-12-11T07:00:00-03:00",
+        "cutoff_at": "2026-12-11T11:30:00-03:00",
+        "interval_minutes": 10,
+        "max_attempts": 4,
+        "citation_timeout_minutes": 15,
+        "auto_probe_on_at_risk": true
+      },
+      "version": 1,
+      "allowed_actions": [
+        "add_slot",
+        "edit",
+        "review",
+        "view_history"
+      ],
+      "created_at": "2026-12-06T10:00:00-03:00",
+      "updated_at": "2026-12-06T10:00:00-03:00"
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222204",
+      "service_date": "2026-12-12",
+      "title": "Tabla quirúrgica sábado 12 de diciembre",
+      "status": "closed",
+      "reviewed_revision": 1,
+      "reviewed_at": "2026-12-11T18:00:00-03:00",
+      "closed_at": "2026-12-12T14:00:00-03:00",
+      "script_guidance": "Confirmar identidad con fecha de nacimiento y código ficticio. Leer fecha, hora, lugar e indicaciones antes de iniciar las llamadas.",
+      "retry_policy": {
+        "window_start_at": "2026-12-12T07:00:00-03:00",
+        "cutoff_at": "2026-12-12T11:30:00-03:00",
+        "interval_minutes": 10,
+        "max_attempts": 4,
+        "citation_timeout_minutes": 15,
+        "auto_probe_on_at_risk": true
+      },
+      "version": 2,
+      "allowed_actions": ["view_history"],
+      "created_at": "2026-12-06T11:00:00-03:00",
+      "updated_at": "2026-12-12T14:00:00-03:00"
+    }
+  ],
+  "alerts": [
+    {
+      "id": "ffffffff-ffff-4fff-8fff-ffffffffff01",
+      "severity": "high",
+      "category": "uncertain_provider_dispatch",
+      "status": "open",
+      "slot_id": "33333333-3333-4333-8333-333333333302",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
+      "reason": "El proveedor no confirmó si la llamada fue enviada.",
+      "created_at": "2026-12-07T08:12:00-03:00"
+    },
+    {
+      "id": "ffffffff-ffff-4fff-8fff-ffffffffff02",
+      "severity": "critical",
+      "category": "clinical_question",
+      "status": "in_review",
+      "slot_id": "33333333-3333-4333-8333-333333333303",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb04",
+      "reason": "El paciente reportó una duda sobre su medicación.",
+      "created_at": "2026-12-07T08:06:00-03:00"
+    }
+  ]
+}

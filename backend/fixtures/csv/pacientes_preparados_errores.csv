@@ -1,0 +1,7 @@
+external_candidate_id,patient_full_name,patient_phone_e164,patient_birth_date,patient_identity_code,representative_name,representative_phone_e164,representative_relationship,specialty,compatible_blocks,estimated_duration_minutes,preparation_valid_until,required_notice_margin_minutes,requires_bed,bed_type,required_supplies,priority,is_reserve
+CAND-1001,Pedro Ignacio Araya Torres,+56900000132,1980-13-01,FICT-000301,,,,traumatology,PAB-3-M|PAB-3-T,90,2026-12-20T23:59:00-03:00,120,false,,suturas,1,false
+CAND-1002,Valeria Soledad Espinoza Lagos,+56900000133,1984-10-02,FICT-000302,,,,general_surgery,PAB-3-M|PAB-4-M,120,2026-12-22T23:59:00-03:00,180,true,cama_basica,suturas|laparoscopio,0,false
+CAND-1003,Tomás Andrés Bravo Molina,+56900000134,1976-07-19,FICT-000303,,,,gynecology,PAB-4-M|PAB-4-T,150,2026-12-20,240,true,cama_ginecologica,suturas|hisopos,3,false
+CAND-1004,Carolina Paz Herrera Soto,+56900000135,1989-01-28,FICT-000304,,,,traumatology,,60,2026-12-19T23:59:00-03:00,90,false,,suturas,4,false
+CAND-1001,Pedro Ignacio Araya Torres,+56900000136,1979-05-11,FICT-000305,,,,traumatology,PAB-3-M|PAB-3-T,90,2026-12-20T23:59:00-03:00,120,false,,suturas,1,false
+CAND-1006,Fernanda Ignacia Cáceres Rojas,+56900000137,1991-04-15,FICT-000306,,,,general_surgery,PAB-3-M|PAB-4-M,110,2026-12-24T23:59:00-03:00,150,true,cama_basica,suturas|laparoscopio,2,false

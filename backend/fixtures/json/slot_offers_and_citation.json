@@ -1,0 +1,130 @@
+{
+  "slot_id": "33333333-3333-4333-8333-333333333303",
+  "slot_version": 6,
+  "polled_at": "2026-12-07T08:56:30-03:00",
+  "updated_at": "2026-12-07T08:55:00-03:00",
+  "approval": {
+    "approval_batch_id": "15151515-1515-4515-8515-151515151501",
+    "approved_at": "2026-12-07T07:55:00-03:00",
+    "approved_by": "Coordinación de pabellones",
+    "primary_offer_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01",
+    "backup_offer_ids": [
+      "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee02",
+      "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee03"
+    ],
+    "citation_deadline_at": "2026-12-07T09:10:00-03:00"
+  },
+  "offers": [
+    {
+      "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01",
+      "slot_id": "33333333-3333-4333-8333-333333333303",
+      "candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc01",
+      "candidate": {
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc01",
+        "patient": {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa04",
+          "full_name": "Patricia Elena Vera Morales",
+          "phone_e164": "+56900000121",
+          "birth_date": "1978-09-03",
+          "identity_code": "FICT-000201"
+        },
+        "specialty": "gynecology",
+        "priority": 1,
+        "list_order": 1,
+        "is_reserve": false,
+        "status": "available",
+        "version": 5
+      },
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb04",
+      "stage": "citation",
+      "status": "citation_expired",
+      "approval_batch_id": "15151515-1515-4515-8515-151515151501",
+      "rank_order": 0,
+      "is_reserve_authorized": false,
+      "conditional_availability_notes": "Disponible después de las 11:00; no confirmó dentro del plazo.",
+      "citation_deadline_at": "2026-12-07T08:55:00-03:00",
+      "approved_by": "Coordinación de pabellones",
+      "approved_at": "2026-12-07T07:55:00-03:00",
+      "closed_at": "2026-12-07T08:55:00-03:00",
+      "closed_reason": "citation_timeout",
+      "version": 4,
+      "allowed_actions": ["view_attempts"],
+      "created_at": "2026-12-07T06:50:00-03:00",
+      "updated_at": "2026-12-07T08:55:00-03:00"
+    },
+    {
+      "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee02",
+      "slot_id": "33333333-3333-4333-8333-333333333303",
+      "candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc02",
+      "candidate": {
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc02",
+        "patient": {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa05",
+          "full_name": "Paula Andrea Salinas Vega",
+          "phone_e164": "+56900000152",
+          "birth_date": "1981-06-15",
+          "identity_code": "FICT-000413"
+        },
+        "specialty": "gynecology",
+        "priority": 2,
+        "list_order": 2,
+        "is_reserve": false,
+        "status": "cited",
+        "version": 4
+      },
+      "case_id": null,
+      "stage": "citation",
+      "status": "citation_in_progress",
+      "approval_batch_id": "15151515-1515-4515-8515-151515151501",
+      "rank_order": 1,
+      "is_reserve_authorized": false,
+      "conditional_availability_notes": "Puede asistir después de las 11:00.",
+      "citation_deadline_at": "2026-12-07T09:10:00-03:00",
+      "approved_by": "Coordinación de pabellones",
+      "approved_at": "2026-12-07T07:55:00-03:00",
+      "closed_at": null,
+      "closed_reason": null,
+      "version": 3,
+      "allowed_actions": ["manual_outcome", "view_attempts"],
+      "created_at": "2026-12-07T06:52:00-03:00",
+      "updated_at": "2026-12-07T08:55:00-03:00"
+    },
+    {
+      "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee03",
+      "slot_id": "33333333-3333-4333-8333-333333333303",
+      "candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc03",
+      "candidate": {
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccc03",
+        "patient": {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa06",
+          "full_name": "Lorena Isabel Campos Díaz",
+          "phone_e164": "+56900000123",
+          "birth_date": "1982-12-05",
+          "identity_code": "FICT-000203"
+        },
+        "specialty": "gynecology",
+        "priority": 3,
+        "list_order": 3,
+        "is_reserve": false,
+        "status": "committed",
+        "version": 3
+      },
+      "case_id": null,
+      "stage": "citation",
+      "status": "approved_queued_backup",
+      "approval_batch_id": "15151515-1515-4515-8515-151515151501",
+      "rank_order": 2,
+      "is_reserve_authorized": false,
+      "conditional_availability_notes": null,
+      "citation_deadline_at": null,
+      "approved_by": "Coordinación de pabellones",
+      "approved_at": "2026-12-07T07:55:00-03:00",
+      "closed_at": null,
+      "closed_reason": null,
+      "version": 2,
+      "allowed_actions": ["manual_outcome", "view_attempts"],
+      "created_at": "2026-12-07T06:54:00-03:00",
+      "updated_at": "2026-12-07T07:55:00-03:00"
+    }
+  ]
+}

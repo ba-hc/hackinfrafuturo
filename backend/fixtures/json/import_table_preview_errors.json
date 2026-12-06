@@ -1,0 +1,216 @@
+{
+  "preview_id": "14141414-1414-4414-8414-141414141402",
+  "template": "surgical_table",
+  "file_name": "tabla_quirurgica_errores.csv",
+  "file_sha256": "0c8a1298626be3824db405bd201b70ae4742381a31aa01179a930dfeaf5fc829",
+  "received_at": "2026-12-07T08:06:00-03:00",
+  "expires_at": "2026-12-07T08:36:00-03:00",
+  "total_rows": 6,
+  "valid_rows": 1,
+  "error_rows": 5,
+  "rows": [
+    {
+      "row_number": 2,
+      "status": "error",
+      "values": {
+        "external_row_id": "EXT-1001",
+        "service_date": "2026-12-07",
+        "start_time": "8:30",
+        "duration_minutes": "90",
+        "operating_room": "Pabellón 3",
+        "block_code": "PAB-3-M",
+        "specialty": "traumatology",
+        "procedure_name": "Artroscopía de rodilla",
+        "patient_full_name": "María Fernanda Rojas Contreras",
+        "patient_phone_e164": "+56900000110",
+        "patient_birth_date": "1985-04-12",
+        "patient_identity_code": "FICT-000105",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "requires_bed": "false",
+        "bed_type": "",
+        "required_supplies": "suturas",
+        "bed_available": "false",
+        "supplies_available": "true",
+        "preop_instructions": "Presentarse en ayunas desde las 00:00."
+      },
+      "issues": [
+        {
+          "field": "start_time",
+          "code": "invalid_time",
+          "message": "La hora debe usar el formato HH:MM."
+        }
+      ]
+    },
+    {
+      "row_number": 3,
+      "status": "error",
+      "values": {
+        "external_row_id": "EXT-1002",
+        "service_date": "2026-13-40",
+        "start_time": "10:30",
+        "duration_minutes": "120",
+        "operating_room": "Pabellón 3",
+        "block_code": "PAB-3-M",
+        "specialty": "general_surgery",
+        "procedure_name": "Colecistectomía laparoscópica",
+        "patient_full_name": "José Antonio Muñoz Salazar",
+        "patient_phone_e164": "+56900000106",
+        "patient_birth_date": "1972-11-23",
+        "patient_identity_code": "FICT-000106",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "requires_bed": "true",
+        "bed_type": "cama_basica",
+        "required_supplies": "suturas|laparoscopio",
+        "bed_available": "true",
+        "supplies_available": "true",
+        "preop_instructions": "Presentarse en ayunas desde las 00:00."
+      },
+      "issues": [
+        {
+          "field": "service_date",
+          "code": "invalid_date",
+          "message": "La fecha debe usar el formato YYYY-MM-DD y ser una fecha válida."
+        }
+      ]
+    },
+    {
+      "row_number": 4,
+      "status": "error",
+      "values": {
+        "external_row_id": "EXT-1003",
+        "service_date": "2026-12-07",
+        "start_time": "12:00",
+        "duration_minutes": "0",
+        "operating_room": "Pabellón 4",
+        "block_code": "PAB-4-M",
+        "specialty": "gynecology",
+        "procedure_name": "Histerectomía total",
+        "patient_full_name": "",
+        "patient_phone_e164": "+56900000107",
+        "patient_birth_date": "1980-02-14",
+        "patient_identity_code": "FICT-000107",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "requires_bed": "true",
+        "bed_type": "cama_ginecologica",
+        "required_supplies": "suturas|hisopos",
+        "bed_available": "true",
+        "supplies_available": "true",
+        "preop_instructions": "Presentarse en ayunas desde las 00:00."
+      },
+      "issues": [
+        {
+          "field": "duration_minutes",
+          "code": "invalid_number",
+          "message": "La duración debe ser un entero mayor que cero."
+        },
+        {
+          "field": "patient_full_name",
+          "code": "required",
+          "message": "El nombre del paciente es obligatorio."
+        }
+      ]
+    },
+    {
+      "row_number": 5,
+      "status": "error",
+      "values": {
+        "external_row_id": "EXT-1001",
+        "service_date": "2026-12-07",
+        "start_time": "14:00",
+        "duration_minutes": "60",
+        "operating_room": "Pabellón 2",
+        "block_code": "PAB-2-T",
+        "specialty": "traumatology",
+        "procedure_name": "Reparación de menisco",
+        "patient_full_name": "Diego Alberto Fuentes Rojas",
+        "patient_phone_e164": "+56900000108",
+        "patient_birth_date": "1990-07-30",
+        "patient_identity_code": "FICT-000108",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "requires_bed": "false",
+        "bed_type": "",
+        "required_supplies": "suturas",
+        "bed_available": "false",
+        "supplies_available": "true",
+        "preop_instructions": "Presentarse con ropa cómoda."
+      },
+      "issues": [
+        {
+          "field": "external_row_id",
+          "code": "duplicate_external_id",
+          "message": "El identificador de fila ya aparece en este archivo o en la tabla de destino."
+        }
+      ]
+    },
+    {
+      "row_number": 6,
+      "status": "valid",
+      "values": {
+        "external_row_id": "EXT-1005",
+        "service_date": "2026-12-09",
+        "start_time": "11:00",
+        "duration_minutes": "75",
+        "operating_room": "Pabellón 1",
+        "block_code": "PAB-1-M",
+        "specialty": "general_surgery",
+        "procedure_name": "Hernioplastía inguinal",
+        "patient_full_name": "Rosa Elena Paredes Molina",
+        "patient_phone_e164": "+56900000105",
+        "patient_birth_date": "1968-06-18",
+        "patient_identity_code": "FICT-000109",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "requires_bed": "false",
+        "bed_type": "",
+        "required_supplies": "malla|suturas",
+        "bed_available": "false",
+        "supplies_available": "true",
+        "preop_instructions": "Presentarse en ayunas desde las 00:00."
+      },
+      "issues": []
+    },
+    {
+      "row_number": 7,
+      "status": "error",
+      "values": {
+        "external_row_id": "EXT-1004",
+        "service_date": "2026-12-09",
+        "start_time": "11:30",
+        "duration_minutes": "60",
+        "operating_room": "Pabellón 1",
+        "block_code": "PAB-1-M",
+        "specialty": "general_surgery",
+        "procedure_name": "Hernioplastía inguinal",
+        "patient_full_name": "Diego Alberto Fuentes Rojas",
+        "patient_phone_e164": "+56900000110",
+        "patient_birth_date": "1990-07-30",
+        "patient_identity_code": "FICT-000110",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "requires_bed": "false",
+        "bed_type": "",
+        "required_supplies": "suturas",
+        "bed_available": "false",
+        "supplies_available": "true",
+        "preop_instructions": "Presentarse en ayunas desde las 00:00."
+      },
+      "issues": [
+        {
+          "field": "start_time",
+          "code": "overlapping_slot",
+          "message": "La ventana 11:30-12:30 se solapa con el cupo EXT-1005 (11:00-12:15) en Pabellón 1 el 2026-12-09."
+        }
+      ]
+    }
+  ]
+}

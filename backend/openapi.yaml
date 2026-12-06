@@ -1,0 +1,4197 @@
+openapi: 3.1.0
+info:
+  title: Coordinación Quirúrgica API
+  version: 1.0.0
+  description: |
+    API local de coordinación quirúrgica para la demo de hackatón.
+
+    Alcance y seguridad:
+    - El backend escucha en `127.0.0.1:8000` y expone sus rutas bajo `/api/v1`.
+    - La demo local no tiene login, sesiones ni perfiles de acceso. Por eso no se documentan respuestas `401` ni `403`.
+    - Todos los datos son sintéticos. Los teléfonos de prueba usan el rango E.164 `+56900000101` a `+56900000199` y los códigos de identidad usan el formato ficticio `FICT-######`. Nunca se usan datos reales de pacientes.
+    - Política de teléfonos de prueba: el backend acepta únicamente números dentro del rango sintético `+56900000101`–`+56900000199` o números listados en la allowlist `AUTHORIZED_TEST_PHONES` (variable de entorno del backend, separada por comas y nunca versionada). Cualquier otro teléfono, aunque sea sintácticamente E.164, se rechaza con `422` y código `UNAUTHORIZED_TEST_PHONE`.
+
+    Convenciones:
+    - JSON estrictamente en `snake_case`. Los enums están en inglés y en `snake_case`; los textos de interfaz y los datos pueden estar en español.
+    - Fechas: `YYYY-MM-DD`. Timestamps: ISO 8601 con zona horaria, en `America/Santiago` (por ejemplo `2026-12-07T08:30:00-03:00`). Horas: `HH:MM`.
+    - Duraciones e intervalos: enteros en minutos (`duration_minutes`, `interval_minutes`, `required_notice_margin_minutes`, `citation_timeout_minutes`, `estimated_duration_minutes`).
+    - `scheduled_start_at` y `scheduled_end_at` se derivan de `service_date + start_time + duration_minutes` en `America/Santiago`; no se envían como entrada editable.
+    - Los identificadores son `string` con `format: uuid`.
+    - `allowed_actions` es calculado por el backend y enumera las acciones disponibles para el estado actual de `SurgicalTable`, `SurgicalSlot`, `SurgicalCase`, `Candidate`, `ContactAttempt`, `ReplacementOffer` y `Alert`.
+
+    Errores, idempotencia y concurrencia:
+    - Todos los errores usan `ErrorResponse` con `{ code, message, details }` en respuestas `400`, `404`, `409`, `422` y `500`.
+    - `400` indica una regla de negocio o un parámetro inválido; `422` indica que el cuerpo o los parámetros no cumplen el esquema; `409` indica conflicto de versión (`VERSION_CONFLICT`) o de estado; `404` indica que el recurso no existe.
+    - Las operaciones con efectos duplicables exigen el header `Idempotency-Key` con un UUID. Repetir la misma operación con la misma clave devuelve el resultado guardado y no duplica efectos. Reutilizar la clave con otro contenido devuelve `409` con código `IDEMPOTENCY_KEY_REUSED`.
+    - Las operaciones concurrentes sobre entidades mutables (`SurgicalTable`, `SurgicalSlot`, `SurgicalCase`, `Candidate`, `ReplacementOffer`, `Alert`) exigen `expected_version` (entero `>= 1`). Si la versión enviada no coincide con la actual, el backend responde `409` con código `VERSION_CONFLICT` y `details.expected_version` / `details.current_version`.
+    - Las operaciones asíncronas de telefonía, sondeo, citación y aviso responden `202 Accepted` con el intento u oferta encolados y `poll_after_seconds` para que el frontend consulte las vistas agregadas.
+
+    Polling del frontend:
+    - Las vistas agregadas y listados incluyen `polled_at`. Las entidades incluyen `updated_at` y `version` cuando corresponde. Las vistas agregadas incluyen además `updated_at` y una `version` agregada cuando aplica.
+    - El frontend debe usar `GET /api/v1/dashboard/daily`, `GET /api/v1/dashboard/weekly`, `GET /api/v1/alerts`, `GET /api/v1/attempts`, `GET /api/v1/events`, `GET /api/v1/slots/{slot_id}/candidates` y `GET /api/v1/slots/{slot_id}/offers` para refrescar el tablero.
+
+    Plantilla CSV 1: `surgical_table` (archivo sugerido `tabla_quirurgica.csv`).
+    Columnas exactas, en este orden:
+    `external_row_id,service_date,start_time,duration_minutes,operating_room,block_code,specialty,procedure_name,patient_full_name,patient_phone_e164,patient_birth_date,patient_identity_code,representative_name,representative_phone_e164,representative_relationship,requires_bed,bed_type,required_supplies,bed_available,supplies_available,preop_instructions`
+    Reglas: UTF-8 con encabezado obligatorio; `service_date` en `YYYY-MM-DD`; `start_time` en `HH:MM`; `duration_minutes` entero mayor que cero; `patient_phone_e164` y `representative_phone_e164` en formato E.164 de prueba; `patient_identity_code` con formato `FICT-######`; booleanos `true` o `false`; listas separadas por `|` (una lista vacía se escribe como campo vacío); `external_row_id` es la clave de deduplicación de la tabla; las columnas de representante pueden quedar vacías; una fila con errores se muestra en la vista previa y no se importa hasta corregirla.
+
+    Plantilla CSV 2: `prepared_candidates` (archivo sugerido `pacientes_preparados.csv`).
+    Columnas exactas, en este orden:
+    `external_candidate_id,patient_full_name,patient_phone_e164,patient_birth_date,patient_identity_code,representative_name,representative_phone_e164,representative_relationship,specialty,compatible_blocks,estimated_duration_minutes,preparation_valid_until,required_notice_margin_minutes,requires_bed,bed_type,required_supplies,priority,is_reserve`
+    Reglas: UTF-8 con encabezado obligatorio; `preparation_valid_until` es un timestamp ISO 8601 con zona horaria; `compatible_blocks` y `required_supplies` usan `|` como separador (una lista vacía se escribe como campo vacío); `priority` entero `>= 1` (menor número, mayor prioridad); `is_reserve` booleano; `external_candidate_id` es la clave de deduplicación de candidatos; una fila con errores se muestra en la vista previa y no se importa hasta corregirla.
+
+    La importación es en dos fases: `preview` valida el archivo y devuelve filas válidas y errores por fila; `commit` confirma un `preview_id` vigente y es idempotente. Importar dos veces el mismo archivo no duplica filas.
+    Las vistas previas aceptan `Idempotency-Key` opcional y deduplican por `file_sha256` dentro del TTL: el mismo archivo con la misma clave o el mismo hash devuelve el mismo `preview_id`.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Backend local de la demo
+security: []
+tags:
+  - name: health
+    description: Estado del backend local.
+  - name: dashboards
+    description: Vistas agregadas para el tablero y su polling.
+  - name: tables
+    description: Tablas quirúrgicas, revisión y cierre de jornada.
+  - name: slots
+    description: Cupos quirúrgicos y edición de filas.
+  - name: imports
+    description: Plantillas y importación CSV en dos fases.
+  - name: candidates
+    description: Candidatos preparados.
+  - name: attempts
+    description: Intentos de contacto, reintentos y registro manual.
+  - name: alerts
+    description: Bandeja de alertas y resolución humana.
+  - name: decisions
+    description: Decisiones humanas auditables.
+  - name: eligibility
+    description: Elegibilidad, sondeos, aprobación y citación.
+  - name: events
+    description: Historial unificado de eventos.
+paths:
+  /api/v1/health:
+    get:
+      tags: [health]
+      summary: Consultar estado del backend
+      operationId: get_health
+      responses:
+        '200':
+          description: Backend disponible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/dashboard/daily:
+    get:
+      tags: [dashboards]
+      summary: Obtener tablero diario agregado
+      operationId: get_daily_dashboard
+      parameters:
+        - $ref: '#/components/parameters/DateQuery'
+      responses:
+        '200':
+          description: Vista diaria del tablero.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardDailyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/dashboard/weekly:
+    get:
+      tags: [dashboards]
+      summary: Obtener tablero semanal agregado
+      operationId: get_weekly_dashboard
+      parameters:
+        - $ref: '#/components/parameters/StartDateQuery'
+      responses:
+        '200':
+          description: Vista semanal del tablero.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardWeeklyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/tables:
+    get:
+      tags: [tables]
+      summary: Listar tablas quirúrgicas
+      operationId: list_tables
+      parameters:
+        - $ref: '#/components/parameters/ModeQuery'
+        - name: date
+          in: query
+          required: false
+          description: Filtra tablas por fecha de servicio (`YYYY-MM-DD`).
+          schema:
+            type: string
+            format: date
+        - name: start_date
+          in: query
+          required: false
+          description: Filtra tablas desde esta fecha de servicio (`YYYY-MM-DD`).
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/TableStatusQuery'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Listado paginado de tablas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [tables]
+      summary: Crear una tabla quirúrgica vacía
+      operationId: create_table
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTableRequest'
+      responses:
+        '201':
+          description: Tabla creada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurgicalTable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/tables/{table_id}:
+    parameters:
+      - $ref: '#/components/parameters/TableIdPath'
+    get:
+      tags: [tables]
+      summary: Obtener una tabla quirúrgica
+      operationId: get_table
+      responses:
+        '200':
+          description: Tabla quirúrgica.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurgicalTable'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags: [tables]
+      summary: Editar una tabla quirúrgica
+      operationId: update_table
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTableRequest'
+      responses:
+        '200':
+          description: Tabla actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurgicalTable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/tables/{table_id}/review:
+    parameters:
+      - $ref: '#/components/parameters/TableIdPath'
+    post:
+      tags: [tables]
+      summary: Revisar y guardar la versión diaria de la tabla
+      operationId: review_table
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TableReviewRequest'
+      responses:
+        '200':
+          description: Tabla revisada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurgicalTable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/tables/{table_id}/close:
+    parameters:
+      - $ref: '#/components/parameters/TableIdPath'
+    post:
+      tags: [tables]
+      summary: Cerrar la jornada de una tabla
+      operationId: close_table
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TableCloseRequest'
+      responses:
+        '200':
+          description: Tabla cerrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurgicalTable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/tables/{table_id}/slots:
+    parameters:
+      - $ref: '#/components/parameters/TableIdPath'
+    post:
+      tags: [slots]
+      summary: Agregar un cupo a una tabla
+      operationId: create_slot
+      description: |
+        Agrega un cupo a la tabla. `service_date` es opcional: si se omite, se usa `table.service_date`; si se envía otro valor, responde `400` con código `VALIDATION_ERROR`. `scheduled_start_at` y `scheduled_end_at` se derivan de `service_date + start_time + duration_minutes` en `America/Santiago`.
+        Dos cupos distintos con el mismo `service_date` y `operating_room` cuyas ventanas se solapan producen `409 Conflict` con código `OVERLAPPING_SLOT` y `details: { conflicting_slot_id, operating_room, service_date, existing_window: { start_at, end_at }, requested_window: { start_at, end_at } }`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSlotRequest'
+      responses:
+        '201':
+          description: Cupo creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurgicalSlot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/slots/{slot_id}:
+    parameters:
+      - $ref: '#/components/parameters/SlotIdPath'
+    get:
+      tags: [slots]
+      summary: Obtener un cupo quirúrgico
+      operationId: get_slot
+      responses:
+        '200':
+          description: Cupo quirúrgico.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurgicalSlot'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags: [slots]
+      summary: Editar un cupo quirúrgico
+      operationId: update_slot
+      description: |
+        Edita un cupo existente. `service_date` debe coincidir con `table.service_date`; no se puede mover un cupo entre jornadas por PATCH. Los horarios `scheduled_start_at` y `scheduled_end_at` se recalculan desde `service_date + start_time + duration_minutes` en `America/Santiago`.
+        Si la nueva ventana se solapa con otro cupo del mismo `service_date` y `operating_room`, responde `409 Conflict` con código `OVERLAPPING_SLOT` y `details: { conflicting_slot_id, operating_room, service_date, existing_window: { start_at, end_at }, requested_window: { start_at, end_at } }`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSlotRequest'
+      responses:
+        '200':
+          description: Cupo actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurgicalSlot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags: [slots]
+      summary: Eliminar un cupo quirúrgico
+      operationId: delete_slot
+      description: |
+        Elimina un cupo. `expected_version` viaja como query param porque un DELETE no debe llevar cuerpo; si la versión no coincide, responde `409` con código `VERSION_CONFLICT`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '204':
+          description: Cupo eliminado.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/slots/{slot_id}/close:
+    parameters:
+      - $ref: '#/components/parameters/SlotIdPath'
+    post:
+      tags: [slots]
+      summary: Cerrar una cirugía del cupo
+      operationId: close_slot
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlotCloseRequest'
+      responses:
+        '200':
+          description: Cupo cerrado como realizado o suspendido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurgicalSlot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/imports/templates/surgical-table.csv:
+    get:
+      tags: [imports]
+      summary: Descargar plantilla CSV de tabla quirúrgica
+      operationId: download_surgical_table_template
+      responses:
+        '200':
+          description: Plantilla CSV de tabla quirúrgica.
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                external_row_id,service_date,start_time,duration_minutes,operating_room,block_code,specialty,procedure_name,patient_full_name,patient_phone_e164,patient_birth_date,patient_identity_code,representative_name,representative_phone_e164,representative_relationship,requires_bed,bed_type,required_supplies,bed_available,supplies_available,preop_instructions
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/imports/templates/prepared-candidates.csv:
+    get:
+      tags: [imports]
+      summary: Descargar plantilla CSV de pacientes preparados
+      operationId: download_prepared_candidates_template
+      responses:
+        '200':
+          description: Plantilla CSV de pacientes preparados.
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                external_candidate_id,patient_full_name,patient_phone_e164,patient_birth_date,patient_identity_code,representative_name,representative_phone_e164,representative_relationship,specialty,compatible_blocks,estimated_duration_minutes,preparation_valid_until,required_notice_margin_minutes,requires_bed,bed_type,required_supplies,priority,is_reserve
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/imports/tables/preview:
+    post:
+      tags: [imports]
+      summary: Previsualizar importación de tabla quirúrgica
+      operationId: preview_table_import
+      description: |
+        Valida el CSV y devuelve filas válidas y errores por fila. Acepta `Idempotency-Key` opcional; el backend también deduplica por `file_sha256` dentro del TTL, de modo que el mismo archivo devuelve el mismo `preview_id`.
+      parameters:
+        - $ref: '#/components/parameters/OptionalIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Archivo CSV con la plantilla `surgical_table`.
+      responses:
+        '200':
+          description: Vista previa con filas válidas y errores por fila.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportTablePreviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/imports/tables/commit:
+    post:
+      tags: [imports]
+      summary: Confirmar importación de tabla quirúrgica
+      operationId: commit_table_import
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportTableCommitRequest'
+      responses:
+        '200':
+          description: Importación confirmada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportTableCommitResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/imports/candidates/preview:
+    post:
+      tags: [imports]
+      summary: Previsualizar importación de pacientes preparados
+      operationId: preview_candidates_import
+      description: |
+        Valida el CSV y devuelve filas válidas y errores por fila. Acepta `Idempotency-Key` opcional; el backend también deduplica por `file_sha256` dentro del TTL, de modo que el mismo archivo devuelve el mismo `preview_id`.
+      parameters:
+        - $ref: '#/components/parameters/OptionalIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Archivo CSV con la plantilla `prepared_candidates`.
+      responses:
+        '200':
+          description: Vista previa con filas válidas y errores por fila.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportCandidatesPreviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/imports/candidates/commit:
+    post:
+      tags: [imports]
+      summary: Confirmar importación de pacientes preparados
+      operationId: commit_candidates_import
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportCandidatesCommitRequest'
+      responses:
+        '200':
+          description: Importación confirmada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportCandidatesCommitResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/candidates:
+    get:
+      tags: [candidates]
+      summary: Listar candidatos preparados
+      operationId: list_candidates
+      parameters:
+        - name: specialty
+          in: query
+          required: false
+          description: Filtra por especialidad (snake_case).
+          schema:
+            type: string
+            pattern: '^[a-z][a-z0-9_]*$'
+        - $ref: '#/components/parameters/CandidateStatusQuery'
+        - $ref: '#/components/parameters/IsReserveQuery'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Listado paginado de candidatos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags: [candidates]
+      summary: Crear un candidato preparado
+      operationId: create_candidate
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCandidateRequest'
+      responses:
+        '201':
+          description: Candidato creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Candidate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/candidates/{candidate_id}:
+    parameters:
+      - $ref: '#/components/parameters/CandidateIdPath'
+    get:
+      tags: [candidates]
+      summary: Obtener un candidato preparado
+      operationId: get_candidate
+      responses:
+        '200':
+          description: Candidato preparado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Candidate'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags: [candidates]
+      summary: Editar un candidato preparado
+      operationId: update_candidate
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCandidateRequest'
+      responses:
+        '200':
+          description: Candidato actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Candidate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/slots/{slot_id}/contact:
+    parameters:
+      - $ref: '#/components/parameters/SlotIdPath'
+    post:
+      tags: [attempts]
+      summary: Iniciar contacto telefónico de un cupo
+      operationId: contact_slot
+      description: Registra el intento antes de llamar al proveedor y responde `202 Accepted`. Si ya hay una llamada activa para el mismo paciente, reutiliza el intento registrado.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactSlotRequest'
+      responses:
+        '202':
+          description: Contacto encolado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactDispatchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/tables/{table_id}/contact-batch:
+    parameters:
+      - $ref: '#/components/parameters/TableIdPath'
+    post:
+      tags: [attempts]
+      summary: Iniciar contacto telefónico para una jornada
+      operationId: contact_table_batch
+      description: Registra los intentos antes de llamar y responde `202 Accepted`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactBatchRequest'
+      responses:
+        '202':
+          description: Lote de contactos encolado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactBatchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/attempts:
+    get:
+      tags: [attempts]
+      summary: Listar intentos de contacto
+      operationId: list_attempts
+      parameters:
+        - name: table_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: slot_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: case_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: offer_id
+          in: query
+          required: false
+          description: Filtra intentos asociados a una oferta de reemplazo (sondeos o citaciones).
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AttemptTechnicalStatusQuery'
+        - $ref: '#/components/parameters/AttemptPurposeQuery'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Línea de tiempo paginada de intentos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/attempts/{attempt_id}:
+    parameters:
+      - $ref: '#/components/parameters/AttemptIdPath'
+    get:
+      tags: [attempts]
+      summary: Obtener un intento de contacto
+      operationId: get_attempt
+      responses:
+        '200':
+          description: Intento de contacto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactAttempt'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/attempts/{attempt_id}/retry-now:
+    parameters:
+      - $ref: '#/components/parameters/AttemptIdPath'
+    post:
+      tags: [attempts]
+      summary: Reintentar un contacto ahora
+      operationId: retry_attempt_now
+      description: Reutiliza o crea el siguiente intento dentro de la ventana y responde `202 Accepted`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetryNowRequest'
+      responses:
+        '202':
+          description: Reintento encolado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactDispatchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/attempts/{attempt_id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/AttemptIdPath'
+    post:
+      tags: [attempts]
+      summary: Cancelar un intento pendiente
+      operationId: cancel_attempt
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelAttemptRequest'
+      responses:
+        '200':
+          description: Intento cancelado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactAttempt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/attempts/{attempt_id}/resolve-uncertain:
+    parameters:
+      - $ref: '#/components/parameters/AttemptIdPath'
+    post:
+      tags: [attempts]
+      summary: Resolver un envío incierto
+      operationId: resolve_uncertain_attempt
+      description: Deja registrado si el proveedor recibió o no la llamada antes de volver a marcar.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveUncertainAttemptRequest'
+      responses:
+        '200':
+          description: Intento resuelto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactAttempt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/slots/{slot_id}/manual-outcome:
+    parameters:
+      - $ref: '#/components/parameters/SlotIdPath'
+    post:
+      tags: [attempts]
+      summary: Registrar manualmente el resultado de un contacto
+      operationId: record_manual_outcome
+      description: |
+        Registra un intento con canal `human_record` y aplica el resultado reportado por coordinación.
+        Si `conversational_outcome: confirmed` corresponde al caso `original` de un cupo `at_risk` y no existe una aprobación de reemplazo vigente, el backend ejecuta en una sola transacción la reversión: `original_case.status -> confirmed`, `slot.status -> confirmed`, cancela los intentos de sondeo pendientes (`cancelled`), cierra todas las `ReplacementOffer` abiertas como `closed_obsolete` con `closed_reason: original_reconfirmed` y devuelve los candidatos sondeados a `available`.
+        Si el cupo ya está `reassignment_pending` o `reassigned`, el original no desplaza al candidato: se marca `original_case.late_reappearance = true` y se crea `Alert(category: late_original_reappearance)`. Las respuestas tardías de llamadas de sondeo obsoletas quedan con `extraction_status: stale_ignored`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualOutcomeRequest'
+      responses:
+        '200':
+          description: Resultado manual registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualOutcomeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/cases/{case_id}/notify-change:
+    parameters:
+      - $ref: '#/components/parameters/CaseIdPath'
+    post:
+      tags: [attempts]
+      summary: Avisar al paciente original un cambio de hora o cupo
+      operationId: notify_case_change
+      description: Encola el aviso telefónico sin revelar datos clínicos y responde `202 Accepted`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotifyChangeRequest'
+      responses:
+        '202':
+          description: Aviso de cambio encolado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifyChangeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/alerts:
+    get:
+      tags: [alerts]
+      summary: Listar alertas de la bandeja
+      operationId: list_alerts
+      parameters:
+        - $ref: '#/components/parameters/AlertStatusQuery'
+        - $ref: '#/components/parameters/AlertSeverityQuery'
+        - name: table_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: slot_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Bandeja de alertas paginada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertsListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/alerts/{alert_id}:
+    parameters:
+      - $ref: '#/components/parameters/AlertIdPath'
+    get:
+      tags: [alerts]
+      summary: Obtener una alerta
+      operationId: get_alert
+      responses:
+        '200':
+          description: Alerta con su evidencia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/alerts/{alert_id}/resolve:
+    parameters:
+      - $ref: '#/components/parameters/AlertIdPath'
+    post:
+      tags: [alerts]
+      summary: Resolver o descartar una alerta
+      operationId: resolve_alert
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertResolveRequest'
+      responses:
+        '200':
+          description: Alerta resuelta o descartada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/slots/{slot_id}/decisions:
+    parameters:
+      - $ref: '#/components/parameters/SlotIdPath'
+    post:
+      tags: [decisions]
+      summary: Registrar una decisión humana sobre un cupo
+      operationId: create_decision
+      description: |
+        Registra una decisión humana auditable. Para `decision_type: revert_postponement`, si el cupo está `at_risk` y no existe una aprobación de reemplazo vigente, el backend ejecuta en una sola transacción: `original_case.status -> confirmed`, `slot.status -> confirmed`, cancela los intentos de sondeo pendientes (`cancelled`), cierra todas las `ReplacementOffer` abiertas como `closed_obsolete` con `closed_reason: original_reconfirmed` y devuelve los candidatos sondeados a `available`.
+        Si el cupo ya está `reassignment_pending` o `reassigned`, el original no desplaza al candidato: se marca `original_case.late_reappearance = true` y se crea `Alert(category: late_original_reappearance)`. Las respuestas tardías de llamadas de sondeo obsoletas quedan con `extraction_status: stale_ignored`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionCreateRequest'
+      responses:
+        '201':
+          description: Decisión registrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/decisions:
+    get:
+      tags: [decisions]
+      summary: Listar decisiones humanas
+      operationId: list_decisions
+      parameters:
+        - name: table_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: slot_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: case_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/DecisionTypeQuery'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Listado paginado de decisiones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/slots/{slot_id}/candidates:
+    parameters:
+      - $ref: '#/components/parameters/SlotIdPath'
+    get:
+      tags: [eligibility]
+      summary: Listar candidatos elegibles, reservas y descartados para un cupo
+      operationId: list_slot_candidates
+      description: Devuelve `eligible`, `reserves` y `discarded`; cada descartado informa sus `discard_reasons`.
+      responses:
+        '200':
+          description: Elegibilidad calculada para el cupo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotCandidatesResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/slots/{slot_id}/probes:
+    parameters:
+      - $ref: '#/components/parameters/SlotIdPath'
+    post:
+      tags: [eligibility]
+      summary: Sondear disponibilidad de candidatos
+      operationId: start_slot_probes
+      description: Encola sondeos telefónicos y responde `202 Accepted`. El sondeo consulta disponibilidad; no promete la hora ni indica preparación para esa cita.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProbeRequest'
+      responses:
+        '202':
+          description: Sondeos encolados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProbeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/slots/{slot_id}/offers:
+    parameters:
+      - $ref: '#/components/parameters/SlotIdPath'
+    get:
+      tags: [eligibility]
+      summary: Listar ofertas y estado de citación de un cupo
+      operationId: list_slot_offers
+      description: |
+        Devuelve las ofertas y la aprobación vigente del cupo. El backend promueve automáticamente al siguiente `rank_order` en una sola transacción: cierra la oferta saliente (`citation_declined` o `citation_expired`, fija `closed_at` y `closed_reason`, y libera `active_commitment_slot_id` del candidato) y, si hay suplente, lo pasa de `approved_queued_backup` a `citation_in_progress`, fija un nuevo `citation_deadline_at` y crea un nuevo `ContactAttempt(purpose: citation)`. Si se agotan los suplentes, `slot.backups_exhausted = true`, `slot.status = at_risk` y se crea una `Alert`.
+        El frontend hace polling a este endpoint para ver la promoción y el nuevo plazo de citación.
+      responses:
+        '200':
+          description: Ofertas y aprobación vigente del cupo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotOffersResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/slots/{slot_id}/approve-replacement:
+    parameters:
+      - $ref: '#/components/parameters/SlotIdPath'
+    post:
+      tags: [eligibility]
+      summary: Aprobar un reemplazo y sus suplentes
+      operationId: approve_replacement
+      description: |
+        Aprueba el candidato titular y los suplentes en una sola transacción. Comprueba que el cupo siga en riesgo, que cada candidato siga elegible y disponible y que no exista otro compromiso activo. Es idempotente por `Idempotency-Key`. Responde `202 Accepted` porque la citación telefónica se encola.
+        Al vencer o declinarse una citación, el backend cierra la oferta saliente (`citation_declined` o `citation_expired`, fija `closed_at` y `closed_reason`, libera `active_commitment_slot_id`) y promueve al siguiente `rank_order` (`approved_queued_backup -> citation_in_progress`) con nuevo `citation_deadline_at` y nuevo `ContactAttempt(purpose: citation)`. Si se agotan los suplentes, `slot.backups_exhausted = true`, `slot.status = at_risk` y se crea una `Alert`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveReplacementRequest'
+      responses:
+        '202':
+          description: Reemplazo aprobado y citación encolada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApproveReplacementResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/offers/{offer_id}/manual-outcome:
+    parameters:
+      - $ref: '#/components/parameters/OfferIdPath'
+    post:
+      tags: [eligibility]
+      summary: Registrar manualmente el resultado de una oferta
+      operationId: record_offer_manual_outcome
+      description: |
+        Registra disponibilidad, rechazo o confirmación reportados por coordinación para un sondeo o una citación. `citation_expired` no se envía aquí: lo genera el temporizador del backend al vencer `citation_deadline_at`.
+        Si la oferta saliente se declina o vence, el backend la cierra en la misma transacción (`closed_at`, `closed_reason`, liberación de `active_commitment_slot_id`) antes de promover automáticamente al siguiente `rank_order` (`approved_queued_backup -> citation_in_progress`) con nuevo `citation_deadline_at` y nuevo `ContactAttempt(purpose: citation)`. Si se agotan los suplentes, `slot.backups_exhausted = true`, `slot.status = at_risk` y se crea una `Alert`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferManualOutcomeRequest'
+      responses:
+        '200':
+          description: Resultado manual de la oferta registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferManualOutcomeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/events:
+    get:
+      tags: [events]
+      summary: Consultar el historial unificado de eventos
+      operationId: list_events
+      parameters:
+        - name: table_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: slot_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: patient_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: case_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/EventTypeQuery'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Historial paginado de eventos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventsListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+components:
+  parameters:
+    TableIdPath:
+      name: table_id
+      in: path
+      required: true
+      description: Identificador de la tabla quirúrgica.
+      schema:
+        type: string
+        format: uuid
+    SlotIdPath:
+      name: slot_id
+      in: path
+      required: true
+      description: Identificador del cupo quirúrgico.
+      schema:
+        type: string
+        format: uuid
+    CandidateIdPath:
+      name: candidate_id
+      in: path
+      required: true
+      description: Identificador del candidato preparado.
+      schema:
+        type: string
+        format: uuid
+    AttemptIdPath:
+      name: attempt_id
+      in: path
+      required: true
+      description: Identificador del intento de contacto.
+      schema:
+        type: string
+        format: uuid
+    AlertIdPath:
+      name: alert_id
+      in: path
+      required: true
+      description: Identificador de la alerta.
+      schema:
+        type: string
+        format: uuid
+    OfferIdPath:
+      name: offer_id
+      in: path
+      required: true
+      description: Identificador de la oferta de reemplazo.
+      schema:
+        type: string
+        format: uuid
+    CaseIdPath:
+      name: case_id
+      in: path
+      required: true
+      description: Identificador de la cirugía.
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID que identifica la operación para evitar efectos duplicados. Repetir la misma clave con el mismo contenido devuelve el resultado guardado.
+      schema:
+        type: string
+        format: uuid
+    OptionalIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: UUID opcional para deduplicar la vista previa. El backend también deduplica por `file_sha256` dentro del TTL; el mismo archivo devuelve el mismo `preview_id`.
+      schema:
+        type: string
+        format: uuid
+    ExpectedVersionQuery:
+      name: expected_version
+      in: query
+      required: true
+      description: Versión que el cliente cree vigente. Si no coincide, la respuesta es `409` con código `VERSION_CONFLICT`.
+      schema:
+        type: integer
+        minimum: 1
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Cantidad máxima de elementos.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: Desplazamiento de la página.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    DateQuery:
+      name: date
+      in: query
+      required: true
+      description: Fecha del tablero diario (`YYYY-MM-DD`).
+      schema:
+        type: string
+        format: date
+    StartDateQuery:
+      name: start_date
+      in: query
+      required: true
+      description: Primer día del tablero semanal (`YYYY-MM-DD`).
+      schema:
+        type: string
+        format: date
+    ModeQuery:
+      name: mode
+      in: query
+      required: false
+      description: Vista del tablero solicitada.
+      schema:
+        type: string
+        enum: [daily, weekly]
+    TableStatusQuery:
+      name: status
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/TableStatus'
+    CandidateStatusQuery:
+      name: status
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/CandidateStatus'
+    IsReserveQuery:
+      name: is_reserve
+      in: query
+      required: false
+      schema:
+        type: boolean
+    AttemptTechnicalStatusQuery:
+      name: technical_status
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/AttemptTechnicalStatus'
+    AttemptPurposeQuery:
+      name: purpose
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/ContactPurpose'
+    AlertStatusQuery:
+      name: status
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/AlertStatus'
+    AlertSeverityQuery:
+      name: severity
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/AlertSeverity'
+    DecisionTypeQuery:
+      name: decision_type
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/DecisionType'
+    EventTypeQuery:
+      name: event_type
+      in: query
+      required: false
+      description: Tipo de evento en snake_case (por ejemplo `contact_attempt_completed`).
+      schema:
+        type: string
+        pattern: '^[a-z][a-z0-9_]*$'
+  responses:
+    BadRequest:
+      description: Parámetro o regla de negocio inválida.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: VALIDATION_ERROR
+            message: El parámetro enviado no es válido para esta operación.
+            details:
+              field: date
+              value: 07-12-2026
+    NotFound:
+      description: Recurso no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: NOT_FOUND
+            message: No existe el recurso solicitado.
+            details:
+              resource: table
+              table_id: 11111111-1111-4111-8111-111111111111
+    Conflict:
+      description: Conflicto de versión o de estado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: VERSION_CONFLICT
+            message: La versión enviada no coincide con la versión actual.
+            details:
+              expected_version: 3
+              current_version: 4
+    UnprocessableEntity:
+      description: Cuerpo o parámetros que no cumplen el esquema.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: VALIDATION_ERROR
+            message: La solicitud no cumple el esquema.
+            details:
+              - field: duration_minutes
+                issue: must be greater than 0
+    InternalServerError:
+      description: Error interno del backend local.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: UNKNOWN_ERROR
+            message: Ocurrió un error interno al procesar la solicitud.
+            details: null
+  schemas:
+    ErrorResponse:
+      description: |
+        Error uniforme del backend. `UNAUTHORIZED_TEST_PHONE` se devuelve con `422` cuando el teléfono no pertenece al rango sintético ni a `AUTHORIZED_TEST_PHONES`. `OVERLAPPING_SLOT` se devuelve con `409` cuando dos cupos del mismo `service_date` y `operating_room` tienen ventanas solapadas.
+      type: object
+      additionalProperties: false
+      required: [code, message, details]
+      properties:
+        code:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - NOT_FOUND
+            - VERSION_CONFLICT
+            - IDEMPOTENCY_KEY_REUSED
+            - INVALID_STATE_TRANSITION
+            - CANDIDATE_NOT_ELIGIBLE
+            - SLOT_ALREADY_ASSIGNED
+            - CANDIDATE_COMMITMENT_CONFLICT
+            - IMPORT_VALIDATION_ERROR
+            - PROVIDER_UNAVAILABLE
+            - OVERLAPPING_SLOT
+            - UNAUTHORIZED_TEST_PHONE
+            - UNKNOWN_ERROR
+        message:
+          type: string
+        details:
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: array
+              items: {}
+            - type: 'null'
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service, version, checked_at]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        service:
+          type: string
+        version:
+          type: string
+        checked_at:
+          type: string
+          format: date-time
+    AuthorizedRepresentative:
+      type: object
+      additionalProperties: false
+      required: [full_name, phone_e164, relationship]
+      properties:
+        full_name:
+          type: string
+        phone_e164:
+          type: string
+          pattern: '^\+569[0-9]{8}$'
+          description: Teléfono de prueba autorizado en E.164. Debe estar en `+56900000101`–`+56900000199` o en `AUTHORIZED_TEST_PHONES`; si no, el backend responde `422 UNAUTHORIZED_TEST_PHONE`.
+        relationship:
+          type: string
+          description: Relación con el paciente, por ejemplo `hija` o `hijo`.
+    Patient:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - full_name
+        - phone_e164
+        - birth_date
+        - identity_code
+        - authorized_representative
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        phone_e164:
+          type: string
+          pattern: '^\+569[0-9]{8}$'
+          description: Teléfono de prueba autorizado. Debe estar en `+56900000101`–`+56900000199` o en `AUTHORIZED_TEST_PHONES`; si no, el backend responde `422 UNAUTHORIZED_TEST_PHONE`.
+        birth_date:
+          type: string
+          format: date
+        identity_code:
+          type: string
+          pattern: '^FICT-[0-9]{6}$'
+          description: Código ficticio de identidad; no es un RUT real.
+        authorized_representative:
+          oneOf:
+            - $ref: '#/components/schemas/AuthorizedRepresentative'
+            - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    PatientSummary:
+      type: object
+      additionalProperties: false
+      required: [id, full_name, phone_e164, birth_date, identity_code]
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        phone_e164:
+          type: string
+          pattern: '^\+569[0-9]{8}$'
+          description: Teléfono de prueba autorizado. Debe estar en `+56900000101`–`+56900000199` o en `AUTHORIZED_TEST_PHONES`; si no, el backend responde `422 UNAUTHORIZED_TEST_PHONE`.
+        birth_date:
+          type: string
+          format: date
+        identity_code:
+          type: string
+          pattern: '^FICT-[0-9]{6}$'
+    PatientInput:
+      type: object
+      additionalProperties: false
+      required: [full_name, phone_e164, birth_date, identity_code]
+      properties:
+        full_name:
+          type: string
+        phone_e164:
+          type: string
+          pattern: '^\+569[0-9]{8}$'
+          description: Teléfono de prueba autorizado. Debe estar en `+56900000101`–`+56900000199` o en `AUTHORIZED_TEST_PHONES`; si no, el backend responde `422 UNAUTHORIZED_TEST_PHONE`.
+        birth_date:
+          type: string
+          format: date
+        identity_code:
+          type: string
+          pattern: '^FICT-[0-9]{6}$'
+        authorized_representative:
+          oneOf:
+            - $ref: '#/components/schemas/AuthorizedRepresentative'
+            - type: 'null'
+    ReportedPreparation:
+      type: object
+      additionalProperties: false
+      required:
+        - attendance_confirmed
+        - fasting_understood
+        - medications_reported
+        - labs_ready
+        - key_instruction_repeated
+        - notes
+      properties:
+        attendance_confirmed:
+          type: [boolean, 'null']
+        fasting_understood:
+          type: [boolean, 'null']
+        medications_reported:
+          type: [string, 'null']
+          description: Medicamentos reportados por la persona; no es una indicación clínica.
+        labs_ready:
+          type: [boolean, 'null']
+        key_instruction_repeated:
+          type: [boolean, 'null']
+        notes:
+          type: [string, 'null']
+    RetryPolicy:
+      type: object
+      additionalProperties: false
+      required:
+        - window_start_at
+        - cutoff_at
+        - interval_minutes
+        - max_attempts
+        - citation_timeout_minutes
+        - auto_probe_on_at_risk
+      properties:
+        window_start_at:
+          type: string
+          format: date-time
+        cutoff_at:
+          type: string
+          format: date-time
+        interval_minutes:
+          type: integer
+          minimum: 1
+        max_attempts:
+          type: integer
+          minimum: 1
+        citation_timeout_minutes:
+          type: integer
+          minimum: 1
+        auto_probe_on_at_risk:
+          type: boolean
+    TableStatus:
+      type: string
+      enum: [draft, reviewed, active, closed]
+    TableAllowedAction:
+      type: string
+      enum: [add_slot, edit, review, close, contact_batch, view_history]
+    SurgicalTable:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - service_date
+        - title
+        - status
+        - reviewed_revision
+        - reviewed_at
+        - closed_at
+        - script_guidance
+        - retry_policy
+        - version
+        - allowed_actions
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        service_date:
+          type: string
+          format: date
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/TableStatus'
+        reviewed_revision:
+          type: integer
+          minimum: 0
+          description: Última revisión guardada de la tabla. `0` significa sin revisión.
+        reviewed_at:
+          type: [string, 'null']
+          format: date-time
+        closed_at:
+          type: [string, 'null']
+          format: date-time
+        script_guidance:
+          type: string
+          description: Indicaciones del guion que se leen al paciente.
+        retry_policy:
+          $ref: '#/components/schemas/RetryPolicy'
+        version:
+          type: integer
+          minimum: 1
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TableAllowedAction'
+          uniqueItems: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    SlotStatus:
+      type: string
+      enum:
+        - scheduled
+        - confirmed
+        - at_risk
+        - reassignment_pending
+        - reassigned
+        - completed
+        - suspended
+    AssignmentOrigin:
+      type: string
+      enum: [original, replacement, reserve]
+    SlotAllowedAction:
+      type: string
+      description: '`revert_postponement` se invoca únicamente con `POST /api/v1/slots/{slot_id}/decisions`; el backend lo habilita cuando el cupo está `at_risk` y no hay una aprobación de reemplazo vigente.'
+      enum:
+        - edit
+        - delete
+        - contact
+        - close
+        - manual_outcome
+        - view_candidates
+        - probe_candidates
+        - approve_replacement
+        - view_offers
+        - notify_change
+        - revert_postponement
+    SlotRequirements:
+      type: object
+      additionalProperties: false
+      required:
+        - requires_bed
+        - bed_type
+        - bed_available
+        - required_supplies
+        - supplies_available
+      properties:
+        requires_bed:
+          type: boolean
+        bed_type:
+          type: [string, 'null']
+        bed_available:
+          type: boolean
+        required_supplies:
+          type: array
+          items:
+            type: string
+        supplies_available:
+          type: boolean
+    SurgicalSlot:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - table_id
+        - external_row_id
+        - service_date
+        - operating_room
+        - block_code
+        - start_time
+        - scheduled_start_at
+        - scheduled_end_at
+        - duration_minutes
+        - specialty
+        - procedure_name
+        - preop_instructions
+        - requirements
+        - status
+        - assignment_origin
+        - active_case_id
+        - original_case_id
+        - backups_exhausted
+        - version
+        - allowed_actions
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        table_id:
+          type: string
+          format: uuid
+        external_row_id:
+          type: [string, 'null']
+        service_date:
+          type: string
+          format: date
+        operating_room:
+          type: string
+        block_code:
+          type: string
+        start_time:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        scheduled_start_at:
+          type: string
+          format: date-time
+          description: Derivado de `service_date + start_time` en `America/Santiago`; no se edita directamente.
+        scheduled_end_at:
+          type: string
+          format: date-time
+          description: Derivado de `scheduled_start_at + duration_minutes` en `America/Santiago`; no se edita directamente.
+        duration_minutes:
+          type: integer
+          minimum: 1
+        specialty:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+        procedure_name:
+          type: string
+        preop_instructions:
+          type: string
+        requirements:
+          $ref: '#/components/schemas/SlotRequirements'
+        status:
+          $ref: '#/components/schemas/SlotStatus'
+        assignment_origin:
+          $ref: '#/components/schemas/AssignmentOrigin'
+        active_case_id:
+          type: [string, 'null']
+          format: uuid
+          description: Máximo un caso activo por cupo.
+        original_case_id:
+          type: [string, 'null']
+          format: uuid
+        backups_exhausted:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotAllowedAction'
+          uniqueItems: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CaseRole:
+      type: string
+      enum: [original, replacement, reserve]
+    CaseStatus:
+      type: string
+      enum:
+        - pending_contact
+        - contact_in_progress
+        - confirmed
+        - postponed
+        - rejected
+        - unconfirmed
+        - alert_review
+        - pending_reschedule
+        - reschedule_notified
+        - completed
+        - suspended
+        - cancelled
+    CaseAllowedAction:
+      type: string
+      enum:
+        - contact
+        - manual_outcome
+        - notify_change
+        - revert_postponement
+        - resolve_alert
+        - view_history
+    SurgicalCase:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - slot_id
+        - patient_id
+        - patient
+        - candidate_id
+        - role
+        - is_active_assignment
+        - status
+        - identity_verified
+        - reported_preparation
+        - alternative_availability
+        - late_reappearance
+        - version
+        - allowed_actions
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        slot_id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        patient:
+          $ref: '#/components/schemas/PatientSummary'
+        candidate_id:
+          type: [string, 'null']
+          format: uuid
+        role:
+          $ref: '#/components/schemas/CaseRole'
+        is_active_assignment:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/CaseStatus'
+        identity_verified:
+          type: [boolean, 'null']
+        reported_preparation:
+          $ref: '#/components/schemas/ReportedPreparation'
+        alternative_availability:
+          type: [string, 'null']
+        late_reappearance:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CaseAllowedAction'
+          uniqueItems: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CandidateStatus:
+      type: string
+      enum: [available, probing, committed, cited, assigned, unavailable, expired]
+    CandidateAllowedAction:
+      type: string
+      enum: [edit, probe, approve, view_history]
+    Candidate:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - external_candidate_id
+        - patient_id
+        - patient
+        - specialty
+        - compatible_blocks
+        - estimated_duration_minutes
+        - preparation_valid_until
+        - required_notice_margin_minutes
+        - requires_bed
+        - bed_type
+        - required_supplies
+        - priority
+        - list_order
+        - is_reserve
+        - active_commitment_slot_id
+        - status
+        - version
+        - allowed_actions
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        external_candidate_id:
+          type: [string, 'null']
+        patient_id:
+          type: string
+          format: uuid
+        patient:
+          $ref: '#/components/schemas/PatientSummary'
+        specialty:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+        compatible_blocks:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        estimated_duration_minutes:
+          type: integer
+          minimum: 1
+        preparation_valid_until:
+          type: string
+          format: date-time
+        required_notice_margin_minutes:
+          type: integer
+          minimum: 0
+        requires_bed:
+          type: boolean
+        bed_type:
+          type: [string, 'null']
+        required_supplies:
+          type: array
+          items:
+            type: string
+        priority:
+          type: integer
+          minimum: 1
+          description: Menor número equivale a mayor prioridad.
+        list_order:
+          type: integer
+          minimum: 1
+          description: Desempate determinista dentro de la misma prioridad.
+        is_reserve:
+          type: boolean
+        active_commitment_slot_id:
+          type: [string, 'null']
+          format: uuid
+          description: Máximo un compromiso activo por candidato.
+        status:
+          $ref: '#/components/schemas/CandidateStatus'
+        version:
+          type: integer
+          minimum: 1
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CandidateAllowedAction'
+          uniqueItems: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CandidateSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - patient
+        - specialty
+        - priority
+        - list_order
+        - is_reserve
+        - status
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient:
+          $ref: '#/components/schemas/PatientSummary'
+        specialty:
+          type: string
+        priority:
+          type: integer
+          minimum: 1
+        list_order:
+          type: integer
+          minimum: 1
+        is_reserve:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/CandidateStatus'
+        version:
+          type: integer
+          minimum: 1
+    ContactPurpose:
+      type: string
+      enum:
+        - notice
+        - confirmation
+        - notice_and_confirmation
+        - availability_probe
+        - citation
+        - change_notice
+    ContactChannel:
+      type: string
+      enum: [voice_outbound, manual_callback, human_record]
+    AttemptTechnicalStatus:
+      type: string
+      enum:
+        - scheduled
+        - dispatching
+        - dispatch_uncertain
+        - initiated
+        - in_progress
+        - completed
+        - busy
+        - no_answer
+        - voicemail_or_no_conversation
+        - call_dropped
+        - provider_failed
+        - cancelled
+        - recorded_manually
+    ConversationalOutcome:
+      type: string
+      enum:
+        - confirmed
+        - postponed
+        - rejected
+        - no_contact
+        - alert
+        - critical_risk
+    ExtractionStatus:
+      type: string
+      enum: [not_applicable, pending, valid, invalid_schema, stale_ignored]
+    AttemptAllowedAction:
+      type: string
+      enum: [retry_now, cancel, resolve_uncertain, record_manual_outcome, view_transcript]
+    ProviderRefs:
+      type: object
+      additionalProperties: false
+      required: [elevenlabs_conversation_id, twilio_call_sid]
+      properties:
+        elevenlabs_conversation_id:
+          type: [string, 'null']
+        twilio_call_sid:
+          type: [string, 'null']
+    ExtractedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - identity_verified
+        - answered_by_type
+        - reported_preparation
+        - alternative_availability
+        - conditional_availability_notes
+        - alert_reason
+        - verbatim_quote
+        - is_ambiguous
+      properties:
+        identity_verified:
+          type: [boolean, 'null']
+        answered_by_type:
+          oneOf:
+            - type: string
+              enum: [patient, authorized_representative, unauthorized_third_party, unknown]
+            - type: 'null'
+        reported_preparation:
+          oneOf:
+            - $ref: '#/components/schemas/ReportedPreparation'
+            - type: 'null'
+        alternative_availability:
+          type: [string, 'null']
+        conditional_availability_notes:
+          type: [string, 'null']
+        alert_reason:
+          type: [string, 'null']
+        verbatim_quote:
+          type: [string, 'null']
+        is_ambiguous:
+          type: boolean
+    ContactAttempt:
+      description: |
+        Invariantes de resultado: `voicemail_or_no_conversation` nunca produce `confirmed` (su `conversational_outcome` es `no_contact` o `null`). `critical_risk` corta de inmediato el guion automático y los reintentos del caso, nunca confirma y levanta una `Alert` de severidad `critical`. `is_ambiguous: true`, `identity_verified: false` o `answered_by_type: unauthorized_third_party` nunca confirman automáticamente.
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - case_id
+        - slot_id
+        - patient_id
+        - offer_id
+        - candidate_id
+        - purpose
+        - channel
+        - technical_status
+        - conversational_outcome
+        - extraction_status
+        - attempt_number
+        - scheduled_for
+        - cutoff_at
+        - next_retry_at
+        - started_at
+        - ended_at
+        - destination_phone_e164
+        - provider_refs
+        - transcript_summary
+        - transcript
+        - extracted_payload
+        - error_detail
+        - allowed_actions
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        case_id:
+          type: [string, 'null']
+          format: uuid
+          description: Puede ser `null` en sondeos de disponibilidad que aún no crean un caso.
+        slot_id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        offer_id:
+          type: [string, 'null']
+          format: uuid
+          description: Oferta de reemplazo asociada al sondeo o a la citación.
+        candidate_id:
+          type: [string, 'null']
+          format: uuid
+          description: Candidato asociado al sondeo o a la citación.
+        purpose:
+          $ref: '#/components/schemas/ContactPurpose'
+        channel:
+          $ref: '#/components/schemas/ContactChannel'
+        technical_status:
+          $ref: '#/components/schemas/AttemptTechnicalStatus'
+        conversational_outcome:
+          oneOf:
+            - $ref: '#/components/schemas/ConversationalOutcome'
+            - type: 'null'
+        extraction_status:
+          $ref: '#/components/schemas/ExtractionStatus'
+        attempt_number:
+          type: integer
+          minimum: 1
+        scheduled_for:
+          type: string
+          format: date-time
+        cutoff_at:
+          type: string
+          format: date-time
+        next_retry_at:
+          type: [string, 'null']
+          format: date-time
+        started_at:
+          type: [string, 'null']
+          format: date-time
+        ended_at:
+          type: [string, 'null']
+          format: date-time
+        destination_phone_e164:
+          type: string
+          pattern: '^\+569[0-9]{8}$'
+          description: Teléfono de prueba autorizado. Debe estar en `+56900000101`–`+56900000199` o en `AUTHORIZED_TEST_PHONES`; si no, el backend responde `422 UNAUTHORIZED_TEST_PHONE`.
+        provider_refs:
+          $ref: '#/components/schemas/ProviderRefs'
+        transcript_summary:
+          type: [string, 'null']
+        transcript:
+          type: [string, 'null']
+        extracted_payload:
+          oneOf:
+            - $ref: '#/components/schemas/ExtractedPayload'
+            - type: 'null'
+        error_detail:
+          type: [string, 'null']
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttemptAllowedAction'
+          uniqueItems: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    OfferStage:
+      type: string
+      enum: [probe, citation]
+    OfferStatus:
+      type: string
+      enum:
+        - probe_pending
+        - probe_in_progress
+        - probe_available
+        - probe_declined
+        - probe_no_contact
+        - approved_queued_backup
+        - citation_in_progress
+        - citation_confirmed
+        - citation_declined
+        - citation_expired
+        - closed_obsolete
+    OfferAllowedAction:
+      type: string
+      enum: [manual_outcome, view_attempts]
+    ReplacementOffer:
+      description: |
+        `stage: citation` para todos los estados post-aprobación (`approved_queued_backup`, `citation_in_progress`, `citation_confirmed`, `citation_declined`, `citation_expired`); `stage: probe` solo para los estados `probe_*`. `closed_obsolete` conserva el stage del ciclo en que se cerró. La promoción de suplentes y el cierre de la oferta saliente son transaccionales.
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - slot_id
+        - candidate_id
+        - candidate
+        - case_id
+        - stage
+        - status
+        - approval_batch_id
+        - rank_order
+        - is_reserve_authorized
+        - conditional_availability_notes
+        - citation_deadline_at
+        - approved_by
+        - approved_at
+        - closed_at
+        - closed_reason
+        - version
+        - allowed_actions
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        slot_id:
+          type: string
+          format: uuid
+        candidate_id:
+          type: string
+          format: uuid
+        candidate:
+          $ref: '#/components/schemas/CandidateSummary'
+        case_id:
+          type: [string, 'null']
+          format: uuid
+        stage:
+          $ref: '#/components/schemas/OfferStage'
+        status:
+          $ref: '#/components/schemas/OfferStatus'
+        approval_batch_id:
+          type: [string, 'null']
+          format: uuid
+        rank_order:
+          type: [integer, 'null']
+          minimum: 0
+          description: '`0` es el titular aprobado; `1..n` son los suplentes.'
+        is_reserve_authorized:
+          type: boolean
+        conditional_availability_notes:
+          type: [string, 'null']
+        citation_deadline_at:
+          type: [string, 'null']
+          format: date-time
+        approved_by:
+          type: [string, 'null']
+        approved_at:
+          type: [string, 'null']
+          format: date-time
+        closed_at:
+          type: [string, 'null']
+          format: date-time
+        closed_reason:
+          type: [string, 'null']
+        version:
+          type: integer
+          minimum: 1
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferAllowedAction'
+          uniqueItems: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      allOf:
+        - if:
+            properties:
+              status:
+                enum:
+                  - approved_queued_backup
+                  - citation_in_progress
+                  - citation_confirmed
+                  - citation_declined
+                  - citation_expired
+            required: [status]
+          then:
+            properties:
+              stage:
+                const: citation
+        - if:
+            properties:
+              status:
+                enum:
+                  - probe_pending
+                  - probe_in_progress
+                  - probe_available
+                  - probe_declined
+                  - probe_no_contact
+            required: [status]
+          then:
+            properties:
+              stage:
+                const: probe
+    AlertSeverity:
+      type: string
+      enum: [critical, high, medium]
+    AlertCategory:
+      type: string
+      enum:
+        - critical_risk
+        - clinical_question
+        - identity_unverified
+        - communication_barrier
+        - refusal_to_continue
+        - unauthorized_third_party
+        - ambiguous_outcome
+        - late_original_reappearance
+        - uncertain_provider_dispatch
+        - provider_or_extraction_failure
+        - cutoff_unconfirmed
+    AlertStatus:
+      type: string
+      enum: [open, in_review, resolved, dismissed]
+    AlertResolutionAction:
+      type: string
+      enum:
+        - keep_original
+        - mark_at_risk
+        - suspend_slot
+        - resume_contact
+        - manual_confirm
+        - reschedule_original
+        - acknowledge_only
+    AlertAllowedAction:
+      type: string
+      enum: [resolve, dismiss, view_evidence, open_slot, open_case]
+    Alert:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - slot_id
+        - case_id
+        - offer_id
+        - attempt_id
+        - severity
+        - category
+        - status
+        - reason
+        - verbatim_quote
+        - resolution_action
+        - resolution_notes
+        - resolved_at
+        - version
+        - allowed_actions
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        slot_id:
+          type: string
+          format: uuid
+        case_id:
+          type: string
+          format: uuid
+        offer_id:
+          type: [string, 'null']
+          format: uuid
+        attempt_id:
+          type: [string, 'null']
+          format: uuid
+        severity:
+          $ref: '#/components/schemas/AlertSeverity'
+        category:
+          $ref: '#/components/schemas/AlertCategory'
+        status:
+          $ref: '#/components/schemas/AlertStatus'
+        reason:
+          type: string
+        verbatim_quote:
+          type: [string, 'null']
+        resolution_action:
+          oneOf:
+            - $ref: '#/components/schemas/AlertResolutionAction'
+            - type: 'null'
+        resolution_notes:
+          type: [string, 'null']
+        resolved_at:
+          type: [string, 'null']
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlertAllowedAction'
+          uniqueItems: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    DecisionType:
+      type: string
+      enum:
+        - review_table
+        - keep_original
+        - mark_slot_at_risk
+        - suspend_slot
+        - approve_replacement
+        - authorize_reserve
+        - revert_postponement
+        - record_manual_outcome
+        - resolve_alert
+        - resolve_uncertain_attempt
+        - close_slot
+        - close_table
+    Decision:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - table_id
+        - slot_id
+        - case_id
+        - offer_id
+        - alert_id
+        - decision_type
+        - actor
+        - reason
+        - payload
+        - idempotency_key
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        table_id:
+          type: string
+          format: uuid
+        slot_id:
+          type: [string, 'null']
+          format: uuid
+        case_id:
+          type: [string, 'null']
+          format: uuid
+        offer_id:
+          type: [string, 'null']
+          format: uuid
+        alert_id:
+          type: [string, 'null']
+          format: uuid
+        decision_type:
+          $ref: '#/components/schemas/DecisionType'
+        actor:
+          type: string
+          description: Persona de coordinación que registra la decisión.
+        reason:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        idempotency_key:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+    ActorType:
+      type: string
+      enum: [human, system, voice_agent, provider]
+    Event:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - table_id
+        - slot_id
+        - case_id
+        - patient_id
+        - candidate_id
+        - attempt_id
+        - offer_id
+        - alert_id
+        - decision_id
+        - event_type
+        - actor_type
+        - summary
+        - metadata
+        - occurred_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        table_id:
+          type: [string, 'null']
+          format: uuid
+        slot_id:
+          type: [string, 'null']
+          format: uuid
+        case_id:
+          type: [string, 'null']
+          format: uuid
+        patient_id:
+          type: [string, 'null']
+          format: uuid
+        candidate_id:
+          type: [string, 'null']
+          format: uuid
+        attempt_id:
+          type: [string, 'null']
+          format: uuid
+        offer_id:
+          type: [string, 'null']
+          format: uuid
+        alert_id:
+          type: [string, 'null']
+          format: uuid
+        decision_id:
+          type: [string, 'null']
+          format: uuid
+        event_type:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+        actor_type:
+          $ref: '#/components/schemas/ActorType'
+        summary:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        occurred_at:
+          type: string
+          format: date-time
+    CreateTableRequest:
+      type: object
+      additionalProperties: false
+      required: [title, service_date, mode, script_guidance, retry_policy]
+      properties:
+        title:
+          type: string
+        service_date:
+          type: string
+          format: date
+        mode:
+          type: string
+          enum: [daily, weekly]
+          description: Vista del tablero a la que se asocia la creación. Las tablas siguen siendo diarias por `service_date`.
+        script_guidance:
+          type: string
+        retry_policy:
+          $ref: '#/components/schemas/RetryPolicy'
+    UpdateTableRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+        script_guidance:
+          type: string
+        retry_policy:
+          $ref: '#/components/schemas/RetryPolicy'
+    TableReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        notes:
+          type: [string, 'null']
+    TableCloseRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        reason:
+          type: [string, 'null']
+    CreateSlotRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - operating_room
+        - block_code
+        - start_time
+        - duration_minutes
+        - specialty
+        - procedure_name
+        - preop_instructions
+        - patient
+        - requirements
+      properties:
+        external_row_id:
+          type: [string, 'null']
+        service_date:
+          type: string
+          format: date
+          description: Opcional; si se omite, se usa `table.service_date`. Si se envía otro valor, el backend responde `400 VALIDATION_ERROR`.
+        operating_room:
+          type: string
+        block_code:
+          type: string
+        start_time:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        duration_minutes:
+          type: integer
+          minimum: 1
+        specialty:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+        procedure_name:
+          type: string
+        preop_instructions:
+          type: string
+        patient:
+          $ref: '#/components/schemas/PatientInput'
+        requirements:
+          $ref: '#/components/schemas/SlotRequirements'
+    UpdateSlotRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        external_row_id:
+          type: [string, 'null']
+        service_date:
+          type: string
+          format: date
+          description: Debe coincidir con `table.service_date`; no se puede mover un cupo entre jornadas por PATCH.
+        operating_room:
+          type: string
+        block_code:
+          type: string
+        start_time:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        duration_minutes:
+          type: integer
+          minimum: 1
+        specialty:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+        procedure_name:
+          type: string
+        preop_instructions:
+          type: string
+        patient:
+          $ref: '#/components/schemas/PatientInput'
+        requirements:
+          $ref: '#/components/schemas/SlotRequirements'
+    SlotCloseRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, outcome]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        outcome:
+          type: string
+          enum: [completed, suspended]
+        reason:
+          type: [string, 'null']
+    CreateCandidateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - patient
+        - specialty
+        - compatible_blocks
+        - estimated_duration_minutes
+        - preparation_valid_until
+        - required_notice_margin_minutes
+        - requires_bed
+        - bed_type
+        - required_supplies
+        - priority
+        - is_reserve
+      properties:
+        external_candidate_id:
+          type: [string, 'null']
+        patient:
+          $ref: '#/components/schemas/PatientInput'
+        specialty:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+        compatible_blocks:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        estimated_duration_minutes:
+          type: integer
+          minimum: 1
+        preparation_valid_until:
+          type: string
+          format: date-time
+        required_notice_margin_minutes:
+          type: integer
+          minimum: 0
+        requires_bed:
+          type: boolean
+        bed_type:
+          type: [string, 'null']
+        required_supplies:
+          type: array
+          items:
+            type: string
+        priority:
+          type: integer
+          minimum: 1
+        is_reserve:
+          type: boolean
+    UpdateCandidateRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        external_candidate_id:
+          type: [string, 'null']
+        specialty:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+        compatible_blocks:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        estimated_duration_minutes:
+          type: integer
+          minimum: 1
+        preparation_valid_until:
+          type: string
+          format: date-time
+        required_notice_margin_minutes:
+          type: integer
+          minimum: 0
+        requires_bed:
+          type: boolean
+        bed_type:
+          type: [string, 'null']
+        required_supplies:
+          type: array
+          items:
+            type: string
+        priority:
+          type: integer
+          minimum: 1
+        is_reserve:
+          type: boolean
+    ContactRequestPurpose:
+      type: string
+      enum: [notice, confirmation, notice_and_confirmation]
+    ContactSlotRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, purpose]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        purpose:
+          $ref: '#/components/schemas/ContactRequestPurpose'
+        notes:
+          type: [string, 'null']
+    ContactBatchRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, purpose]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        purpose:
+          $ref: '#/components/schemas/ContactRequestPurpose'
+        slot_ids:
+          type: [array, 'null']
+          items:
+            type: string
+            format: uuid
+          description: Si se omite o es `null`, se contactan todos los cupos contactables de la tabla.
+        notes:
+          type: [string, 'null']
+    RetryNowRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: [string, 'null']
+    CancelAttemptRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+    ResolveUncertainAttemptRequest:
+      type: object
+      additionalProperties: false
+      required: [resolution]
+      properties:
+        resolution:
+          type: string
+          enum: [delivered, not_delivered]
+        notes:
+          type: [string, 'null']
+    ManualOutcomeRequest:
+      description: |
+        Registro manual de un resultado. Invariantes: `voicemail_or_no_conversation` nunca produce `confirmed` (solo `no_contact` o `null`); `critical_risk` corta el guion y los reintentos, nunca confirma y levanta una `Alert` crítica; `is_ambiguous: true`, `identity_verified: false` o `answered_by_type: unauthorized_third_party` nunca confirman automáticamente.
+      type: object
+      additionalProperties: false
+      required:
+        - expected_version
+        - purpose
+        - conversational_outcome
+        - identity_verified
+        - reported_preparation
+        - alternative_availability
+        - conditional_availability_notes
+        - notes
+        - verbatim_quote
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        purpose:
+          $ref: '#/components/schemas/ContactPurpose'
+        conversational_outcome:
+          $ref: '#/components/schemas/ConversationalOutcome'
+        identity_verified:
+          type: [boolean, 'null']
+        reported_preparation:
+          oneOf:
+            - $ref: '#/components/schemas/ReportedPreparation'
+            - type: 'null'
+        alternative_availability:
+          type: [string, 'null']
+        conditional_availability_notes:
+          type: [string, 'null']
+        notes:
+          type: [string, 'null']
+        verbatim_quote:
+          type: [string, 'null']
+    NotifyChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, reason]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+    ProbeRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        candidate_ids:
+          type: [array, 'null']
+          items:
+            type: string
+            format: uuid
+          description: Si se omite o es `null`, se sondean los candidatos elegibles en orden de prioridad.
+        notes:
+          type: [string, 'null']
+    ApproveReplacementRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, primary_candidate_id, backup_candidate_ids, allow_reserve, reason]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        primary_candidate_id:
+          type: string
+          format: uuid
+        backup_candidate_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        allow_reserve:
+          type: boolean
+        reason:
+          type: string
+    AlertResolveRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, resolution_action, resolution_notes]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        resolution_action:
+          $ref: '#/components/schemas/AlertResolutionAction'
+        resolution_notes:
+          type: string
+    DecisionCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, decision_type, reason, payload]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        decision_type:
+          $ref: '#/components/schemas/DecisionType'
+        reason:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+    OfferManualOutcomeRequest:
+      description: |
+        Resultado manual de una oferta. `citation_expired` no se envía aquí: lo genera el temporizador del backend al vencer `citation_deadline_at`. Al cerrar la oferta, el backend libera `active_commitment_slot_id` y promueve al siguiente suplente en la misma transacción. Invariantes: `voicemail_or_no_conversation` nunca produce `confirmed` (solo `no_contact` o `null`); `critical_risk` corta de inmediato el guion y los reintentos, nunca confirma y levanta una `Alert` crítica; `is_ambiguous: true`, `identity_verified: false` o `answered_by_type: unauthorized_third_party` nunca confirman automáticamente.
+      type: object
+      additionalProperties: false
+      required: [expected_version, outcome, notes, conditional_availability_notes]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        outcome:
+          type: string
+          enum:
+            - probe_available
+            - probe_declined
+            - probe_no_contact
+            - citation_confirmed
+            - citation_declined
+        notes:
+          type: [string, 'null']
+        conditional_availability_notes:
+          type: [string, 'null']
+    DiscardReason:
+      type: string
+      enum:
+        - specialty_mismatch
+        - block_incompatible
+        - duration_exceeds_slot
+        - preparation_expired
+        - insufficient_notice_margin
+        - bed_unavailable
+        - supplies_unavailable
+        - active_commitment_conflict
+        - candidate_unavailable
+    CandidateEligibilityItem:
+      type: object
+      additionalProperties: false
+      required:
+        - candidate_id
+        - patient
+        - specialty
+        - compatible_blocks
+        - estimated_duration_minutes
+        - preparation_valid_until
+        - required_notice_margin_minutes
+        - requires_bed
+        - bed_type
+        - required_supplies
+        - priority
+        - list_order
+        - is_reserve
+        - status
+        - active_commitment_slot_id
+        - version
+        - discard_reasons
+      properties:
+        candidate_id:
+          type: string
+          format: uuid
+        patient:
+          $ref: '#/components/schemas/PatientSummary'
+        specialty:
+          type: string
+        compatible_blocks:
+          type: array
+          items:
+            type: string
+        estimated_duration_minutes:
+          type: integer
+          minimum: 1
+        preparation_valid_until:
+          type: string
+          format: date-time
+        required_notice_margin_minutes:
+          type: integer
+          minimum: 0
+        requires_bed:
+          type: boolean
+        bed_type:
+          type: [string, 'null']
+        required_supplies:
+          type: array
+          items:
+            type: string
+        priority:
+          type: integer
+          minimum: 1
+        list_order:
+          type: integer
+          minimum: 1
+        is_reserve:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/CandidateStatus'
+        active_commitment_slot_id:
+          type: [string, 'null']
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        discard_reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiscardReason'
+          description: Vacío en `eligible` y `reserves`; con al menos un motivo en `discarded`.
+          uniqueItems: true
+    SlotCandidatesResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - slot_id
+        - slot_version
+        - polled_at
+        - updated_at
+        - eligible
+        - reserves
+        - discarded
+      properties:
+        slot_id:
+          type: string
+          format: uuid
+        slot_version:
+          type: integer
+          minimum: 1
+        polled_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        eligible:
+          type: array
+          items:
+            $ref: '#/components/schemas/CandidateEligibilityItem'
+        reserves:
+          type: array
+          items:
+            $ref: '#/components/schemas/CandidateEligibilityItem'
+        discarded:
+          type: array
+          items:
+            $ref: '#/components/schemas/CandidateEligibilityItem'
+    SlotOffersApproval:
+      type: object
+      additionalProperties: false
+      required:
+        - approval_batch_id
+        - approved_at
+        - approved_by
+        - primary_offer_id
+        - backup_offer_ids
+        - citation_deadline_at
+      properties:
+        approval_batch_id:
+          type: string
+          format: uuid
+        approved_at:
+          type: string
+          format: date-time
+        approved_by:
+          type: string
+        primary_offer_id:
+          type: string
+          format: uuid
+        backup_offer_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        citation_deadline_at:
+          type: [string, 'null']
+          format: date-time
+          description: Plazo de citación vigente; se actualiza al promover un suplente.
+    SlotOffersResponse:
+      type: object
+      additionalProperties: false
+      required: [slot_id, slot_version, polled_at, updated_at, approval, offers]
+      properties:
+        slot_id:
+          type: string
+          format: uuid
+        slot_version:
+          type: integer
+          minimum: 1
+        polled_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        approval:
+          oneOf:
+            - $ref: '#/components/schemas/SlotOffersApproval'
+            - type: 'null'
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReplacementOffer'
+    ImportTemplate:
+      type: string
+      enum: [surgical_table, prepared_candidates]
+    ImportRowStatus:
+      type: string
+      enum: [valid, error]
+    ImportIssueCode:
+      type: string
+      enum:
+        - required
+        - invalid_format
+        - invalid_phone
+        - invalid_date
+        - invalid_time
+        - invalid_boolean
+        - invalid_number
+        - invalid_enum
+        - invalid_list
+        - duplicate_external_id
+        - overlapping_slot
+        - unknown_column
+        - missing_column
+    ImportRowIssue:
+      type: object
+      additionalProperties: false
+      required: [field, code, message]
+      properties:
+        field:
+          type: [string, 'null']
+        code:
+          $ref: '#/components/schemas/ImportIssueCode'
+        message:
+          type: string
+    ImportTablePreviewRow:
+      type: object
+      additionalProperties: false
+      required: [row_number, status, values, issues]
+      properties:
+        row_number:
+          type: integer
+          minimum: 2
+          description: Número de fila del archivo; la fila 1 es el encabezado.
+        status:
+          $ref: '#/components/schemas/ImportRowStatus'
+        values:
+          type: object
+          additionalProperties: true
+          description: Valores crudos de la fila indexados por columna del CSV.
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportRowIssue'
+    ImportCandidatePreviewRow:
+      type: object
+      additionalProperties: false
+      required: [row_number, status, values, issues]
+      properties:
+        row_number:
+          type: integer
+          minimum: 2
+        status:
+          $ref: '#/components/schemas/ImportRowStatus'
+        values:
+          type: object
+          additionalProperties: true
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportRowIssue'
+    ImportTablePreviewResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - preview_id
+        - template
+        - file_name
+        - file_sha256
+        - received_at
+        - expires_at
+        - total_rows
+        - valid_rows
+        - error_rows
+        - rows
+      properties:
+        preview_id:
+          type: string
+          format: uuid
+        template:
+          $ref: '#/components/schemas/ImportTemplate'
+        file_name:
+          type: string
+        file_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        received_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        total_rows:
+          type: integer
+          minimum: 0
+        valid_rows:
+          type: integer
+          minimum: 0
+        error_rows:
+          type: integer
+          minimum: 0
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportTablePreviewRow'
+    ImportCandidatesPreviewResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - preview_id
+        - template
+        - file_name
+        - file_sha256
+        - received_at
+        - expires_at
+        - total_rows
+        - valid_rows
+        - error_rows
+        - rows
+      properties:
+        preview_id:
+          type: string
+          format: uuid
+        template:
+          $ref: '#/components/schemas/ImportTemplate'
+        file_name:
+          type: string
+        file_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        received_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        total_rows:
+          type: integer
+          minimum: 0
+        valid_rows:
+          type: integer
+          minimum: 0
+        error_rows:
+          type: integer
+          minimum: 0
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportCandidatePreviewRow'
+    ImportTableCommitRequest:
+      type: object
+      additionalProperties: false
+      required: [preview_id, mode]
+      properties:
+        preview_id:
+          type: string
+          format: uuid
+        table_id:
+          type: [string, 'null']
+          format: uuid
+          description: Si se omite o es `null`, se crea una tabla nueva.
+        mode:
+          type: string
+          enum: [daily, weekly]
+        expected_version:
+          type: [integer, 'null']
+          minimum: 1
+          description: Versión esperada de la tabla destino cuando `table_id` no es `null`. Si no coincide, la respuesta es `409` con código `VERSION_CONFLICT`.
+    ImportTableCommitResponse:
+      type: object
+      additionalProperties: false
+      required: [table, imported_rows, skipped_duplicate_rows, committed_at]
+      properties:
+        table:
+          $ref: '#/components/schemas/SurgicalTable'
+        imported_rows:
+          type: integer
+          minimum: 0
+        skipped_duplicate_rows:
+          type: integer
+          minimum: 0
+        committed_at:
+          type: string
+          format: date-time
+    ImportCandidatesCommitRequest:
+      type: object
+      additionalProperties: false
+      required: [preview_id]
+      properties:
+        preview_id:
+          type: string
+          format: uuid
+    ImportCandidatesCommitResponse:
+      type: object
+      additionalProperties: false
+      required: [imported_candidates, skipped_duplicate_candidates, candidates, committed_at]
+      properties:
+        imported_candidates:
+          type: integer
+          minimum: 0
+        skipped_duplicate_candidates:
+          type: integer
+          minimum: 0
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+        committed_at:
+          type: string
+          format: date-time
+    TableListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset, polled_at]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SurgicalTable'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        polled_at:
+          type: string
+          format: date-time
+    CandidateListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset, polled_at]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        polled_at:
+          type: string
+          format: date-time
+    AttemptListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset, polled_at, updated_at]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactAttempt'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        polled_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AlertsListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset, polled_at, updated_at, summary]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        polled_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        summary:
+          $ref: '#/components/schemas/AlertInboxSummary'
+    AlertInboxSummary:
+      type: object
+      additionalProperties: false
+      required: [open, in_review, resolved, dismissed, critical]
+      properties:
+        open:
+          type: integer
+          minimum: 0
+        in_review:
+          type: integer
+          minimum: 0
+        resolved:
+          type: integer
+          minimum: 0
+        dismissed:
+          type: integer
+          minimum: 0
+        critical:
+          type: integer
+          minimum: 0
+    DecisionListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset, polled_at]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        polled_at:
+          type: string
+          format: date-time
+    EventsListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset, polled_at]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        polled_at:
+          type: string
+          format: date-time
+    ContactDispatchResponse:
+      type: object
+      additionalProperties: false
+      required: [attempt, accepted_at, poll_after_seconds]
+      properties:
+        attempt:
+          $ref: '#/components/schemas/ContactAttempt'
+        accepted_at:
+          type: string
+          format: date-time
+        poll_after_seconds:
+          type: integer
+          minimum: 1
+    ContactBatchResponse:
+      type: object
+      additionalProperties: false
+      required: [batch_id, attempts, accepted_at, poll_after_seconds]
+      properties:
+        batch_id:
+          type: string
+          format: uuid
+        attempts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactAttempt'
+        accepted_at:
+          type: string
+          format: date-time
+        poll_after_seconds:
+          type: integer
+          minimum: 1
+    NotifyChangeResponse:
+      type: object
+      additionalProperties: false
+      required: [attempt, accepted_at, poll_after_seconds]
+      properties:
+        attempt:
+          $ref: '#/components/schemas/ContactAttempt'
+        accepted_at:
+          type: string
+          format: date-time
+        poll_after_seconds:
+          type: integer
+          minimum: 1
+    ManualOutcomeResponse:
+      type: object
+      additionalProperties: false
+      required: [case, attempt, alert]
+      properties:
+        case:
+          $ref: '#/components/schemas/SurgicalCase'
+        attempt:
+          $ref: '#/components/schemas/ContactAttempt'
+        alert:
+          oneOf:
+            - $ref: '#/components/schemas/Alert'
+            - type: 'null'
+    ProbeResponse:
+      type: object
+      additionalProperties: false
+      required: [batch_id, offers, accepted_at, poll_after_seconds]
+      properties:
+        batch_id:
+          type: string
+          format: uuid
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReplacementOffer'
+        accepted_at:
+          type: string
+          format: date-time
+        poll_after_seconds:
+          type: integer
+          minimum: 1
+    ApproveReplacementResponse:
+      type: object
+      additionalProperties: false
+      required: [approval_batch_id, slot, offers, citation_deadline_at, accepted_at, poll_after_seconds]
+      properties:
+        approval_batch_id:
+          type: string
+          format: uuid
+        slot:
+          $ref: '#/components/schemas/SurgicalSlot'
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReplacementOffer'
+        citation_deadline_at:
+          type: [string, 'null']
+          format: date-time
+        accepted_at:
+          type: string
+          format: date-time
+        poll_after_seconds:
+          type: integer
+          minimum: 1
+    OfferManualOutcomeResponse:
+      type: object
+      additionalProperties: false
+      required: [offer, slot, case]
+      properties:
+        offer:
+          $ref: '#/components/schemas/ReplacementOffer'
+        slot:
+          $ref: '#/components/schemas/SurgicalSlot'
+        case:
+          oneOf:
+            - $ref: '#/components/schemas/SurgicalCase'
+            - type: 'null'
+    DashboardSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - total_slots
+        - confirmed
+        - at_risk
+        - unconfirmed
+        - reassigned
+        - completed
+        - suspended
+        - open_alerts
+        - pending_attempts
+      properties:
+        total_slots:
+          type: integer
+          minimum: 0
+        confirmed:
+          type: integer
+          minimum: 0
+        at_risk:
+          type: integer
+          minimum: 0
+        unconfirmed:
+          type: integer
+          minimum: 0
+        reassigned:
+          type: integer
+          minimum: 0
+        completed:
+          type: integer
+          minimum: 0
+        suspended:
+          type: integer
+          minimum: 0
+        open_alerts:
+          type: integer
+          minimum: 0
+          description: Alertas sin resolver (`open` o `in_review`).
+        pending_attempts:
+          type: integer
+          minimum: 0
+          description: Intentos en estado `scheduled`.
+    DashboardSlotItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - table_id
+        - service_date
+        - start_time
+        - scheduled_start_at
+        - scheduled_end_at
+        - operating_room
+        - block_code
+        - specialty
+        - procedure_name
+        - status
+        - assignment_origin
+        - patient_full_name
+        - patient_phone_e164
+        - case_id
+        - case_status
+        - alert_count
+        - next_attempt_at
+        - version
+        - updated_at
+        - allowed_actions
+      properties:
+        id:
+          type: string
+          format: uuid
+        table_id:
+          type: string
+          format: uuid
+        service_date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        scheduled_start_at:
+          type: string
+          format: date-time
+          description: Derivado de `service_date + start_time` en `America/Santiago`; no se edita directamente.
+        scheduled_end_at:
+          type: string
+          format: date-time
+          description: Derivado de `scheduled_start_at + duration_minutes` en `America/Santiago`; no se edita directamente.
+        operating_room:
+          type: string
+        block_code:
+          type: string
+        specialty:
+          type: string
+        procedure_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/SlotStatus'
+        assignment_origin:
+          $ref: '#/components/schemas/AssignmentOrigin'
+        patient_full_name:
+          type: string
+        patient_phone_e164:
+          type: string
+          pattern: '^\+569[0-9]{8}$'
+        case_id:
+          type: [string, 'null']
+          format: uuid
+        case_status:
+          oneOf:
+            - $ref: '#/components/schemas/CaseStatus'
+            - type: 'null'
+        alert_count:
+          type: integer
+          minimum: 0
+        next_attempt_at:
+          type: [string, 'null']
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+        updated_at:
+          type: string
+          format: date-time
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotAllowedAction'
+          uniqueItems: true
+    DashboardAlertItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - severity
+        - category
+        - status
+        - slot_id
+        - case_id
+        - reason
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        severity:
+          $ref: '#/components/schemas/AlertSeverity'
+        category:
+          $ref: '#/components/schemas/AlertCategory'
+        status:
+          $ref: '#/components/schemas/AlertStatus'
+        slot_id:
+          type: string
+          format: uuid
+        case_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    DashboardDailyResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - date
+        - version
+        - polled_at
+        - updated_at
+        - summary
+        - tables
+        - slots
+        - alerts
+      properties:
+        date:
+          type: string
+          format: date
+        version:
+          type: integer
+          minimum: 1
+        polled_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        summary:
+          $ref: '#/components/schemas/DashboardSummary'
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/SurgicalTable'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardSlotItem'
+        alerts:
+          type: array
+          description: Solo alertas sin resolver (`open` o `in_review`).
+          items:
+            $ref: '#/components/schemas/DashboardAlertItem'
+    DashboardDaySummary:
+      type: object
+      additionalProperties: false
+      required: [date, summary]
+      properties:
+        date:
+          type: string
+          format: date
+        summary:
+          $ref: '#/components/schemas/DashboardSummary'
+    DashboardWeeklyResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - start_date
+        - end_date
+        - version
+        - polled_at
+        - updated_at
+        - summary
+        - days
+        - tables
+        - alerts
+      properties:
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        version:
+          type: integer
+          minimum: 1
+        polled_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        summary:
+          $ref: '#/components/schemas/DashboardSummary'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardDaySummary'
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/SurgicalTable'
+        alerts:
+          type: array
+          description: Solo alertas sin resolver (`open` o `in_review`).
+          items:
+            $ref: '#/components/schemas/DashboardAlertItem'
+    ErrorResponsesFixture:
+      type: object
+      additionalProperties: false
+      required:
+        - bad_request
+        - not_found
+        - version_conflict
+        - idempotency_key_reused
+        - invalid_state_transition
+        - candidate_not_eligible
+        - slot_already_assigned
+        - candidate_commitment_conflict
+        - import_validation_error
+        - provider_unavailable
+        - overlapping_slot
+        - unauthorized_test_phone
+        - unprocessable_entity
+        - internal_server_error
+      properties:
+        bad_request:
+          $ref: '#/components/schemas/ErrorResponse'
+        not_found:
+          $ref: '#/components/schemas/ErrorResponse'
+        version_conflict:
+          $ref: '#/components/schemas/ErrorResponse'
+        idempotency_key_reused:
+          $ref: '#/components/schemas/ErrorResponse'
+        invalid_state_transition:
+          $ref: '#/components/schemas/ErrorResponse'
+        candidate_not_eligible:
+          $ref: '#/components/schemas/ErrorResponse'
+        slot_already_assigned:
+          $ref: '#/components/schemas/ErrorResponse'
+        candidate_commitment_conflict:
+          $ref: '#/components/schemas/ErrorResponse'
+        import_validation_error:
+          $ref: '#/components/schemas/ErrorResponse'
+        provider_unavailable:
+          $ref: '#/components/schemas/ErrorResponse'
+        overlapping_slot:
+          $ref: '#/components/schemas/ErrorResponse'
+        unauthorized_test_phone:
+          $ref: '#/components/schemas/ErrorResponse'
+        unprocessable_entity:
+          $ref: '#/components/schemas/ErrorResponse'
+        internal_server_error:
+          $ref: '#/components/schemas/ErrorResponse'

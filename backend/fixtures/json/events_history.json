@@ -1,0 +1,198 @@
+{
+  "items": [
+    {
+      "id": "13131313-1313-4313-8313-131313131301",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "slot_id": null,
+      "case_id": null,
+      "patient_id": null,
+      "candidate_id": null,
+      "attempt_id": null,
+      "offer_id": null,
+      "alert_id": null,
+      "decision_id": null,
+      "event_type": "table_created",
+      "actor_type": "human",
+      "summary": "Coordinación creó la tabla quirúrgica del lunes 7 de diciembre.",
+      "metadata": {
+        "mode": "daily",
+        "service_date": "2026-12-07"
+      },
+      "occurred_at": "2026-12-05T15:00:00-03:00"
+    },
+    {
+      "id": "13131313-1313-4313-8313-131313131302",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "slot_id": "33333333-3333-4333-8333-333333333301",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
+      "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+      "candidate_id": null,
+      "attempt_id": null,
+      "offer_id": null,
+      "alert_id": null,
+      "decision_id": null,
+      "event_type": "slot_imported",
+      "actor_type": "system",
+      "summary": "Se importó la fila EXT-0001 desde la plantilla de tabla quirúrgica.",
+      "metadata": {
+        "external_row_id": "EXT-0001",
+        "file_name": "tabla_quirurgica_valida.csv",
+        "valid_rows": 4
+      },
+      "occurred_at": "2026-12-07T07:38:00-03:00"
+    },
+    {
+      "id": "13131313-1313-4313-8313-131313131303",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "slot_id": "33333333-3333-4333-8333-333333333301",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
+      "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+      "candidate_id": null,
+      "attempt_id": "dddddddd-dddd-4ddd-8ddd-dddddddddd01",
+      "offer_id": null,
+      "alert_id": null,
+      "decision_id": null,
+      "event_type": "contact_attempt_completed",
+      "actor_type": "voice_agent",
+      "summary": "La llamada de confirmación terminó con resultado confirmado.",
+      "metadata": {
+        "technical_status": "completed",
+        "conversational_outcome": "confirmed",
+        "identity_verified": true
+      },
+      "occurred_at": "2026-12-07T07:46:00-03:00"
+    },
+    {
+      "id": "13131313-1313-4313-8313-131313131304",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "slot_id": "33333333-3333-4333-8333-333333333303",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb03",
+      "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa04",
+      "candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc01",
+      "attempt_id": null,
+      "offer_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01",
+      "alert_id": null,
+      "decision_id": "12121212-1212-4212-8212-121212121201",
+      "event_type": "replacement_approved",
+      "actor_type": "human",
+      "summary": "Coordinación aprobó el reemplazo y dos suplentes para el cupo de las 12:00.",
+      "metadata": {
+        "approval_batch_id": "15151515-1515-4515-8515-151515151501",
+        "primary_candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc01",
+        "backup_candidate_ids": [
+          "cccccccc-cccc-4ccc-8ccc-cccccccccc02",
+          "cccccccc-cccc-4ccc-8ccc-cccccccccc03"
+        ],
+        "allow_reserve": false
+      },
+      "occurred_at": "2026-12-07T07:55:00-03:00"
+    },
+    {
+      "id": "13131313-1313-4313-8313-131313131305",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "slot_id": "33333333-3333-4333-8333-333333333302",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
+      "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02",
+      "candidate_id": null,
+      "attempt_id": "dddddddd-dddd-4ddd-8ddd-dddddddddd02",
+      "offer_id": null,
+      "alert_id": null,
+      "decision_id": null,
+      "event_type": "slot_marked_at_risk",
+      "actor_type": "system",
+      "summary": "El cupo de las 10:30 quedó en riesgo por una postergación informada.",
+      "metadata": {
+        "reason": "postponed",
+        "previous_status": "scheduled",
+        "alternative_availability": "Puede asistir el miércoles 9 en la mañana."
+      },
+      "occurred_at": "2026-12-07T07:56:00-03:00"
+    },
+    {
+      "id": "13131313-1313-4313-8313-131313131306",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "slot_id": "33333333-3333-4333-8333-333333333303",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb04",
+      "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa04",
+      "candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc01",
+      "attempt_id": null,
+      "offer_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01",
+      "alert_id": null,
+      "decision_id": "12121212-1212-4212-8212-121212121201",
+      "event_type": "citation_started",
+      "actor_type": "system",
+      "summary": "Se inició la citación telefónica del candidato aprobado.",
+      "metadata": {
+        "citation_deadline_at": "2026-12-07T08:55:00-03:00",
+        "citation_timeout_minutes": 15
+      },
+      "occurred_at": "2026-12-07T08:05:00-03:00"
+    },
+    {
+      "id": "13131313-1313-4313-8313-131313131307",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "slot_id": "33333333-3333-4333-8333-333333333303",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb04",
+      "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa04",
+      "candidate_id": null,
+      "attempt_id": "dddddddd-dddd-4ddd-8ddd-dddddddddd05",
+      "offer_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01",
+      "alert_id": "ffffffff-ffff-4fff-8fff-ffffffffff02",
+      "decision_id": null,
+      "event_type": "alert_opened",
+      "actor_type": "voice_agent",
+      "summary": "Se abrió una alerta crítica por una duda clínica reportada en la llamada.",
+      "metadata": {
+        "severity": "critical",
+        "category": "clinical_question",
+        "verbatim_quote": "¿Todavía tengo que tomar el medicamento para la presión?"
+      },
+      "occurred_at": "2026-12-07T08:06:00-03:00"
+    },
+    {
+      "id": "13131313-1313-4313-8313-131313131308",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "slot_id": "33333333-3333-4333-8333-333333333302",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
+      "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02",
+      "candidate_id": null,
+      "attempt_id": "dddddddd-dddd-4ddd-8ddd-dddddddddd03",
+      "offer_id": null,
+      "alert_id": "ffffffff-ffff-4fff-8fff-ffffffffff01",
+      "decision_id": null,
+      "event_type": "alert_opened",
+      "actor_type": "provider",
+      "summary": "Se abrió una alerta porque el proveedor no confirmó el envío de la llamada.",
+      "metadata": {
+        "severity": "high",
+        "category": "uncertain_provider_dispatch",
+        "error_detail": "El proveedor no confirmó si la solicitud de llamada fue aceptada."
+      },
+      "occurred_at": "2026-12-07T08:12:00-03:00"
+    },
+    {
+      "id": "13131313-1313-4313-8313-131313131309",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "slot_id": "33333333-3333-4333-8333-333333333302",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
+      "patient_id": null,
+      "candidate_id": null,
+      "attempt_id": null,
+      "offer_id": null,
+      "alert_id": null,
+      "decision_id": "12121212-1212-4212-8212-121212121202",
+      "event_type": "decision_recorded",
+      "actor_type": "human",
+      "summary": "Coordinación registró la decisión de marcar el cupo en riesgo.",
+      "metadata": {
+        "decision_type": "mark_slot_at_risk",
+        "reason": "Postergación informada por el paciente."
+      },
+      "occurred_at": "2026-12-07T08:13:00-03:00"
+    }
+  ],
+  "total": 9,
+  "limit": 50,
+  "offset": 0,
+  "polled_at": "2026-12-07T08:21:00-03:00"
+}

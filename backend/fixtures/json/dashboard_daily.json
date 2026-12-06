@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-07",
+  "version": 7,
+  "polled_at": "2026-12-07T08:20:30-03:00",
+  "updated_at": "2026-12-07T08:20:00-03:00",
+  "summary": {
+    "total_slots": 3,
+    "confirmed": 1,
+    "at_risk": 1,
+    "unconfirmed": 0,
+    "reassigned": 0,
+    "completed": 0,
+    "suspended": 0,
+    "open_alerts": 2,
+    "pending_attempts": 1
+  },
+  "tables": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "service_date": "2026-12-07",
+      "title": "Tabla quirúrgica lunes 7 de diciembre",
+      "status": "active",
+      "reviewed_revision": 1,
+      "reviewed_at": "2026-12-06T18:00:00-03:00",
+      "closed_at": null,
+      "script_guidance": "Informar que la llamada es automatizada y grabada. Confirmar identidad con fecha de nacimiento y código ficticio. Leer fecha, hora, lugar e indicaciones.",
+      "retry_policy": {
+        "window_start_at": "2026-12-07T07:00:00-03:00",
+        "cutoff_at": "2026-12-07T11:30:00-03:00",
+        "interval_minutes": 10,
+        "max_attempts": 4,
+        "citation_timeout_minutes": 15,
+        "auto_probe_on_at_risk": true
+      },
+      "version": 4,
+      "allowed_actions": [
+        "add_slot",
+        "edit",
+        "contact_batch",
+        "close",
+        "view_history"
+      ],
+      "created_at": "2026-12-05T15:00:00-03:00",
+      "updated_at": "2026-12-07T08:15:00-03:00"
+    }
+  ],
+  "slots": [
+    {
+      "id": "33333333-3333-4333-8333-333333333301",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "service_date": "2026-12-07",
+      "start_time": "08:30",
+      "scheduled_start_at": "2026-12-07T08:30:00-03:00",
+      "scheduled_end_at": "2026-12-07T10:00:00-03:00",
+      "operating_room": "Pabellón 3",
+      "block_code": "PAB-3-M",
+      "specialty": "traumatology",
+      "procedure_name": "Artroscopía de rodilla",
+      "status": "confirmed",
+      "assignment_origin": "original",
+      "patient_full_name": "María Fernanda Rojas Contreras",
+      "patient_phone_e164": "+56900000101",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01",
+      "case_status": "confirmed",
+      "alert_count": 0,
+      "next_attempt_at": null,
+      "version": 3,
+      "updated_at": "2026-12-07T07:46:00-03:00",
+      "allowed_actions": [
+        "edit",
+        "contact",
+        "manual_outcome",
+        "close"
+      ]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333302",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "service_date": "2026-12-07",
+      "start_time": "10:30",
+      "scheduled_start_at": "2026-12-07T10:30:00-03:00",
+      "scheduled_end_at": "2026-12-07T12:30:00-03:00",
+      "operating_room": "Pabellón 3",
+      "block_code": "PAB-3-M",
+      "specialty": "general_surgery",
+      "procedure_name": "Colecistectomía laparoscópica",
+      "status": "at_risk",
+      "assignment_origin": "original",
+      "patient_full_name": "José Antonio Muñoz Salazar",
+      "patient_phone_e164": "+56900000102",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
+      "case_status": "postponed",
+      "alert_count": 1,
+      "next_attempt_at": "2026-12-07T08:20:00-03:00",
+      "version": 3,
+      "updated_at": "2026-12-07T08:12:00-03:00",
+      "allowed_actions": [
+        "edit",
+        "contact",
+        "manual_outcome",
+        "close",
+        "view_candidates",
+        "probe_candidates",
+        "approve_replacement",
+        "view_offers",
+        "revert_postponement"
+      ]
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333303",
+      "table_id": "11111111-1111-4111-8111-111111111111",
+      "service_date": "2026-12-07",
+      "start_time": "12:00",
+      "scheduled_start_at": "2026-12-07T12:00:00-03:00",
+      "scheduled_end_at": "2026-12-07T14:30:00-03:00",
+      "operating_room": "Pabellón 4",
+      "block_code": "PAB-4-M",
+      "specialty": "gynecology",
+      "procedure_name": "Histerectomía total",
+      "status": "reassignment_pending",
+      "assignment_origin": "original",
+      "patient_full_name": "Ana Patricia Silva Fuentes",
+      "patient_phone_e164": "+56900000103",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb03",
+      "case_status": "pending_reschedule",
+      "alert_count": 1,
+      "next_attempt_at": null,
+      "version": 5,
+      "updated_at": "2026-12-07T08:18:00-03:00",
+      "allowed_actions": [
+        "contact",
+        "manual_outcome",
+        "close",
+        "view_candidates",
+        "view_offers",
+        "notify_change"
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "id": "ffffffff-ffff-4fff-8fff-ffffffffff01",
+      "severity": "high",
+      "category": "uncertain_provider_dispatch",
+      "status": "open",
+      "slot_id": "33333333-3333-4333-8333-333333333302",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
+      "reason": "El proveedor no confirmó si la llamada fue enviada.",
+      "created_at": "2026-12-07T08:12:00-03:00"
+    },
+    {
+      "id": "ffffffff-ffff-4fff-8fff-ffffffffff02",
+      "severity": "critical",
+      "category": "clinical_question",
+      "status": "in_review",
+      "slot_id": "33333333-3333-4333-8333-333333333303",
+      "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb04",
+      "reason": "El paciente reportó una duda sobre su medicación.",
+      "created_at": "2026-12-07T08:06:00-03:00"
+    }
+  ]
+}

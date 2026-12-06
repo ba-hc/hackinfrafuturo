@@ -1,0 +1,6 @@
+external_candidate_id,patient_full_name,patient_phone_e164,patient_birth_date,patient_identity_code,representative_name,representative_phone_e164,representative_relationship,specialty,compatible_blocks,estimated_duration_minutes,preparation_valid_until,required_notice_margin_minutes,requires_bed,bed_type,required_supplies,priority,is_reserve
+CAND-0001,Patricia Elena Vera Morales,+56900000121,1978-09-03,FICT-000201,,,,traumatology,PAB-3-M|PAB-3-T,90,2026-12-20T23:59:00-03:00,120,false,,suturas|artroscopio,1,false
+CAND-0002,Ricardo Andrés Soto Vega,+56900000122,1975-01-22,FICT-000202,Paula Soto Vega,+56900000131,hermana,general_surgery,PAB-3-M|PAB-4-M,120,2026-12-22T23:59:00-03:00,180,true,cama_basica,suturas|laparoscopio,2,false
+CAND-0003,Lorena Isabel Campos Díaz,+56900000123,1982-12-05,FICT-000203,,,,gynecology,PAB-4-M|PAB-4-T,150,2026-12-21T23:59:00-03:00,240,true,cama_ginecologica,suturas|hisopos,3,false
+CAND-0004,Mauricio Alejandro Reyes Pinto,+56900000124,1988-03-17,FICT-000204,,,,traumatology,PAB-3-T|PAB-2-T,60,2026-12-19T23:59:00-03:00,90,false,,suturas,4,false
+CAND-0005,Sandra Beatriz Núñez Herrera,+56900000125,1970-08-09,FICT-000205,,,,general_surgery,PAB-3-M|PAB-4-M,120,2026-12-23T23:59:00-03:00,180,true,cama_basica,suturas|laparoscopio,5,true

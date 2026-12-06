@@ -1,0 +1,193 @@
+{
+  "preview_id": "14141414-1414-4414-8414-141414141404",
+  "template": "prepared_candidates",
+  "file_name": "pacientes_preparados_errores.csv",
+  "file_sha256": "373af60e28f02e385abc7326a5724741c7cb0c6551aa2b0c955ecaefe31be456",
+  "received_at": "2026-12-07T08:08:00-03:00",
+  "expires_at": "2026-12-07T08:38:00-03:00",
+  "total_rows": 6,
+  "valid_rows": 1,
+  "error_rows": 5,
+  "rows": [
+    {
+      "row_number": 2,
+      "status": "error",
+      "values": {
+        "external_candidate_id": "CAND-1001",
+        "patient_full_name": "Pedro Ignacio Araya Torres",
+        "patient_phone_e164": "+56900000132",
+        "patient_birth_date": "1980-13-01",
+        "patient_identity_code": "FICT-000301",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "specialty": "traumatology",
+        "compatible_blocks": "PAB-3-M|PAB-3-T",
+        "estimated_duration_minutes": "90",
+        "preparation_valid_until": "2026-12-20T23:59:00-03:00",
+        "required_notice_margin_minutes": "120",
+        "requires_bed": "false",
+        "bed_type": "",
+        "required_supplies": "suturas",
+        "priority": "1",
+        "is_reserve": "false"
+      },
+      "issues": [
+        {
+          "field": "patient_birth_date",
+          "code": "invalid_date",
+          "message": "La fecha de nacimiento debe usar el formato YYYY-MM-DD y ser una fecha válida."
+        }
+      ]
+    },
+    {
+      "row_number": 3,
+      "status": "error",
+      "values": {
+        "external_candidate_id": "CAND-1002",
+        "patient_full_name": "Valeria Soledad Espinoza Lagos",
+        "patient_phone_e164": "+56900000133",
+        "patient_birth_date": "1984-10-02",
+        "patient_identity_code": "FICT-000302",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "specialty": "general_surgery",
+        "compatible_blocks": "PAB-3-M|PAB-4-M",
+        "estimated_duration_minutes": "120",
+        "preparation_valid_until": "2026-12-22T23:59:00-03:00",
+        "required_notice_margin_minutes": "180",
+        "requires_bed": "true",
+        "bed_type": "cama_basica",
+        "required_supplies": "suturas|laparoscopio",
+        "priority": "0",
+        "is_reserve": "false"
+      },
+      "issues": [
+        {
+          "field": "priority",
+          "code": "invalid_number",
+          "message": "La prioridad debe ser un entero mayor o igual a 1."
+        }
+      ]
+    },
+    {
+      "row_number": 4,
+      "status": "error",
+      "values": {
+        "external_candidate_id": "CAND-1003",
+        "patient_full_name": "Tomás Andrés Bravo Molina",
+        "patient_phone_e164": "+56900000134",
+        "patient_birth_date": "1976-07-19",
+        "patient_identity_code": "FICT-000303",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "specialty": "gynecology",
+        "compatible_blocks": "PAB-4-M|PAB-4-T",
+        "estimated_duration_minutes": "150",
+        "preparation_valid_until": "2026-12-20",
+        "required_notice_margin_minutes": "240",
+        "requires_bed": "true",
+        "bed_type": "cama_ginecologica",
+        "required_supplies": "suturas|hisopos",
+        "priority": "3",
+        "is_reserve": "false"
+      },
+      "issues": [
+        {
+          "field": "preparation_valid_until",
+          "code": "invalid_format",
+          "message": "La vigencia debe ser un timestamp ISO 8601 con zona horaria."
+        }
+      ]
+    },
+    {
+      "row_number": 5,
+      "status": "error",
+      "values": {
+        "external_candidate_id": "CAND-1004",
+        "patient_full_name": "Carolina Paz Herrera Soto",
+        "patient_phone_e164": "+56900000135",
+        "patient_birth_date": "1989-01-28",
+        "patient_identity_code": "FICT-000304",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "specialty": "traumatology",
+        "compatible_blocks": "",
+        "estimated_duration_minutes": "60",
+        "preparation_valid_until": "2026-12-19T23:59:00-03:00",
+        "required_notice_margin_minutes": "90",
+        "requires_bed": "false",
+        "bed_type": "",
+        "required_supplies": "suturas",
+        "priority": "4",
+        "is_reserve": "false"
+      },
+      "issues": [
+        {
+          "field": "compatible_blocks",
+          "code": "required",
+          "message": "Debe indicar al menos un bloque compatible."
+        }
+      ]
+    },
+    {
+      "row_number": 6,
+      "status": "error",
+      "values": {
+        "external_candidate_id": "CAND-1001",
+        "patient_full_name": "Pedro Ignacio Araya Torres",
+        "patient_phone_e164": "+56900000136",
+        "patient_birth_date": "1979-05-11",
+        "patient_identity_code": "FICT-000305",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "specialty": "traumatology",
+        "compatible_blocks": "PAB-3-M|PAB-3-T",
+        "estimated_duration_minutes": "90",
+        "preparation_valid_until": "2026-12-20T23:59:00-03:00",
+        "required_notice_margin_minutes": "120",
+        "requires_bed": "false",
+        "bed_type": "",
+        "required_supplies": "suturas",
+        "priority": "1",
+        "is_reserve": "false"
+      },
+      "issues": [
+        {
+          "field": "external_candidate_id",
+          "code": "duplicate_external_id",
+          "message": "El identificador de candidato ya aparece en este archivo o en la lista de destino."
+        }
+      ]
+    },
+    {
+      "row_number": 7,
+      "status": "valid",
+      "values": {
+        "external_candidate_id": "CAND-1006",
+        "patient_full_name": "Fernanda Ignacia Cáceres Rojas",
+        "patient_phone_e164": "+56900000137",
+        "patient_birth_date": "1991-04-15",
+        "patient_identity_code": "FICT-000306",
+        "representative_name": "",
+        "representative_phone_e164": "",
+        "representative_relationship": "",
+        "specialty": "general_surgery",
+        "compatible_blocks": "PAB-3-M|PAB-4-M",
+        "estimated_duration_minutes": "110",
+        "preparation_valid_until": "2026-12-24T23:59:00-03:00",
+        "required_notice_margin_minutes": "150",
+        "requires_bed": "true",
+        "bed_type": "cama_basica",
+        "required_supplies": "suturas|laparoscopio",
+        "priority": "2",
+        "is_reserve": "false"
+      },
+      "issues": []
+    }
+  ]
+}
