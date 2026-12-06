@@ -4,7 +4,7 @@ Agente de voz que confirma la tabla quirúrgica por teléfono, detecta incidenci
 
 > No buscamos solamente rellenar pabellones vacíos; buscamos evitar que queden vacíos en primer lugar.
 
-**Estado:** demo local de hackatón (track Industrias Olvidadas). La especificación y la arquitectura están escritas; **la aplicación está por implementar**. La demo modela un hospital público chileno con datos quirúrgicos sintéticos y números de prueba autorizados.
+**Estado:** demo local de hackatón (track Industrias Olvidadas), con backend y frontend implementados. La demo modela un hospital público chileno con datos quirúrgicos sintéticos y números de prueba autorizados.
 
 ## Qué muestra la demo
 
@@ -25,7 +25,36 @@ Monorepo simple, sin herramientas de monorepo, Docker ni infraestructura cloud:
 | `frontend/` | Tablero en el navegador. Consume la API del backend. | Benja |
 | `backend/` | API en `127.0.0.1`, SQLite, reglas, reintentos e integraciones. | Jorge |
 
-`frontend/` y `backend/` aún no existen; cada responsable elige el framework de su aplicación.
+`frontend/` usa Vite, React y TypeScript. `backend/` usa FastAPI y SQLite, con dependencias gestionadas por `uv`.
+
+## Ejecutar
+
+Requiere Python 3.12 o superior con [uv](https://docs.astral.sh/uv/) y Node 20.19 o 22.12 en adelante.
+
+**Backend** (API en `http://127.0.0.1:8000`):
+
+```bash
+cd backend
+uv sync
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+**Frontend** (tablero en `http://127.0.0.1:5173`), en otra terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+El frontend busca la API en `http://127.0.0.1:8000`. Se cambia con `VITE_API_URL`, que solo acepta `localhost` o `127.0.0.1`. Las llamadas reales necesitan las [variables de entorno del backend](#variables-de-entorno-del-backend) en `backend/.env`, que no se versiona.
+
+**Pruebas, lint y contrato del backend:**
+
+```bash
+cd backend
+uv run pytest -v && uv run ruff check app tests && uv run openapi-spec-validator openapi.yaml
+```
 
 ## Arquitectura en breve
 

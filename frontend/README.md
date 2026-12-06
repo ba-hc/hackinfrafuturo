@@ -28,7 +28,7 @@ npm run build      # compila a dist/
 
 ## Datos y llamadas: por ahora simulados
 
-Mientras no exista la API del backend, el estado vive en el navegador (`localStorage`) y las llamadas se simulan siguiendo las reglas de [docs/product.md](../docs/product.md): intento registrado antes de marcar, reintentos, corte, alertas, sondeo, aprobación idempotente y citación con plazo.
+Mientras no exista la API del backend, el estado vive en el navegador (`localStorage`) y las llamadas se simulan siguiendo las reglas de la demo: intento registrado antes de marcar, reintentos, corte, alertas, sondeo, aprobación idempotente y citación con plazo.
 
 El resultado de cada llamada simulada depende del último dígito del teléfono de prueba. La tabla completa está en **Reglas de llamadas** (menú lateral), donde también se pueden restablecer los datos de demostración.
 
