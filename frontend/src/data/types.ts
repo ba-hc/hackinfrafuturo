@@ -21,6 +21,17 @@ export type EstadoCupo =
   | 'en_riesgo'
   | 'reasignado' // ocupado por un reemplazo aprobado y ratificado
 
+/** Qué está haciendo la voz de Eloísa en este momento de la llamada. */
+export type EstadoVoz = 'marcando' | 'escuchando' | 'pensando' | 'hablando' | null
+
+/** Estado de una cápsula del guion mientras se extrae en vivo. */
+export type EstadoExtraccion = 'idle' | 'extracting' | 'ok' | 'warn'
+
+/** Guion de demostración que fuerza una respuesta, sin depender del último dígito. */
+export type EscenarioDemo = 'riesgo_anticoagulante' | 'fiebre_desayuno' | 'confirmacion' | 'posterga'
+
+export type CampoExtraccion = 'identidad' | 'ayuno' | 'medicamentos' | 'examenes'
+
 export interface Fila {
   id: string
   fecha: string // aaaa-mm-dd
@@ -43,6 +54,7 @@ export interface Fila {
   // Si el cupo se reasignó, el paciente original queda aquí para su seguimiento.
   original: { paciente: string; telefono: string } | null
   avisoCambio: 'pendiente' | 'hecho' | null
+  escenarioDemo?: EscenarioDemo
 }
 
 export interface Candidato {
@@ -80,9 +92,20 @@ export type ResultadoLlamada =
   | 'declina'
   | 'informado'
 
+/** Lo que la simulación aplica en vivo al reproducir una línea. */
+export interface Extraccion {
+  campo: CampoExtraccion
+  estado: EstadoExtraccion
+  valor?: string
+  evento?: string // texto para el stream de acciones autónomas
+  pensando?: boolean // breve pausa de clasificación antes de aplicar
+}
+
 export interface Linea {
   quien: 'agente' | 'persona'
   texto: string
+  extraccion?: Extraccion
+  accion?: string // frase breve de lo que hace Eloísa en esta línea
 }
 
 export interface DatosGuion {
@@ -91,6 +114,10 @@ export interface DatosGuion {
   ayuno?: string
   medicamentos?: string
   examenes?: string
+  identidadEstado?: EstadoExtraccion
+  ayunoEstado?: EstadoExtraccion
+  medicamentosEstado?: EstadoExtraccion
+  examenesEstado?: EstadoExtraccion
 }
 
 export interface Intento {
@@ -110,6 +137,9 @@ export interface Intento {
   cita: string | null
   condicion: string | null
   transcripcion: Linea[]
+  estadoVoz?: EstadoVoz
+  accionActual?: string | null
+  escenarioDemo?: EscenarioDemo
 }
 
 export type TipoAlerta =
@@ -174,7 +204,7 @@ export interface Evento {
   id: string
   at: string
   tipo: TipoEvento
-  actor: 'Agente' | 'Coordinación' | 'Sistema'
+  actor: 'Eloísa' | 'Agente' | 'Coordinación' | 'Sistema'
   filaId: string | null
   texto: string
 }

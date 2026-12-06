@@ -60,27 +60,33 @@ export function nuevoCandidato(parcial: Partial<Candidato> = {}): Candidato {
   }
 }
 
-const AYUNO = 'Ayuno desde las 22:00 del día anterior.'
+export const AYUNO = 'Ayuno desde las 22:00 del día anterior.'
 
 export function crearEscenario(): Estado {
   const dia = nextWorkday()
   const lunes = weekStart(dia)
   const d = (n: number) => addDays(lunes, n)
 
+  // Día principal en orden de hora y sin cruces dentro de cada pabellón.
+  // El último dígito del teléfono decide la respuesta simulada: 7 posterga,
+  // 8 anticoagulante, 9 duda, 0 riesgo grave, 6 no contesta, 5 ocupado al
+  // primer intento. Sin comuna, la identidad no se comprueba y pasa a revisión.
   const filas: Base[] = [
     { fecha: dia, hora: '08:00', pabellon: 'Pabellón 1', especialidad: 'Cirugía general', duracion: 90, paciente: 'Carolina Muñoz Reyes', nacimiento: '14-03-1968', comuna: 'Puente Alto', telefono: '+56 9 0000 0101', indicaciones: `${AYUNO} Traer exámenes de sangre.` },
-    { fecha: dia, hora: '10:00', pabellon: 'Pabellón 1', especialidad: 'Cirugía general', duracion: 60, paciente: 'Héctor Valdés Fuentes', nacimiento: '02-11-1975', comuna: 'La Florida', telefono: '+56 9 0000 0117', indicaciones: AYUNO },
-    { fecha: dia, hora: '11:30', pabellon: 'Pabellón 1', especialidad: 'Cirugía general', duracion: 90, paciente: 'Rosa Contreras Lillo', nacimiento: '21-07-1959', comuna: 'San Bernardo', telefono: '+56 9 0000 0122', indicaciones: `${AYUNO} Venir con acompañante.` },
-    { fecha: dia, hora: '08:00', pabellon: 'Pabellón 2', especialidad: 'Traumatología', duracion: 120, paciente: 'Luis Araya Gutiérrez', nacimiento: '09-01-1962', comuna: 'Maipú', telefono: '+56 9 0000 0135', indicaciones: `${AYUNO} Traer radiografías.` },
-    { fecha: dia, hora: '10:30', pabellon: 'Pabellón 2', especialidad: 'Traumatología', duracion: 90, paciente: 'Patricia Rojas Navarro', nacimiento: '30-05-1971', comuna: 'Ñuñoa', telefono: '+56 9 0000 0148', indicaciones: `${AYUNO} Suspender aspirina 7 días antes.` },
-    { fecha: dia, hora: '12:30', pabellon: 'Pabellón 2', especialidad: 'Traumatología', duracion: 60, paciente: 'Manuel Espinoza Tapia', nacimiento: '17-09-1984', comuna: 'Pudahuel', telefono: '+56 9 0000 0153', indicaciones: AYUNO },
-    { fecha: dia, hora: '08:30', pabellon: 'Pabellón 3', especialidad: 'Urología', duracion: 60, paciente: 'Ana María Castillo Vera', nacimiento: '05-12-1966', comuna: 'Macul', telefono: '+56 9 0000 0164', indicaciones: AYUNO },
-    { fecha: dia, hora: '10:00', pabellon: 'Pabellón 3', especialidad: 'Urología', duracion: 90, paciente: 'Ricardo Sepúlveda Mora', nacimiento: '11-04-1958', comuna: 'Recoleta', telefono: '+56 9 0000 0176', indicaciones: `${AYUNO} Traer orden de examen de orina.` },
-    { fecha: dia, hora: '09:00', pabellon: 'Pabellón 4', especialidad: 'Ginecología', duracion: 75, paciente: 'Claudia Figueroa Soto', nacimiento: '26-08-1980', comuna: 'Quilicura', telefono: '+56 9 0000 0120', indicaciones: AYUNO },
-    { fecha: dia, hora: '11:00', pabellon: 'Pabellón 4', especialidad: 'Ginecología', duracion: 60, paciente: 'Daniela Fuentes Ortiz', nacimiento: '13-02-1988', comuna: '', telefono: '+56 9 0000 0143', indicaciones: AYUNO },
+    { fecha: dia, hora: '08:00', pabellon: 'Pabellón 2', especialidad: 'Traumatología', duracion: 90, paciente: 'Luis Araya Gutiérrez', nacimiento: '09-01-1962', comuna: 'Maipú', telefono: '+56 9 0000 0135', indicaciones: `${AYUNO} Traer radiografías.` },
     { fecha: dia, hora: '08:00', pabellon: 'Pabellón CMA', especialidad: 'Oftalmología', duracion: 30, paciente: 'Elena Morales Bravo', nacimiento: '19-06-1950', comuna: 'Independencia', telefono: '+56 9 0000 0181', indicaciones: 'Sin ayuno. Venir sin maquillaje.' },
+    { fecha: dia, hora: '08:30', pabellon: 'Pabellón 3', especialidad: 'Urología', duracion: 60, paciente: 'Ana María Castillo Vera', nacimiento: '05-12-1966', comuna: 'Macul', telefono: '+56 9 0000 0164', indicaciones: AYUNO },
     { fecha: dia, hora: '08:45', pabellon: 'Pabellón CMA', especialidad: 'Oftalmología', duracion: 30, paciente: 'Sergio Pizarro Cáceres', nacimiento: '03-10-1955', comuna: 'Conchalí', telefono: '+56 9 0000 0199', indicaciones: 'Sin ayuno. Traer gotas indicadas.' },
+    { fecha: dia, hora: '09:00', pabellon: 'Pabellón 4', especialidad: 'Ginecología', duracion: 75, paciente: 'Claudia Figueroa Soto', nacimiento: '26-08-1980', comuna: 'Quilicura', telefono: '+56 9 0000 0120', indicaciones: AYUNO },
+    // Bloque de la prueba en vivo: inyectarJuradoYLlamar reemplaza a esta persona.
+    { fecha: dia, hora: '09:30', pabellon: 'Pabellón 2', especialidad: 'Cirugía general', duracion: 60, paciente: 'Tomás Bravo Sandoval', nacimiento: '24-04-1963', comuna: 'San Ramón', telefono: '+56 9 0000 0158', indicaciones: `${AYUNO} Traer exámenes de sangre.`, escenarioDemo: 'riesgo_anticoagulante' },
     { fecha: dia, hora: '09:30', pabellon: 'Pabellón CMA', especialidad: 'Otorrinolaringología', duracion: 45, paciente: 'Valentina Herrera Díaz', nacimiento: '22-03-1994', comuna: 'Estación Central', telefono: '+56 9 0000 0112', indicaciones: AYUNO },
+    { fecha: dia, hora: '10:00', pabellon: 'Pabellón 1', especialidad: 'Cirugía general', duracion: 60, paciente: 'Héctor Valdés Fuentes', nacimiento: '02-11-1975', comuna: 'La Florida', telefono: '+56 9 0000 0117', indicaciones: AYUNO },
+    { fecha: dia, hora: '10:30', pabellon: 'Pabellón 2', especialidad: 'Traumatología', duracion: 90, paciente: 'Patricia Rojas Navarro', nacimiento: '30-05-1971', comuna: 'Ñuñoa', telefono: '+56 9 0000 0144', indicaciones: `${AYUNO} Suspender aspirina 7 días antes.` },
+    { fecha: dia, hora: '11:00', pabellon: 'Pabellón 3', especialidad: 'Urología', duracion: 90, paciente: 'Ricardo Sepúlveda Mora', nacimiento: '11-04-1958', comuna: 'Recoleta', telefono: '+56 9 0000 0176', indicaciones: `${AYUNO} Traer orden de examen de orina.` },
+    { fecha: dia, hora: '11:30', pabellon: 'Pabellón 1', especialidad: 'Cirugía general', duracion: 90, paciente: 'Rosa Contreras Lillo', nacimiento: '21-07-1959', comuna: 'San Bernardo', telefono: '+56 9 0000 0122', indicaciones: `${AYUNO} Venir con acompañante.` },
+    { fecha: dia, hora: '12:30', pabellon: 'Pabellón 2', especialidad: 'Traumatología', duracion: 60, paciente: 'Manuel Espinoza Tapia', nacimiento: '17-09-1984', comuna: 'Pudahuel', telefono: '+56 9 0000 0153', indicaciones: AYUNO },
+    { fecha: dia, hora: '12:30', pabellon: 'Pabellón 4', especialidad: 'Ginecología', duracion: 60, paciente: 'Daniela Fuentes Ortiz', nacimiento: '13-02-1988', comuna: '', telefono: '+56 9 0000 0143', indicaciones: AYUNO },
     // Resto de la semana
     { fecha: d(1), hora: '08:00', pabellon: 'Pabellón 1', especialidad: 'Cirugía general', duracion: 120, paciente: 'Fernando Lagos Ruiz', nacimiento: '08-08-1970', comuna: 'Lo Espejo', telefono: '+56 9 0000 0131', indicaciones: AYUNO },
     { fecha: d(1), hora: '10:30', pabellon: 'Pabellón 2', especialidad: 'Traumatología', duracion: 90, paciente: 'Camila Olivares Peña', nacimiento: '15-11-1990', comuna: 'Cerrillos', telefono: '+56 9 0000 0142', indicaciones: AYUNO },
@@ -93,9 +99,13 @@ export function crearEscenario(): Estado {
   ]
 
   const prep = (n: number) => addDays(dia, n)
+  // En sondeo y citación el último dígito también decide: 4 declina la citación,
+  // 5 y 9 ponen condición, 7 y 0 no están disponibles, 6 no contesta.
   const candidatos: Candidato[] = [
-    nuevoCandidato({ nombre: 'Marta Gallardo Ríos', nacimiento: '07-07-1969', comuna: 'La Cisterna', telefono: '+56 9 0000 0214', especialidad: 'Cirugía general', bloques: ['Pabellón 1', 'Pabellón 2'], duracion: 60, preparacionHasta: prep(30), avisoMinimoHoras: 12, prioridad: 1, insumos: '' }),
-    nuevoCandidato({ nombre: 'Pedro Salinas Mena', nacimiento: '23-03-1961', comuna: 'San Miguel', telefono: '+56 9 0000 0221', especialidad: 'Cirugía general', bloques: ['Pabellón 1'], duracion: 45, preparacionHasta: prep(20), avisoMinimoHoras: 12, prioridad: 2 }),
+    // #1 de Cirugía general: calza al 100 % con el bloque de las 09:30 en Pabellón 2 y acepta la citación.
+    nuevoCandidato({ nombre: 'Marta Gallardo Ríos', nacimiento: '07-07-1969', comuna: 'La Cisterna', telefono: '+56 9 0000 0212', especialidad: 'Cirugía general', bloques: ['Pabellón 1', 'Pabellón 2'], duracion: 60, preparacionHasta: prep(30), avisoMinimoHoras: 6, prioridad: 1, insumos: '' }),
+    // Declina la citación: muestra el avance al siguiente suplente aprobado.
+    nuevoCandidato({ nombre: 'Pedro Salinas Mena', nacimiento: '23-03-1961', comuna: 'San Miguel', telefono: '+56 9 0000 0224', especialidad: 'Cirugía general', bloques: ['Pabellón 1'], duracion: 45, preparacionHasta: prep(20), avisoMinimoHoras: 12, prioridad: 2 }),
     nuevoCandidato({ nombre: 'Gloria Cárdenas Lagos', nacimiento: '01-05-1957', comuna: 'Pedro Aguirre Cerda', telefono: '+56 9 0000 0232', especialidad: 'Cirugía general', bloques: ['Pabellón 1', 'Pabellón 3'], duracion: 90, preparacionHasta: prep(25), avisoMinimoHoras: 12, prioridad: 3 }),
     nuevoCandidato({ nombre: 'Iván Toro Medina', nacimiento: '16-10-1979', comuna: 'Huechuraba', telefono: '+56 9 0000 0243', especialidad: 'Cirugía general', bloques: ['Pabellón 1'], duracion: 50, preparacionHasta: prep(-3), avisoMinimoHoras: 12, prioridad: 4 }),
     nuevoCandidato({ nombre: 'Francisca Riquelme Paz', nacimiento: '28-02-1986', comuna: 'Vitacura', telefono: '+56 9 0000 0252', especialidad: 'Cirugía general', bloques: ['Pabellón 2'], duracion: 60, preparacionHasta: prep(40), avisoMinimoHoras: 12, prioridad: 5 }),

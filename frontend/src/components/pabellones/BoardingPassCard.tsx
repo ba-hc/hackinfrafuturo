@@ -1,0 +1,481 @@
+import { useId, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  Ban,
+  CalendarX2,
+  CheckCircle2,
+  ChevronDown,
+  CircleCheckBig,
+  CircleDashed,
+  CircleHelp,
+  Clock,
+  Phone,
+  PhoneMissed,
+  Repeat2,
+  RotateCw,
+  ShieldAlert,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react'
+import type { Candidato, Estado, EstadoContacto, Fila, Reemplazo, RespuestaSondeo } from '../../data/types'
+import { elegibilidad } from '../../data/actions'
+import { compatibilidadCandidato, sondear } from '../../data/sim'
+import { duracionTexto, horaDe, nombreCorto, plural } from '../../data/format'
+import { useToast } from '../ui'
+import { cn } from '../../lib/utils'
+
+// Tarjeta de un cupo quirúrgico con forma de boarding pass: talón con la hora,
+// perforación y cuerpo con paciente y estado. Si el cupo entra en riesgo, la
+// tarjeta pasa a ámbar y despliega debajo el reemplazo compatible en vivo.
+
+/** Curva de salida del sistema (DESIGN.md · motion.ease). */
+export const EASE_OUT = [0.22, 1, 0.36, 1] as const
+
+/** 'Pabellón 2' → 'Pab. 2'; 'Pabellón CMA' → 'Pab. CMA'. */
+export function pabCorto(pabellon: string): string {
+  const m = pabellon.trim().match(/^pabell[oó]n\s+(.+)$/i)
+  if (m) return `Pab. ${m[1]}`
+  return pabellon.trim() || 'Sin pabellón'
+}
+
+const CONTACTO_EN_RIESGO: readonly EstadoContacto[] = ['alerta', 'riesgo_grave', 'posterga', 'no_confirmada']
+
+/** Cupo en riesgo: lo marca el cupo o un resultado de contacto que lo amenaza. */
+export function enRiesgo(f: Fila): boolean {
+  if (f.estadoCirugia === 'realizada' || f.estadoCupo === 'reasignado') return false
+  return f.estadoCupo === 'en_riesgo' || CONTACTO_EN_RIESGO.includes(f.estadoContacto)
+}
+
+/** Caso de reemplazo que sigue abierto para el cupo (ni ratificado ni cerrado por el original). */
+export function reemplazoVigente(filaId: string, reemplazos: Reemplazo[]): Reemplazo | undefined {
+  return reemplazos.find((r) => r.filaId === filaId && r.estado !== 'ratificado' && r.estado !== 'cerrado_original')
+}
+
+// ---------- Tono y estado visible ----------
+
+type Tono = 'neutro' | 'ok' | 'llamada' | 'riesgo' | 'grave'
+
+interface ClasesTono {
+  card: string
+  notch: string
+  perf: string
+  stub: string
+  chip: string
+  bloque: string
+}
+
+// Clases completas y estáticas para que Tailwind las detecte.
+// `bloque` es solo el color de la línea de corte: el reemplazo vive en la misma
+// superficie blanca de la tarjeta, sin un segundo fondo (nada de tarjeta en tarjeta).
+const TONO: Record<Tono, ClasesTono> = {
+  neutro: {
+    card: 'border-[#E3ECEC]',
+    notch: 'border-[#E3ECEC]',
+    perf: 'border-[#C5D5D7]',
+    stub: 'bg-transparent',
+    chip: 'bg-[#EEF2F5] text-[#475569]',
+    bloque: 'border-[#C5D5D7]',
+  },
+  ok: {
+    card: 'border-[#E3ECEC]',
+    notch: 'border-[#E3ECEC]',
+    perf: 'border-[#C5D5D7]',
+    stub: 'bg-transparent',
+    chip: 'bg-[#E6F6F7] text-[#116469]',
+    bloque: 'border-[#C5D5D7]',
+  },
+  // Aqua solo como borde vivo; el texto sigue en teal #116469.
+  llamada: {
+    card: 'border-[#116469]',
+    notch: 'border-[#116469]',
+    perf: 'border-[#85CED1]',
+    stub: 'bg-transparent',
+    chip: 'bg-white text-[#116469] shadow-[inset_0_0_0_1px_#116469]',
+    bloque: 'border-[#85CED1]',
+  },
+  // #D97706 para bordes e íconos; el texto usa #B45309 (4,5:1 sobre #FEF3C7, 13px/500).
+  riesgo: {
+    card: 'border-[#D97706]',
+    notch: 'border-[#D97706]',
+    perf: 'border-[#D97706]',
+    stub: 'bg-[#FEF3C7]',
+    chip: 'bg-[#FEF3C7] text-[#B45309] [&_svg]:text-[#D97706]',
+    bloque: 'border-[#D97706]',
+  },
+  grave: {
+    card: 'border-[#C93B3B]',
+    notch: 'border-[#C93B3B]',
+    perf: 'border-[#C93B3B]',
+    stub: 'bg-[#FDF2F2]',
+    chip: 'bg-[#FDF2F2] text-[#C93B3B]',
+    bloque: 'border-[#C93B3B]',
+  },
+}
+
+const icono = (I: LucideIcon) => <I size={14} strokeWidth={2} aria-hidden />
+
+/** Pulso de presencia del sistema: solo durante una llamada activa y junto a texto visible. */
+const pulso = <span className="eloisa-presence-dot" data-active="true" aria-hidden="true" />
+
+interface EstadoPase {
+  tono: Tono
+  label: string
+  icon: ReactNode
+}
+
+export function estadoPase(f: Fila): EstadoPase {
+  if (f.estadoCirugia === 'realizada') return { tono: 'ok', label: 'Realizada', icon: icono(CircleCheckBig) }
+  if (f.estadoCirugia === 'suspendida') return { tono: 'grave', label: 'Suspendida', icon: icono(Ban) }
+
+  let base: EstadoPase
+  switch (f.estadoContacto) {
+    case 'riesgo_grave':
+      return { tono: 'grave', label: 'Riesgo grave', icon: icono(ShieldAlert) }
+    case 'llamando':
+      return { tono: 'llamada', label: 'En llamada', icon: pulso }
+    case 'alerta':
+      return { tono: 'riesgo', label: 'Alerta clínica', icon: icono(AlertTriangle) }
+    case 'posterga':
+      return { tono: 'riesgo', label: 'Posterga', icon: icono(CalendarX2) }
+    case 'no_confirmada':
+      return { tono: 'riesgo', label: 'Sin confirmar', icon: icono(PhoneMissed) }
+    case 'rechaza':
+      return { tono: 'riesgo', label: 'Pide revisión', icon: icono(CircleHelp) }
+    case 'revision':
+      return { tono: 'riesgo', label: 'Revisar intento', icon: icono(CircleHelp) }
+    case 'confirmada':
+      base = { tono: 'ok', label: 'Confirmada', icon: icono(CheckCircle2) }
+      break
+    case 'reintento':
+      base = { tono: 'neutro', label: f.proximoIntento ? `Reintento ${horaDe(f.proximoIntento)}` : 'Reintento', icon: icono(RotateCw) }
+      break
+    default:
+      base = { tono: 'neutro', label: 'Por llamar', icon: icono(CircleDashed) }
+  }
+  if (f.estadoCupo === 'en_riesgo') return { tono: 'riesgo', label: 'Cupo en riesgo', icon: icono(AlertTriangle) }
+  return base
+}
+
+/** El mismo nodo cambia de tono (En llamada → En riesgo → Disponible…): fondo y color se funden. */
+function Chip({ clase, icon, children }: { clase: string; icon: ReactNode; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium leading-none whitespace-nowrap transition-[background-color,color,box-shadow] duration-300 ease-eloisa',
+        clase,
+      )}
+    >
+      {icon}
+      {children}
+    </span>
+  )
+}
+
+// ---------- Sondeo en vivo ----------
+
+const ORDEN_SONDEO: Record<RespuestaSondeo, number> = {
+  disponible: 0,
+  llamando: 1,
+  condicion: 2,
+  pendiente: 3,
+  sin_contacto: 4,
+  no_disponible: 5,
+}
+
+const SONDEO_UI: Record<RespuestaSondeo, { label: string; clase: string; icon: ReactNode }> = {
+  pendiente: { label: 'Por sondear', clase: 'bg-[#EEF2F5] text-[#475569]', icon: icono(Clock) },
+  llamando: { label: 'Sondeando…', clase: 'bg-[#EEF1FB] text-[#3B5CCC]', icon: pulso },
+  disponible: { label: 'Disponible', clase: 'bg-[#E6F6F7] text-[#116469]', icon: icono(CheckCircle2) },
+  condicion: { label: 'Condición', clase: 'bg-[#FEF3C7] text-[#B45309] [&_svg]:text-[#D97706]', icon: icono(CircleHelp) },
+  no_disponible: { label: 'No disponible', clase: 'bg-[#FDF2F2] text-[#C93B3B]', icon: icono(XCircle) },
+  sin_contacto: { label: 'Sin contacto', clase: 'bg-[#EEF2F5] text-[#475569]', icon: icono(PhoneMissed) },
+}
+
+/** El compatible que más avanza el caso: disponible, luego en llamada, con condición y por sondear. */
+export function candidatoDestacado(
+  elegibles: Candidato[],
+  r: Reemplazo | undefined,
+): { c: Candidato; respuesta: RespuestaSondeo } | null {
+  let mejor: { c: Candidato; respuesta: RespuestaSondeo } | null = null
+  for (const c of elegibles) {
+    const respuesta = r?.respuestas[c.id] ?? 'pendiente'
+    if (!mejor || ORDEN_SONDEO[respuesta] < ORDEN_SONDEO[mejor.respuesta]) mejor = { c, respuesta }
+  }
+  return mejor
+}
+
+const botonSecundario =
+  'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] border border-[#C5D5D7] bg-white px-2.5 text-[13px]! font-medium! leading-none! text-[#116469]! transition-[background-color,border-color,translate] duration-150 hover:border-[#116469] hover:bg-[#E6F6F7] active:translate-y-px disabled:cursor-default disabled:opacity-60'
+
+const enlace =
+  'inline-flex items-center gap-1 rounded-[4px] border-0 bg-transparent p-0 text-[13px]! font-medium! leading-none! text-[#116469]! underline-offset-[3px] hover:underline'
+
+function BloqueReemplazo({ f, s, tono }: { f: Fila; s: Estado; tono: Tono }) {
+  const toast = useToast()
+  const reduce = useReducedMotion()
+  const listaId = useId()
+  const [verDescartados, setVerDescartados] = useState(false)
+  const r = reemplazoVigente(f.id, s.reemplazos)
+  const { elegibles, reserva, descartados } = elegibilidad(f, s)
+  const nombreDe = (id: string | null) => (id ? (s.candidatos.find((c) => c.id === id)?.nombre ?? 'Candidato') : 'Candidato')
+
+  let etiqueta = 'Reemplazo compatible'
+  let principal: ReactNode = null
+  let detalle: ReactNode = null
+  let chip: ReactNode = null
+
+  if (r?.aprobado && r.estado === 'citando') {
+    etiqueta = 'Reemplazo aprobado'
+    principal = nombreDe(r.ofertaActual)
+    detalle = r.citacionVence ? (
+      <>
+        Plazo de citación hasta las <span className="font-mono tabular-nums">{horaDe(r.citacionVence)}</span>
+      </>
+    ) : null
+    chip = (
+      <Chip clase="bg-[#EEF1FB] text-[#3B5CCC]" icon={icono(Phone)}>
+        Citando
+      </Chip>
+    )
+  } else if (r?.estado === 'agotado') {
+    etiqueta = 'Sin suplentes'
+    principal = reserva.length ? `Reserva compatible: ${reserva[0].nombre}` : 'Sin reserva compatible'
+    detalle = 'Coordinación decide si usa la reserva.'
+    chip = (
+      <Chip clase="bg-[#EEF2F5] text-[#475569]" icon={icono(CircleDashed)}>
+        Agotado
+      </Chip>
+    )
+  } else {
+    const destacado = candidatoDestacado(elegibles, r)
+    if (!destacado) {
+      principal = 'Sin candidatos compatibles'
+      detalle = 'Nadie en la lista de preparados cumple los criterios del cupo.'
+    } else {
+      const sinOpciones = destacado.respuesta === 'no_disponible' || destacado.respuesta === 'sin_contacto'
+      const ui = SONDEO_UI[destacado.respuesta]
+      principal = sinOpciones ? (
+        'Ningún compatible disponible por ahora'
+      ) : (
+        <>
+          {destacado.c.nombre}
+          <span className="font-normal text-[#116469]"> · {compatibilidadCandidato(f, destacado.c, s).porcentaje}% compatible</span>
+        </>
+      )
+      if (destacado.respuesta === 'condicion') detalle = r?.condiciones[destacado.c.id] ?? null
+      else {
+        const otros = elegibles.length - 1
+        const partes = [
+          otros > 0 ? `+${plural(otros, 'compatible', 'compatibles')}` : null,
+          reserva.length ? `${reserva.length} en reserva` : null,
+        ].filter(Boolean)
+        detalle = partes.length ? partes.join(' · ') : null
+      }
+      // Sin caso abierto (alerta aún sin decidir) no hay sondeo: se muestra lo que habría.
+      if (!r) etiqueta = 'Reemplazo compatible si se suspende'
+      chip = r ? (
+        <Chip clase={ui.clase} icon={ui.icon}>
+          {ui.label}
+        </Chip>
+      ) : null
+    }
+  }
+
+  // La simulación sondea sola al abrirse el caso; aquí solo se reintenta a quienes
+  // no contestaron. Sondear consulta disponibilidad: no asigna ni promete la hora.
+  const quedanPorConsultar =
+    !!r &&
+    !r.aprobado &&
+    r.estado === 'decidir' &&
+    elegibles.some((c) => {
+      const v = r.respuestas[c.id]
+      return !v || v === 'pendiente' || v === 'sin_contacto'
+    })
+
+  const lanzarSondeo = () => {
+    if (!r) return
+    const res = sondear(r.id)
+    toast(res.mensaje, { tone: res.ok ? 'info' : 'bad' })
+  }
+
+  return (
+    <div className={cn('flex flex-col gap-2 rounded-b-[11px] border-t border-dashed px-4 pt-3 pb-3 transition-[border-color] duration-300 ease-eloisa', TONO[tono].bloque)}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#4E6467]">
+          <ArrowRightLeft size={14} aria-hidden />
+          {etiqueta}
+        </span>
+        {chip}
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-[15px] font-medium leading-snug text-[#0F1B1C] [overflow-wrap:anywhere]">{principal}</span>
+        {detalle && <span className="text-[13px] leading-snug text-[#4E6467]">{detalle}</span>}
+      </div>
+
+      {(descartados.length > 0 || quedanPorConsultar) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          {descartados.length > 0 ? (
+            <button type="button" className={enlace} aria-expanded={verDescartados} aria-controls={listaId} onClick={() => setVerDescartados((v) => !v)}>
+              {verDescartados ? 'Ocultar descartados' : `Ver descartados (${descartados.length})`}
+              <ChevronDown size={14} aria-hidden className={cn('transition-transform duration-200 ease-eloisa', verDescartados && 'rotate-180')} />
+            </button>
+          ) : (
+            <span />
+          )}
+          {quedanPorConsultar && (
+            <button type="button" className={botonSecundario} onClick={lanzarSondeo}>
+              <Phone size={14} aria-hidden />
+              Volver a sondear
+            </button>
+          )}
+        </div>
+      )}
+
+      <AnimatePresence initial={false}>
+        {verDescartados && descartados.length > 0 && (
+          <motion.div
+            key="descartados"
+            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            animate={reduce ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0, transition: { duration: 0.16, ease: EASE_OUT } }}
+            transition={{ duration: 0.22, ease: EASE_OUT }}
+            className="overflow-hidden"
+          >
+            <ul id={listaId} className="m-0 flex list-none flex-col gap-1.5 border-t border-[#E3ECEC] p-0 pt-2" aria-label="Candidatos descartados">
+              {descartados.map((d) => (
+                <li key={d.candidato.id} className="flex flex-col text-[13px] leading-snug">
+                  <span className="font-medium text-[#0F1B1C]">{nombreCorto(d.candidato.nombre)}</span>
+                  <span className="text-[#4E6467]">{d.motivo}</span>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+// ---------- Tarjeta ----------
+
+const ANCHO_TALON = 'w-[88px]'
+
+/** Perforación del boarding pass: línea punteada con dos muescas que muerden el borde. */
+function Perforacion({ t }: { t: ClasesTono }) {
+  const transicion = 'transition-[border-color] duration-300 ease-eloisa'
+  const muesca = 'absolute left-0 z-[1] size-[14px] -translate-x-1/2 rounded-full border bg-[var(--bp-ground,#F7FAFA)]'
+  return (
+    <span aria-hidden="true" className="relative w-0 shrink-0">
+      <span className={cn(muesca, transicion, t.notch, 'top-[-8px] [clip-path:inset(7px_0_0_0)]')} />
+      <span className={cn('absolute inset-y-[12px] left-0 border-l border-dashed', transicion, t.perf)} />
+      <span className={cn(muesca, transicion, t.notch, 'bottom-[-8px] [clip-path:inset(0_0_7px_0)]')} />
+    </span>
+  )
+}
+
+export interface BoardingPassCardProps {
+  fila: Fila
+  /** Estado completo del store: el bloque de reemplazo lee candidatos, casos y reglas. */
+  estado: Estado
+  /** La cirugía está enfocada en el escenario de Eloísa. */
+  activa?: boolean
+  onSelect: (filaId: string) => void
+}
+
+export function BoardingPassCard({ fila: f, estado: s, activa = false, onSelect }: BoardingPassCardProps) {
+  const reduce = useReducedMotion()
+  const e = estadoPase(f)
+  const t = TONO[e.tono]
+  const riesgo = enRiesgo(f)
+  const reasignado = f.estadoCupo === 'reasignado'
+  const detalle = [f.especialidad, duracionTexto(f.duracion)].filter(Boolean).join(' · ')
+
+  return (
+    <article
+      data-fila-id={f.id}
+      data-tono={e.tono}
+      className={cn(
+        'relative rounded-[12px] border bg-white transition-[border-color,box-shadow] duration-300 ease-eloisa',
+        t.card,
+        activa && 'ring-2 ring-[#116469] ring-offset-2 ring-offset-[var(--bp-ground,#F7FAFA)]',
+      )}
+    >
+      {/* El foco de teclado va por dentro (-2px) para no confundirse con el anillo
+          exterior de la tarjeta activa: los dos son teal y pueden coincidir. */}
+      <button
+        type="button"
+        onClick={() => onSelect(f.id)}
+        aria-current={activa ? 'true' : undefined}
+        className={cn(
+          'relative flex w-full cursor-pointer items-stretch border-0 bg-transparent p-0 text-left transition-[background-color] duration-150 hover:bg-[#F7FAFA] focus-visible:-outline-offset-2!',
+          riesgo ? 'rounded-t-[11px]' : 'rounded-[11px]',
+        )}
+      >
+        <span
+          className={cn(
+            'flex shrink-0 flex-col justify-center gap-1.5 py-3 pr-3 pl-4 transition-[background-color] duration-300 ease-eloisa',
+            ANCHO_TALON,
+            riesgo ? 'rounded-tl-[11px]' : 'rounded-l-[11px]',
+            t.stub,
+          )}
+        >
+          <span className="font-mono text-[22px] leading-none font-medium tracking-[-0.02em] text-[#0F1B1C] tabular-nums">{f.hora || '--:--'}</span>
+          <span className="text-[13px] leading-tight font-medium text-[#4E6467]">{pabCorto(f.pabellon)}</span>
+        </span>
+
+        <Perforacion t={t} />
+
+        <span className="flex min-w-0 flex-1 flex-col gap-1 py-3 pr-4 pl-4">
+          <span className="truncate text-[15px] leading-snug font-semibold text-[#0F1B1C]">{f.paciente || 'Paciente sin nombre'}</span>
+          {detalle && <span className="truncate text-[13px] leading-snug text-[#4E6467]">{detalle}</span>}
+          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+            <Chip clase={t.chip} icon={e.icon}>
+              {e.label}
+            </Chip>
+            {/* Cierre del flujo de riesgo. initial={false}: solo entra con animación cuando
+                ocurre en vivo, no al cargar un cupo que ya venía reasignado. */}
+            <AnimatePresence initial={false}>
+              {reasignado && (
+                <motion.span
+                  key="reasignado"
+                  className="inline-flex"
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, filter: 'blur(2px)' }}
+                  animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                  exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }}
+                  transition={{ duration: 0.24, ease: EASE_OUT }}
+                >
+                  <Chip clase="bg-[#E6F6F7] text-[#116469] shadow-[inset_0_0_0_1px_#85CED1]" icon={icono(Repeat2)}>
+                    Reasignado
+                  </Chip>
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </span>
+          {reasignado && f.original && (
+            <span className="truncate text-[13px] leading-snug text-[#566B6E]">
+              {nombreCorto(f.original.paciente)} queda pendiente de reagendar
+            </span>
+          )}
+        </span>
+      </button>
+
+      <AnimatePresence initial={false}>
+        {riesgo && (
+          <motion.div
+            key="reemplazo"
+            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            animate={reduce ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0, transition: { duration: 0.2, ease: EASE_OUT } }}
+            transition={{ duration: 0.28, ease: EASE_OUT }}
+            className="overflow-hidden rounded-b-[11px]"
+          >
+            <BloqueReemplazo f={f} s={s} tono={e.tono} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </article>
+  )
+}

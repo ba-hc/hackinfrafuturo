@@ -5,6 +5,20 @@ import { fechaCorta, fechaLarga, fromIso, minutos } from './format'
 
 const ahora = () => new Date().toISOString()
 
+// Cuando un cupo queda en riesgo, la simulación consulta disponibilidad sola.
+// Se registra desde sim.ts para no crear una importación circular. Aprobar o
+// suspender sigue siendo decisión de coordinación.
+type OyenteRiesgo = (filaId: string) => void
+let oyenteRiesgo: OyenteRiesgo | null = null
+
+export function alQuedarEnRiesgo(fn: OyenteRiesgo) {
+  oyenteRiesgo = fn
+}
+
+function avisarCupoEnRiesgo(filaId: string) {
+  oyenteRiesgo?.(filaId)
+}
+
 export function evento(tipo: TipoEvento, actor: Evento['actor'], texto: string, filaId: string | null = null): Evento {
   return { id: uid(), at: ahora(), tipo, actor, filaId, texto }
 }
@@ -244,6 +258,7 @@ export function resolverAlerta(id: string, decision: NonNullable<Alerta['decisio
 }
 
 export function suspenderCirugia(filaId: string, motivo: string) {
+  const antes = getState()
   setState((s) => {
     const f = s.filas.find((x) => x.id === filaId)
     if (!f || f.estadoCirugia === 'suspendida') return s
@@ -258,6 +273,7 @@ export function suspenderCirugia(filaId: string, motivo: string) {
       eventos: [...s.eventos, evento('decision', 'Coordinación', `Suspendió la cirugía de ${f.paciente} (${f.hora}, ${f.pabellon}). Motivo: ${motivo}. El cupo queda en riesgo.`, filaId)],
     }
   })
+  if (getState() !== antes) avisarCupoEnRiesgo(filaId)
 }
 
 export function mantenerCirugia(filaId: string, nota = '') {
@@ -273,6 +289,7 @@ export function mantenerCirugia(filaId: string, nota = '') {
 }
 
 export function marcarEnRiesgo(filaId: string) {
+  const antes = getState()
   setState((s) => {
     const f = s.filas.find((x) => x.id === filaId)
     if (!f || f.estadoCupo === 'en_riesgo') return s
@@ -284,6 +301,7 @@ export function marcarEnRiesgo(filaId: string) {
       eventos: [...s.eventos, evento('decision', 'Coordinación', `Marcó en riesgo el cupo de ${f.paciente} (${f.hora}, ${f.pabellon}).`, filaId)],
     }
   })
+  if (getState() !== antes) avisarCupoEnRiesgo(filaId)
 }
 
 /** Abre (o reutiliza) el caso de reemplazo de un cupo. */
@@ -320,23 +338,79 @@ export interface Elegibilidad {
   descartados: Descarte[]
 }
 
+export interface Criterio {
+  clave: 'especialidad' | 'pabellon' | 'duracion' | 'vigencia' | 'margen' | 'cama'
+  ok: boolean
+  razon: string
+}
+
+/** Los seis criterios de compatibilidad de un candidato con un cupo, en orden de revisión. */
+export function criteriosCandidato(f: Fila, c: Candidato, s: Estado, ahoraMs = Date.now()): Criterio[] {
+  const inicioCupo = f.fecha && f.hora ? fromIso(f.fecha).getTime() + minutos(f.hora) * 60000 : 0
+  const horasHasta = (inicioCupo - ahoraMs) / 3600000
+  const faltan = Math.max(0, Math.floor(horasHasta))
+
+  const especialidad = c.especialidad === f.especialidad
+  const pabellon = c.bloques.includes(f.pabellon)
+  const conDuraciones = c.duracion != null && f.duracion != null
+  const duracion = !conDuraciones || (c.duracion ?? 0) <= (f.duracion ?? 0)
+  const vigencia = !c.preparacionHasta || c.preparacionHasta >= f.fecha
+  const margen = horasHasta >= c.avisoMinimoHoras
+  const cama = !c.requiereCama || s.config.camasDisponibles
+
+  return [
+    {
+      clave: 'especialidad',
+      ok: especialidad,
+      razon: especialidad ? `Misma especialidad (${f.especialidad})` : `Es de ${c.especialidad || 'otra especialidad'} y el cupo es de ${f.especialidad || 'otra especialidad'}`,
+    },
+    {
+      clave: 'pabellon',
+      ok: pabellon,
+      razon: pabellon ? `${f.pabellon} está entre sus pabellones compatibles` : `${f.pabellon} no está entre sus pabellones compatibles`,
+    },
+    {
+      clave: 'duracion',
+      ok: duracion,
+      razon: !conDuraciones
+        ? 'Sin duración para comparar'
+        : duracion
+          ? `Su cirugía dura ${c.duracion} min y cabe en el cupo de ${f.duracion} min`
+          : `Su cirugía dura ${c.duracion} min y el cupo tiene ${f.duracion} min`,
+    },
+    {
+      clave: 'vigencia',
+      ok: vigencia,
+      razon: !c.preparacionHasta
+        ? 'Sin fecha de vigencia registrada'
+        : vigencia
+          ? `Preparación vigente hasta el ${fechaCorta(c.preparacionHasta)}`
+          : `Preparación vencida el ${fechaCorta(c.preparacionHasta)}`,
+    },
+    {
+      clave: 'margen',
+      ok: margen,
+      razon: `Necesita ${c.avisoMinimoHoras} h de aviso y faltan ${faltan} h`,
+    },
+    {
+      clave: 'cama',
+      ok: cama,
+      razon: !c.requiereCama ? 'No requiere cama' : cama ? 'Requiere cama y hay cama disponible' : 'Requiere cama y el escenario no tiene cama disponible',
+    },
+  ]
+}
+
 /** Reglas de elegibilidad del escenario (el backend aplica las definitivas). */
 export function elegibilidad(f: Fila, s: Estado, ahoraMs = Date.now()): Elegibilidad {
   const elegibles: Candidato[] = []
   const reserva: Candidato[] = []
   const descartados: Descarte[] = []
-  const inicioCupo = f.fecha && f.hora ? fromIso(f.fecha).getTime() + minutos(f.hora) * 60000 : 0
-  const horasHasta = (inicioCupo - ahoraMs) / 3600000
   const lista = s.candidatos.map((c, i) => ({ c, i })).sort((a, b) => a.c.prioridad - b.c.prioridad || a.i - b.i)
   for (const { c } of lista) {
-    let motivo: string | null = null
-    if (c.especialidad !== f.especialidad) continue // otra especialidad: ni se lista
-    if (!c.bloques.includes(f.pabellon)) motivo = `${f.pabellon} no está entre sus pabellones compatibles`
-    else if (c.duracion != null && f.duracion != null && c.duracion > f.duracion) motivo = `Su cirugía dura ${c.duracion} min y el cupo tiene ${f.duracion} min`
-    else if (c.preparacionHasta && c.preparacionHasta < f.fecha) motivo = `Preparación vencida el ${fechaCorta(c.preparacionHasta)}`
-    else if (horasHasta < c.avisoMinimoHoras) motivo = `Necesita ${c.avisoMinimoHoras} h de aviso y faltan ${Math.max(0, Math.floor(horasHasta))} h`
-    else if (c.requiereCama && !s.config.camasDisponibles) motivo = 'Requiere cama y el escenario no tiene cama disponible'
-    else if (c.compromiso && c.compromiso !== f.id) motivo = 'Ya tiene otro cupo asignado'
+    const criterios = criteriosCandidato(f, c, s, ahoraMs)
+    if (criterios.some((x) => x.clave === 'especialidad' && !x.ok)) continue // otra especialidad: ni se lista
+    let motivo = criterios.find((x) => !x.ok)?.razon ?? null
+    if (!motivo && c.compromiso && c.compromiso !== f.id) motivo = 'Ya tiene otro cupo asignado'
     if (motivo) descartados.push({ candidato: c, motivo })
     else if (c.reserva) reserva.push(c)
     else elegibles.push(c)

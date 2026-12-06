@@ -1,67 +1,83 @@
-import { useEffect, useState } from 'react'
-import { NavProvider, useNav } from './app/nav'
-import { Sidebar } from './app/Sidebar'
-import { FilaDrawer } from './app/FilaDrawer'
+import { useCallback, useEffect } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { NavProvider, useNav, type Vista } from './app/nav'
 import { ReglasDialog } from './app/ReglasDialog'
+import { MinimalHeader } from './components/header/MinimalHeader'
 import { ToastProvider } from './components/ui'
+import { nextWorkday } from './data/format'
+import { getState } from './data/store'
+import { AutopilotView } from './views/AutopilotView'
 import { TablaView } from './views/TablaView'
 import { PreparadosView } from './views/PreparadosView'
-import { AlertasView } from './views/AlertasView'
-import { ReemplazosView } from './views/ReemplazosView'
-import { HistorialView } from './views/HistorialView'
-import { CierreView } from './views/CierreView'
+import { JornadaView } from './views/JornadaView'
 
-function useCompact() {
-  const [manual, setManual] = useState<boolean | null>(() => {
-    const v = localStorage.getItem('cq:menu')
-    return v === null ? null : v === 'compacto'
-  })
-  const [narrow, setNarrow] = useState(() => window.innerWidth < 1280)
-  useEffect(() => {
-    const on = () => setNarrow(window.innerWidth < 1280)
-    window.addEventListener('resize', on)
-    return () => window.removeEventListener('resize', on)
-  }, [])
-  const compact = manual ?? narrow
-  const toggle = () => {
-    const next = !compact
-    localStorage.setItem('cq:menu', next ? 'compacto' : 'amplio')
-    setManual(next)
-  }
-  return { compact, toggle }
+const titulos: Record<Vista, string> = {
+  tablero: 'En vivo',
+  tabla_completa: 'Tabla quirúrgica',
+  preparados: 'Pacientes preparados',
+  jornada: 'Jornada',
+}
+
+/** Barra discreta de las herramientas secundarias: una sola salida, de vuelta al escenario. */
+function VolverAlEscenario() {
+  const { ir } = useNav()
+  return (
+    <div className="flex shrink-0 items-center border-b border-[#E3ECEC] bg-[rgba(255,255,255,0.6)] px-2 py-1.5 min-[560px]:px-4">
+      <button
+        type="button"
+        onClick={() => ir('tablero')}
+        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border-0 bg-transparent px-2 text-[13px] font-medium text-[#116469] transition-[background-color] duration-150 hover:bg-[#E6F6F7] active:translate-y-px"
+      >
+        <ArrowLeft size={16} aria-hidden />
+        Volver al escenario en vivo
+      </button>
+    </div>
+  )
 }
 
 function Shell() {
-  const { vista, filaAbierta, reglas } = useNav()
-  const { compact, toggle } = useCompact()
+  const { vista, ir, reglas, setReglas, fecha, setFecha } = useNav()
 
   useEffect(() => {
-    const titulos: Record<string, string> = {
-      tabla: 'Tabla quirúrgica',
-      preparados: 'Pacientes preparados',
-      alertas: 'Alertas',
-      reemplazos: 'Cupos y reemplazos',
-      historial: 'Historial',
-      cierre: 'Cierre de jornada',
-    }
-    document.title = `${titulos[vista]} · Coordinación quirúrgica`
+    document.title = `${titulos[vista]} · eloisa`
   }, [vista])
 
+  // Desde cualquier vista, la llamada al jurado vuelve al escenario con su cupo (09:30) en foco.
+  const onJuradoCalled = useCallback(
+    (filaId: string) => {
+      const fila = getState().filas.find((f) => f.id === filaId)
+      setFecha(fila?.fecha || nextWorkday())
+      ir('tablero', { filaId })
+    },
+    [ir, setFecha],
+  )
+
   return (
-    <div className="app" data-compact={compact}>
-      <a className="skip-link" href="#contenido">
+    <div className="app">
+      {/* Sin cambiar el hash: un enlace a #contenido sacaría al tablero desde otra vista. */}
+      <a
+        className="skip-link"
+        href="#contenido"
+        onClick={(e) => {
+          e.preventDefault()
+          document.getElementById('contenido')?.focus()
+        }}
+      >
         Saltar al contenido
       </a>
-      <Sidebar compact={compact} onToggle={toggle} />
-      <main className="main" id="contenido" tabIndex={-1}>
-        {vista === 'tabla' && <TablaView />}
-        {vista === 'preparados' && <PreparadosView />}
-        {vista === 'alertas' && <AlertasView />}
-        {vista === 'reemplazos' && <ReemplazosView />}
-        {vista === 'historial' && <HistorialView />}
-        {vista === 'cierre' && <CierreView />}
+      <MinimalHeader fecha={fecha} onChangeFecha={setFecha} onNavigate={ir} onOpenReglas={() => setReglas(true)} onJuradoCalled={onJuradoCalled} />
+      <main className="main" id="contenido" tabIndex={-1} data-vista={vista}>
+        {vista === 'tablero' ? (
+          <AutopilotView />
+        ) : (
+          <>
+            <VolverAlEscenario />
+            {vista === 'tabla_completa' && <TablaView />}
+            {vista === 'preparados' && <PreparadosView />}
+            {vista === 'jornada' && <JornadaView />}
+          </>
+        )}
       </main>
-      {filaAbierta && <FilaDrawer />}
       {reglas && <ReglasDialog />}
     </div>
   )

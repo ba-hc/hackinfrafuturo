@@ -1,19 +1,43 @@
-import type { Alerta, Candidato, Estado, Fila, Intento, Proposito, Reemplazo } from './types'
+import type { Alerta, Candidato, DatosGuion, EscenarioDemo, Estado, Extraccion, Fila, Intento, Linea, Proposito, Reemplazo } from './types'
 import { getState, setState } from './store'
-import { uid } from './seed'
-import { abrirReemplazoEn, elegibilidad, evento, nuevaAlerta } from './actions'
-import { conversacionAviso, conversacionCitacion, conversacionConfirmacion, conversacionSondeo } from './guion'
-import { fechaLarga, horaDe, minutos, ultimoDigito } from './format'
+import { AYUNO, nuevaFila, uid } from './seed'
+import { abrirReemplazoEn, alQuedarEnRiesgo, criteriosCandidato, elegibilidad, evento, nuevaAlerta } from './actions'
+import {
+  ACCION_CAMPO,
+  ETIQUETA_ESCENARIO,
+  conversacionAviso,
+  conversacionCitacion,
+  conversacionConfirmacion,
+  conversacionSondeo,
+  motivoEnFrase,
+  type ResultadoConversacion,
+} from './guion'
+import { fechaLarga, horaDe, minutos, nextWorkday, parseTelefono, ultimoDigito } from './format'
 import { tieneErrores, validarFila } from './validation'
 
 // Simulación de llamadas mientras no exista el backend con ElevenLabs y Twilio.
 // Respeta las mismas reglas: se registra el intento antes de marcar, un intento
 // a la vez por persona, reintentos dentro de la ventana y corte configurable.
-// En la simulación, el último dígito del teléfono decide la respuesta.
+// En la simulación, el escenario de la fila (si lo hay) o el último dígito del
+// teléfono decide la respuesta.
 
-const T_MARCAR = 1400
-const T_LINEA = 650
-const T_SIN_CONTACTO = 1800
+// Ritmo de la demo en vivo: ágil, pero se alcanza a leer cada línea.
+const T_MARCAR = 1100
+const T_LINEA = 700
+const T_SIN_CONTACTO = 1400
+const T_ESCUCHA = 450 // la persona termina de hablar antes de clasificar
+const T_PENSAR = 350 // pausa breve de clasificación
+const T_RESPIRO = 200 // tras actualizar la cápsula, antes de la siguiente línea
+const T_AUTO_SONDEO = 800
+
+const CLASIFICANDO = 'Clasificando respuesta...'
+
+const ACCION_MARCAR: Record<Proposito, string> = {
+  confirmacion: 'Marcando al paciente...',
+  aviso_cambio: 'Marcando al paciente...',
+  sondeo: 'Marcando al candidato...',
+  citacion: 'Marcando al candidato...',
+}
 
 const timers = new Set<ReturnType<typeof setTimeout>>()
 function later(ms: number, fn: () => void) {
@@ -34,7 +58,7 @@ function pasoElCorte(s: Estado, at = new Date()): boolean {
 }
 
 function patchIntento(id: string, patch: Partial<Intento>) {
-  setState((s) => ({ ...s, intentos: s.intentos.map((i) => (i.id === id ? { ...i, ...patch } : i)) }))
+  setState((s) => (s.intentos.some((i) => i.id === id) ? { ...s, intentos: s.intentos.map((i) => (i.id === id ? { ...i, ...patch } : i)) } : s))
 }
 
 function intentoActivo(s: Estado, filaId: string, candidatoId: string | null = null) {
@@ -43,7 +67,10 @@ function intentoActivo(s: Estado, filaId: string, candidatoId: string | null = n
   )
 }
 
-function crearIntento(_s: Estado, p: { filaId: string; candidatoId: string | null; proposito: Proposito; destinatario: string; telefono: string; numero: number }): Intento {
+function crearIntento(
+  _s: Estado,
+  p: { filaId: string; candidatoId: string | null; proposito: Proposito; destinatario: string; telefono: string; numero: number; escenarioDemo?: EscenarioDemo },
+): Intento {
   return {
     id: uid(),
     ...p,
@@ -56,24 +83,111 @@ function crearIntento(_s: Estado, p: { filaId: string; candidatoId: string | nul
     cita: null,
     condicion: null,
     transcripcion: [],
+    estadoVoz: 'marcando',
+    accionActual: ACCION_MARCAR[p.proposito],
   }
 }
 
-/** Recorre la conversación línea por línea, como llega desde el proveedor. */
-function reproducir(intentoId: string, lineas: Intento['transcripcion'], alTerminar: () => void) {
+// ---------- Reproducción en vivo ----------
+
+/** Cápsulas al empezar a hablar: todas en espera hasta que se consulte cada punto. */
+function datosEnVivo(p: Proposito): DatosGuion {
+  return p === 'confirmacion'
+    ? { identidad: false, identidadEstado: 'idle', ayunoEstado: 'idle', medicamentosEstado: 'idle', examenesEstado: 'idle' }
+    : { identidad: false, identidadEstado: 'idle' }
+}
+
+function aplicarExtraccion(d: DatosGuion | null, x: Extraccion): DatosGuion {
+  const b: DatosGuion = d ?? { identidad: false }
+  switch (x.campo) {
+    case 'identidad':
+      return { ...b, identidadEstado: x.estado, identidad: x.estado === 'ok' ? true : x.estado === 'warn' ? false : b.identidad }
+    case 'ayuno':
+      return { ...b, ayunoEstado: x.estado, ayuno: x.valor ?? b.ayuno }
+    case 'medicamentos':
+      return { ...b, medicamentosEstado: x.estado, medicamentos: x.valor ?? b.medicamentos }
+    case 'examenes':
+      return { ...b, examenesEstado: x.estado, examenes: x.valor ?? b.examenes }
+  }
+}
+
+/** Aplica una respuesta clasificada a la cápsula y deja el evento en el stream. */
+function registrarExtraccion(intentoId: string, x: Extraccion) {
+  setState((s) => {
+    const i = s.intentos.find((y) => y.id === intentoId)
+    if (!i) return s
+    return {
+      ...s,
+      intentos: s.intentos.map((y) => (y.id === intentoId ? { ...y, datos: aplicarExtraccion(y.datos, x) } : y)),
+      eventos: x.evento ? [...s.eventos, evento('llamada', 'Eloísa', x.evento, i.filaId)] : s.eventos,
+    }
+  })
+}
+
+/**
+ * Recorre la conversación línea por línea, como llega desde el proveedor.
+ * En cada línea actualiza la voz (hablando / escuchando / pensando), la acción
+ * en curso y las cápsulas del guion. `alTerminar` siempre se llama, también si
+ * el intento se cancela a mitad de camino; quien lo recibe revisa si sigue vigente.
+ */
+function reproducir(intentoId: string, lineas: Linea[], alTerminar: () => void) {
+  const terminar = () => {
+    patchIntento(intentoId, { estadoVoz: null, accionActual: null })
+    alTerminar()
+  }
   if (!lineas.length) {
-    later(T_SIN_CONTACTO, alTerminar)
+    later(T_SIN_CONTACTO, terminar)
     return
   }
-  patchIntento(intentoId, { estado: 'en_curso' })
-  lineas.forEach((l, idx) => {
-    later(T_LINEA * (idx + 1), () => {
-      const i = getState().intentos.find((x) => x.id === intentoId)
-      if (!i || i.estado !== 'en_curso') return
-      patchIntento(intentoId, { transcripcion: [...i.transcripcion, l] })
+  const inicial = getState().intentos.find((x) => x.id === intentoId)
+  if (!inicial) return alTerminar()
+  patchIntento(intentoId, { estado: 'en_curso', datos: inicial.datos ?? datosEnVivo(inicial.proposito) })
+
+  const enCurso = () => {
+    const i = getState().intentos.find((x) => x.id === intentoId)
+    return i && i.estado === 'en_curso' ? i : null
+  }
+
+  const paso = (idx: number): void => {
+    const i = enCurso()
+    if (!i) return terminar()
+    if (idx >= lineas.length) {
+      // Antes de registrar el resultado, Eloísa clasifica la llamada completa.
+      patchIntento(intentoId, { estadoVoz: 'pensando', accionActual: CLASIFICANDO })
+      return later(T_PENSAR, terminar)
+    }
+    const l = lineas[idx]
+    const x = l.extraccion
+
+    if (l.quien === 'agente') {
+      const consulta = x?.estado === 'extracting' ? ACCION_CAMPO[x.campo] : null
+      patchIntento(intentoId, {
+        transcripcion: [...i.transcripcion, l],
+        estadoVoz: 'hablando',
+        accionActual: l.accion ?? consulta ?? i.accionActual ?? null,
+        datos: x ? aplicarExtraccion(i.datos, x) : i.datos,
+      })
+      return later(T_LINEA, () => paso(idx + 1))
+    }
+
+    patchIntento(intentoId, { transcripcion: [...i.transcripcion, l], estadoVoz: 'escuchando', ...(l.accion ? { accionActual: l.accion } : {}) })
+    if (!x) return later(T_LINEA, () => paso(idx + 1))
+    if (!x.pensando) {
+      registrarExtraccion(intentoId, x)
+      return later(T_LINEA, () => paso(idx + 1))
+    }
+    // Respuesta clave: escucha, piensa un instante y recién entonces actualiza la cápsula.
+    later(T_ESCUCHA, () => {
+      if (!enCurso()) return terminar()
+      patchIntento(intentoId, { estadoVoz: 'pensando', accionActual: CLASIFICANDO })
+      later(T_PENSAR, () => {
+        if (!enCurso()) return terminar()
+        registrarExtraccion(intentoId, x)
+        later(T_RESPIRO, () => paso(idx + 1))
+      })
     })
-  })
-  later(T_LINEA * (lineas.length + 1), alTerminar)
+  }
+  later(T_LINEA, () => paso(0))
 }
 
 function vigente(intentoId: string): Intento | null {
@@ -81,6 +195,27 @@ function vigente(intentoId: string): Intento | null {
   if (!i || i.estado === 'cancelado' || i.estado === 'incierto' || i.estado === 'completado') return null
   return i
 }
+
+// ---------- Sondeo automático ----------
+
+/**
+ * Cupo en riesgo: Eloísa busca reemplazo y consulta disponibilidad sola. El
+ * sondeo no asigna ni promete nada; aprobar sigue siendo decisión de coordinación.
+ */
+function programarSondeo(filaId: string) {
+  later(T_AUTO_SONDEO, () => {
+    const s = getState()
+    const f = s.filas.find((x) => x.id === filaId)
+    const r = s.reemplazos.find((x) => x.filaId === filaId && x.estado === 'buscando' && !x.aprobado)
+    if (!f || !r || f.estadoCupo !== 'en_riesgo' || s.jornadasCerradas.includes(f.fecha)) return
+    setState((st) => ({ ...st, eventos: [...st.eventos, evento('sistema', 'Eloísa', 'Buscando reemplazo compatible en lista de preparados...', filaId)] }))
+    const res = sondear(r.id)
+    if (!res.ok) setState((st) => ({ ...st, eventos: [...st.eventos, evento('sistema', 'Eloísa', `${res.mensaje} Coordinación revisa los descartes.`, filaId)] }))
+  })
+}
+
+// Suspensiones y cupos marcados en riesgo desde actions.ts también disparan el sondeo.
+alQuedarEnRiesgo(programarSondeo)
 
 // ---------- Confirmación ----------
 
@@ -96,20 +231,28 @@ export function llamar(filaId: string): Respuesta {
   if (tieneErrores(validarFila(f, s.filas))) return { ok: false, mensaje: `Corrige la fila de ${f.paciente || 'esta cirugía'} antes de llamar: tiene datos con error.` }
 
   const numero = f.intentos + 1
-  const intento = crearIntento(s, { filaId, candidatoId: null, proposito: 'confirmacion', destinatario: f.paciente, telefono: f.telefono, numero })
+  const intento = crearIntento(s, {
+    filaId,
+    candidatoId: null,
+    proposito: 'confirmacion',
+    destinatario: f.paciente,
+    telefono: f.telefono,
+    numero,
+    ...(f.escenarioDemo ? { escenarioDemo: f.escenarioDemo } : {}),
+  })
   // Intento antes que llamada: queda registrado antes de marcar.
   setState((st) => ({
     ...st,
     intentos: [...st.intentos, intento],
     filas: st.filas.map((x) => (x.id === filaId ? { ...x, estadoContacto: 'llamando', intentos: numero, proximoIntento: null, actualizado: ahora() } : x)),
-    eventos: [...st.eventos, evento('llamada', 'Agente', `Llama a ${f.paciente} para confirmar (intento ${numero} de ${st.config.maxIntentos}).`, filaId)],
+    eventos: [...st.eventos, evento('llamada', 'Eloísa', `Llama a ${f.paciente} para confirmar (intento ${numero} de ${st.config.maxIntentos}).`, filaId)],
   }))
 
   later(T_MARCAR, () => {
     if (!vigente(intento.id)) return
     const fila = getState().filas.find((x) => x.id === filaId)
-    if (!fila) return patchIntento(intento.id, { estado: 'cancelado' })
-    const res = conversacionConfirmacion(fila, ultimoDigito(fila.telefono), numero)
+    if (!fila) return patchIntento(intento.id, { estado: 'cancelado', estadoVoz: null, accionActual: null })
+    const res = conversacionConfirmacion(fila, ultimoDigito(fila.telefono), numero, fila.escenarioDemo)
     reproducir(intento.id, res.lineas, () => {
       if (!vigente(intento.id)) return
       cerrarConfirmacion(intento.id, filaId, res)
@@ -118,12 +261,14 @@ export function llamar(filaId: string): Respuesta {
   return { ok: true, mensaje: `Llamando a ${f.paciente}.` }
 }
 
-function cerrarConfirmacion(intentoId: string, filaId: string, res: ReturnType<typeof conversacionConfirmacion>) {
+function cerrarConfirmacion(intentoId: string, filaId: string, res: ResultadoConversacion) {
   setState((s) => {
     const f = s.filas.find((x) => x.id === filaId)
     if (!f) return s
     const intentos = s.intentos.map((i) =>
-      i.id === intentoId ? { ...i, estado: 'completado' as const, fin: ahora(), resultado: res.resultado, datos: res.datos, cita: res.cita } : i,
+      i.id === intentoId
+        ? { ...i, estado: 'completado' as const, fin: ahora(), resultado: res.resultado, datos: res.datos, cita: res.cita, estadoVoz: null, accionActual: null }
+        : i,
     )
     let fila: Fila = { ...f, actualizado: ahora() }
     let alertas = s.alertas
@@ -135,7 +280,7 @@ function cerrarConfirmacion(intentoId: string, filaId: string, res: ReturnType<t
     switch (res.resultado) {
       case 'confirma':
         fila.estadoContacto = 'confirmada'
-        eventos.push(evento('llamada', 'Agente', `${f.paciente} confirma su asistencia. Identidad comprobada. Medicamentos: ${res.datos?.medicamentos ?? '—'}. Exámenes: ${res.datos?.examenes ?? '—'}.`, filaId))
+        eventos.push(evento('llamada', 'Eloísa', `${f.paciente} confirma su asistencia. Identidad comprobada. Medicamentos: ${res.datos?.medicamentos ?? '—'}. Exámenes: ${res.datos?.examenes ?? '—'}.`, filaId))
         break
       case 'ocupado':
       case 'no_contesta':
@@ -145,7 +290,7 @@ function cerrarConfirmacion(intentoId: string, filaId: string, res: ReturnType<t
           const prox = new Date(Date.now() + s.config.intervaloMin * 60000).toISOString()
           fila.estadoContacto = 'reintento'
           fila.proximoIntento = prox
-          eventos.push(evento('llamada', 'Agente', `Sin contacto con ${f.paciente} (${motivo}). Próximo intento a las ${horaDe(prox)}.`, filaId))
+          eventos.push(evento('llamada', 'Eloísa', `Sin contacto con ${f.paciente} (${motivo}). Próximo intento a las ${horaDe(prox)}.`, filaId))
         } else {
           fila.estadoContacto = 'no_confirmada'
           fila.proximoIntento = null
@@ -160,37 +305,37 @@ function cerrarConfirmacion(intentoId: string, filaId: string, res: ReturnType<t
         fila.estadoContacto = 'posterga'
         fila.estadoCupo = 'en_riesgo'
         reemplazos = abrirReemplazoEn({ ...s, reemplazos }, fila, 'posterga')
-        alerta({ filaId, intentoId, tipo: 'posterga', motivo: 'No puede asistir. Prefiere la semana siguiente.', cita: res.cita, prioridad: 'normal' })
-        eventos.push(evento('llamada', 'Agente', `${f.paciente} posterga su cirugía. El cupo queda en riesgo y se abre la búsqueda de reemplazo.`, filaId))
+        alerta({ filaId, intentoId, tipo: 'posterga', motivo: res.motivo ?? 'No puede asistir. Prefiere la semana siguiente.', cita: res.cita, prioridad: res.prioridad ?? 'normal' })
+        eventos.push(evento('llamada', 'Eloísa', `${f.paciente} posterga su cirugía. El cupo queda en riesgo y se abre la búsqueda de reemplazo.`, filaId))
         break
       case 'rechaza':
         fila.estadoContacto = 'rechaza'
-        alerta({ filaId, intentoId, tipo: 'rechaza', motivo: 'Duda sobre operarse. Pide hablar con su médico.', cita: res.cita, prioridad: 'normal' })
-        eventos.push(evento('alerta', 'Agente', `${f.paciente} pide hablar con su médico antes de operarse. Pasa a revisión humana; la asignación no cambia.`, filaId))
+        alerta({ filaId, intentoId, tipo: 'rechaza', motivo: res.motivo ?? 'Duda sobre operarse. Pide hablar con su médico.', cita: res.cita, prioridad: res.prioridad ?? 'normal' })
+        eventos.push(evento('alerta', 'Eloísa', `${f.paciente} pide hablar con su médico antes de operarse. Pasa a revisión humana; la asignación no cambia.`, filaId))
         break
-      case 'alerta':
+      case 'alerta': {
+        const motivo = res.motivo ?? 'Alerta registrada en la llamada.'
         fila.estadoContacto = 'alerta'
-        alerta({ filaId, intentoId, tipo: 'alerta', motivo: 'Anticoagulante sin suspender.', cita: res.cita, prioridad: 'normal' })
-        eventos.push(evento('alerta', 'Agente', `Alerta en la llamada con ${f.paciente}: anticoagulante sin suspender. Coordinación decide mantener o suspender.`, filaId))
+        alerta({ filaId, intentoId, tipo: 'alerta', motivo, cita: res.cita, prioridad: res.prioridad ?? 'normal' })
+        eventos.push(evento('alerta', 'Eloísa', `Alerta en la llamada con ${f.paciente} (${motivoEnFrase(motivo)}). Coordinación decide mantener o suspender.`, filaId))
         break
+      }
       case 'riesgo_grave':
         fila.estadoContacto = 'riesgo_grave'
-        alerta({ filaId, intentoId, tipo: 'riesgo_grave', motivo: 'Riesgo grave declarado en la llamada. El guion automático se cortó.', cita: res.cita, prioridad: 'urgente' })
-        eventos.push(evento('alerta', 'Agente', `Riesgo grave en la llamada con ${f.paciente}. Revisión humana prioritaria.`, filaId))
+        alerta({ filaId, intentoId, tipo: 'riesgo_grave', motivo: res.motivo ?? 'Riesgo grave declarado en la llamada. El guion automático se cortó.', cita: res.cita, prioridad: 'urgente' })
+        eventos.push(evento('alerta', 'Eloísa', `Riesgo grave en la llamada con ${f.paciente}. Revisión humana prioritaria.`, filaId))
         break
     }
     return { ...s, intentos, alertas, reemplazos, eventos, filas: s.filas.map((x) => (x.id === filaId ? fila : x)) }
   })
+  if (getState().filas.find((x) => x.id === filaId)?.estadoCupo === 'en_riesgo') programarSondeo(filaId)
 }
 
-export function llamarVarias(ids: string[]): { llamadas: number; omitidas: number } {
-  const s = getState()
-  const set = new Set(ids)
-  const filas = s.filas.filter((f) => set.has(f.id) && f.estadoContacto === 'pendiente' && f.estadoCirugia === 'programada')
+function encolarLlamadas(filas: Fila[], todas: Fila[]): { llamadas: number; omitidas: number } {
   let llamadas = 0
   let omitidas = 0
   filas.forEach((f) => {
-    if (tieneErrores(validarFila(f, s.filas))) {
+    if (tieneErrores(validarFila(f, todas))) {
       omitidas++
       return
     }
@@ -198,6 +343,32 @@ export function llamarVarias(ids: string[]): { llamadas: number; omitidas: numbe
     llamadas++
   })
   return { llamadas, omitidas }
+}
+
+export function llamarVarias(ids: string[]): { llamadas: number; omitidas: number } {
+  const s = getState()
+  const set = new Set(ids)
+  return encolarLlamadas(
+    s.filas.filter((f) => set.has(f.id) && f.estadoContacto === 'pendiente' && f.estadoCirugia === 'programada'),
+    s.filas,
+  )
+}
+
+/** Llama, en orden de hora, a todas las cirugías pendientes y programadas de una fecha. */
+export function iniciarRondaAutonoma(fecha: string): { llamadas: number; mensaje: string } {
+  const s = getState()
+  const dia = /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fechaLarga(fecha).toLowerCase() : fecha
+  if (s.jornadasCerradas.includes(fecha)) return { llamadas: 0, mensaje: `La jornada del ${dia} ya está cerrada.` }
+  const pendientes = s.filas
+    .filter((f) => f.fecha === fecha && f.estadoContacto === 'pendiente' && f.estadoCirugia === 'programada')
+    .sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99') || a.pabellon.localeCompare(b.pabellon))
+  if (!pendientes.length) return { llamadas: 0, mensaje: `No quedan cirugías pendientes de llamar el ${dia}.` }
+  const { llamadas, omitidas } = encolarLlamadas(pendientes, s.filas)
+  const fuera = omitidas ? `; ${omitidas === 1 ? '1 fila tiene' : `${omitidas} filas tienen`} datos por corregir y queda fuera` : ''
+  if (!llamadas) return { llamadas: 0, mensaje: `No se pudo llamar a nadie el ${dia}${fuera}.` }
+  const mensaje = `Ronda autónoma: ${llamadas} ${llamadas === 1 ? 'llamada' : 'llamadas'} para el ${dia}, en orden de hora${fuera}.`
+  setState((st) => ({ ...st, eventos: [...st.eventos, evento('sistema', 'Eloísa', mensaje)] }))
+  return { llamadas, mensaje }
 }
 
 /** Un intento incierto se revisa antes de volver a marcar. */
@@ -215,6 +386,118 @@ export function revisarIncierto(intentoId: string) {
   })
 }
 
+// ---------- Prueba en vivo con el jurado ----------
+
+export interface JuradoInput {
+  nombre: string
+  telefono: string
+  escenario?: EscenarioDemo
+}
+
+/** Datos ficticios de identidad que la persona del jurado dice en la llamada. */
+export const IDENTIDAD_JURADO = { nacimiento: '12-05-1980', comuna: 'Providencia' } as const
+
+const BLOQUE_JURADO = { hora: '09:30', pabellon: 'Pabellón 2', especialidad: 'Cirugía general', duracion: 60 } as const
+
+// Ruta provisional: el contrato de API lo define el backend. Ajustar cuando esté acordado.
+const RUTA_LLAMADA_DEMO = '/api/demo/llamada'
+
+/** Día 1 del escenario: el próximo día hábil si tiene cirugías; si no, el primer día con datos (igual que el tablero). */
+function diaDemo(s: Estado): string {
+  const prox = nextWorkday()
+  return s.filas.some((f) => f.fecha === prox) ? prox : s.filas[0]?.fecha || prox
+}
+
+/** URL del backend local, solo si apunta a este equipo. */
+function apiLocal(): string | null {
+  const url: unknown = import.meta.env.VITE_API_URL
+  if (typeof url !== 'string' || !url.trim()) return null
+  try {
+    const u = new URL(url)
+    if (!['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)) return null
+    return `${u.origin}${u.pathname.replace(/\/+$/, '')}`
+  } catch {
+    return null
+  }
+}
+
+/** Aviso no bloqueante al backend local; si falla, la simulación sigue igual. */
+function notificarBackend(cuerpo: Record<string, string | number>) {
+  const base = apiLocal()
+  if (!base) return
+  try {
+    fetch(`${base}${RUTA_LLAMADA_DEMO}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }).catch(() => {
+      /* sin backend: sigue la simulación local */
+    })
+  } catch {
+    /* sin backend: sigue la simulación local */
+  }
+}
+
+/**
+ * Deja a la persona del jurado en el cupo de las 09:30 en Pabellón 2 del día 1
+ * y la llama de inmediato. Si la fila ya se había probado, limpia sus alertas,
+ * reemplazos y compromisos antes de volver a llamar.
+ */
+export function inyectarJuradoYLlamar(input: JuradoInput): { ok: boolean; filaId: string; mensaje: string } {
+  const nombre = input.nombre.trim().replace(/\s+/g, ' ')
+  const telefono = parseTelefono(input.telefono)
+  if (!nombre) return { ok: false, filaId: '', mensaje: 'Escribe el nombre de la persona que recibirá la llamada.' }
+  if (!telefono) return { ok: false, filaId: '', mensaje: 'El teléfono debe tener 9 dígitos y empezar con 9, por ejemplo +56 9 0000 0101.' }
+  const escenario: EscenarioDemo = input.escenario ?? 'riesgo_anticoagulante'
+
+  const s0 = getState()
+  const fecha = diaDemo(s0)
+  if (s0.jornadasCerradas.includes(fecha)) return { ok: false, filaId: '', mensaje: `La jornada del ${fechaLarga(fecha).toLowerCase()} está cerrada. Reábrela para llamar.` }
+  const existente = s0.filas.find((f) => f.fecha === fecha && f.hora === BLOQUE_JURADO.hora && f.pabellon === BLOQUE_JURADO.pabellon)
+  const filaId = existente?.id ?? uid()
+
+  setState((s) => {
+    const previa = s.filas.find((f) => f.id === filaId)
+    const base = previa ?? nuevaFila({ id: filaId })
+    const fila: Fila = {
+      ...base,
+      fecha,
+      ...BLOQUE_JURADO,
+      paciente: nombre,
+      telefono,
+      ...IDENTIDAD_JURADO,
+      indicaciones: base.indicaciones || `${AYUNO} Traer exámenes de sangre.`,
+      escenarioDemo: escenario,
+      estadoContacto: 'pendiente',
+      estadoCirugia: 'programada',
+      estadoCupo: 'asignado',
+      intentos: 0,
+      proximoIntento: null,
+      original: null,
+      avisoCambio: null,
+      actualizado: ahora(),
+    }
+    return {
+      ...s,
+      filas: previa ? s.filas.map((f) => (f.id === filaId ? fila : f)) : [...s.filas, fila],
+      // Lo que quedaba en vuelo o incierto de una prueba anterior no bloquea la nueva llamada.
+      intentos: s.intentos.map((i) =>
+        i.filaId === filaId && ['programado', 'marcando', 'en_curso', 'incierto'].includes(i.estado)
+          ? { ...i, estado: 'cancelado' as const, fin: i.fin ?? ahora(), estadoVoz: null, accionActual: null }
+          : i,
+      ),
+      alertas: s.alertas.filter((a) => a.filaId !== filaId),
+      reemplazos: s.reemplazos.filter((r) => r.filaId !== filaId),
+      // Asignación única: quien quedó comprometido con este cupo en otra prueba lo libera.
+      candidatos: s.candidatos.map((c) => (c.compromiso === filaId ? { ...c, compromiso: null } : c)),
+      eventos: [
+        ...s.eventos,
+        evento('sistema', 'Coordinación', `Prueba en vivo: ${nombre} queda en el cupo de las ${BLOQUE_JURADO.hora} en ${BLOQUE_JURADO.pabellon}. Escenario: ${ETIQUETA_ESCENARIO[escenario].toLowerCase()}.`, filaId),
+      ],
+    }
+  })
+
+  notificarBackend({ filaId, nombre, telefono, escenario, fecha, hora: BLOQUE_JURADO.hora, pabellon: BLOQUE_JURADO.pabellon })
+  const r = llamar(filaId)
+  return { ok: r.ok, filaId, mensaje: r.ok ? `Llamando a ${nombre}: cupo de las ${BLOQUE_JURADO.hora} en ${BLOQUE_JURADO.pabellon}.` : r.mensaje }
+}
+
 // ---------- Avisos de cambio ----------
 
 export function avisarCambio(filaId: string): Respuesta {
@@ -222,18 +505,19 @@ export function avisarCambio(filaId: string): Respuesta {
   const f = s.filas.find((x) => x.id === filaId)
   if (!f) return { ok: false, mensaje: 'La fila ya no existe.' }
   if (intentoActivo(s, filaId)) return { ok: true, mensaje: `Ya hay una llamada en curso con ${f.paciente}.` }
-  const texto = `Le llamo para avisarle un cambio en su cirugía: ahora es el ${fechaLarga(f.fecha).toLowerCase()} a las ${f.hora}, en ${f.pabellon}. Las indicaciones no cambian.`
+  const texto = `Le llamo por un cambio en su cirugía: ahora es el ${fechaLarga(f.fecha).toLowerCase()} a las ${f.hora}, en ${f.pabellon}. Las indicaciones no cambian.`
   const intento = crearIntento(s, { filaId, candidatoId: null, proposito: 'aviso_cambio', destinatario: f.paciente, telefono: f.telefono, numero: 1 })
-  setState((st) => ({ ...st, intentos: [...st.intentos, intento], eventos: [...st.eventos, evento('llamada', 'Agente', `Llama a ${f.paciente} para avisar un cambio de horario.`, filaId)] }))
+  setState((st) => ({ ...st, intentos: [...st.intentos, intento], eventos: [...st.eventos, evento('llamada', 'Eloísa', `Llama a ${f.paciente} para avisar un cambio de horario.`, filaId)] }))
   later(T_MARCAR, () => {
     if (!vigente(intento.id)) return
     const res = conversacionAviso(f.paciente, f.nacimiento, f.comuna, texto)
     reproducir(intento.id, res.lineas, () => {
+      if (!vigente(intento.id)) return
       setState((st) => ({
         ...st,
         intentos: st.intentos.map((i) => (i.id === intento.id ? { ...i, estado: 'completado', fin: ahora(), resultado: 'informado', datos: res.datos } : i)),
         filas: st.filas.map((x) => (x.id === filaId ? { ...x, avisoCambio: 'hecho' } : x)),
-        eventos: [...st.eventos, evento('llamada', 'Agente', `${f.paciente} recibió el aviso del cambio.`, filaId)],
+        eventos: [...st.eventos, evento('llamada', 'Eloísa', `${f.paciente} recibió el aviso del cambio.`, filaId)],
       }))
     })
   })
@@ -247,18 +531,34 @@ function avisarOriginal(r: Reemplazo, cupo: Fila) {
   later(T_MARCAR, () => {
     if (!vigente(intento.id)) return
     // Sin datos clínicos: solo el cambio y que queda pendiente de reagendar.
-    const res = conversacionAviso(r.original.paciente, r.original.nacimiento, r.original.comuna, 'Le llamo para avisarle que su hora quirúrgica se reasignó. Usted mantiene su lugar en la lista y coordinación le llamará para reagendar.')
+    const res = conversacionAviso(r.original.paciente, r.original.nacimiento, r.original.comuna, 'Le aviso que su hora quirúrgica se reasignó. Mantiene su lugar en la lista y coordinación le llamará para reagendar.')
     reproducir(intento.id, res.lineas, () => {
+      if (!vigente(intento.id)) return
       setState((st) => ({
         ...st,
         intentos: st.intentos.map((i) => (i.id === intento.id ? { ...i, estado: 'completado', fin: ahora(), resultado: 'informado', datos: res.datos } : i)),
-        eventos: [...st.eventos, evento('llamada', 'Agente', `${r.original.paciente} recibió el aviso: su hora se reasignó y queda pendiente de reagendar.`, cupo.id)],
+        eventos: [...st.eventos, evento('llamada', 'Eloísa', `${r.original.paciente} recibió el aviso: su hora se reasignó y queda pendiente de reagendar.`, cupo.id)],
       }))
     })
   })
 }
 
 // ---------- Sondeo, aprobación y citación ----------
+
+/** Compatibilidad determinista de un candidato con un cupo: seis criterios, cada uno pesa lo mismo. */
+export function compatibilidadCandidato(f: Fila, c: Candidato, s: Estado = getState()): { porcentaje: number; compatible: boolean; razones: string[] } {
+  const criterios = criteriosCandidato(f, c, s)
+  const cumplidos = criterios.filter((x) => x.ok)
+  const fallidos = criterios.filter((x) => !x.ok)
+  const otroCompromiso = !!c.compromiso && c.compromiso !== f.id
+  return {
+    porcentaje: Math.round((cumplidos.length / criterios.length) * 100),
+    // Asignación única: con otro compromiso activo no se puede aprobar aunque calce.
+    compatible: !fallidos.length && !otroCompromiso,
+    // Primero lo que impide la asignación, luego lo que calza.
+    razones: [...(otroCompromiso ? ['Ya tiene otro cupo asignado'] : []), ...fallidos.map((x) => x.razon), ...cumplidos.map((x) => x.razon)],
+  }
+}
 
 export function sondear(reemplazoId: string): Respuesta {
   const s = getState()
@@ -267,13 +567,16 @@ export function sondear(reemplazoId: string): Respuesta {
   const f = s.filas.find((x) => x.id === r.filaId)
   if (!f) return { ok: false, mensaje: 'El cupo ya no existe.' }
   if (r.aprobado) return { ok: false, mensaje: 'Este cupo ya tiene un reemplazo aprobado.' }
+  if (r.estado === 'ratificado' || r.estado === 'cerrado_original') return { ok: false, mensaje: 'Este caso ya está cerrado.' }
+  // Idempotente: el sondeo automático y el botón no abren dos rondas en paralelo.
+  if (r.estado === 'sondeando') return { ok: true, mensaje: 'Ya se está consultando disponibilidad para este cupo.' }
   const { elegibles } = elegibilidad(f, s)
   const cola = elegibles.filter((c) => !r.respuestas[c.id] || ['pendiente', 'sin_contacto'].includes(r.respuestas[c.id]))
   if (!cola.length) return { ok: false, mensaje: 'No quedan candidatos elegibles por consultar.' }
   setState((st) => ({
     ...st,
     reemplazos: st.reemplazos.map((x) => (x.id === reemplazoId ? { ...x, estado: 'sondeando' } : x)),
-    eventos: [...st.eventos, evento('llamada', 'Agente', `Consulta disponibilidad a ${cola.length} ${cola.length === 1 ? 'candidato' : 'candidatos'} para el cupo de ${f.hora} en ${f.pabellon}, en orden de prioridad.`, f.id)],
+    eventos: [...st.eventos, evento('llamada', 'Eloísa', `Consulta disponibilidad a ${cola.length} ${cola.length === 1 ? 'candidato' : 'candidatos'} para el cupo de ${f.hora} en ${f.pabellon}, en orden de prioridad.`, f.id)],
   }))
   const siguiente = (idx: number) => {
     const st = getState()
@@ -322,7 +625,7 @@ function sondearUno(reemplazoId: string, c: Candidato, alTerminar: () => void) {
         no_disponible: 'no tiene disponibilidad',
         sin_contacto: 'no contesta',
       }
-      setState((st) => ({ ...st, eventos: [...st.eventos, evento('llamada', 'Agente', `Sondeo: ${c.nombre} ${texto[v]}.`, cupo.id)] }))
+      setState((st) => ({ ...st, eventos: [...st.eventos, evento('llamada', 'Eloísa', `Sondeo: ${c.nombre} ${texto[v]}.`, cupo.id)] }))
       alTerminar()
     })
   })
@@ -370,7 +673,7 @@ function citar(reemplazoId: string) {
   if (intentoActivo(s, cupo.id, c.id)) return
   const previos = s.intentos.filter((i) => i.candidatoId === c.id && i.proposito === 'citacion' && i.filaId === cupo.id).length
   const intento = crearIntento(s, { filaId: cupo.id, candidatoId: c.id, proposito: 'citacion', destinatario: c.nombre, telefono: c.telefono, numero: previos + 1 })
-  setState((st) => ({ ...st, intentos: [...st.intentos, intento], eventos: [...st.eventos, evento('llamada', 'Agente', `Llama a ${c.nombre} para citarle (intento ${previos + 1}).`, cupo.id)] }))
+  setState((st) => ({ ...st, intentos: [...st.intentos, intento], eventos: [...st.eventos, evento('llamada', 'Eloísa', `Llama a ${c.nombre} para citarle (intento ${previos + 1}).`, cupo.id)] }))
   later(T_MARCAR, () => {
     if (!vigente(intento.id)) return
     const res = conversacionCitacion(c, ultimoDigito(c.telefono), cupo)
@@ -387,7 +690,7 @@ function citar(reemplazoId: string) {
       else if (res.resultado === 'declina') cerrarOferta(reemplazoId, `${c.nombre} declina la citación`)
       else {
         const venc = rr.citacionVence ? new Date(rr.citacionVence).getTime() : 0
-        setState((st) => ({ ...st, eventos: [...st.eventos, evento('llamada', 'Agente', `Sin contacto con ${c.nombre} para la citación. ${Date.now() < venc ? `Reintenta antes del plazo (${horaDe(rr.citacionVence)}).` : ''}`, cupo.id)] }))
+        setState((st) => ({ ...st, eventos: [...st.eventos, evento('llamada', 'Eloísa', `Sin contacto con ${c.nombre} para la citación. ${Date.now() < venc ? `Reintenta antes del plazo (${horaDe(rr.citacionVence)}).` : ''}`, cupo.id)] }))
         if (Date.now() < venc) later(Math.min(15000, Math.max(4000, (venc - Date.now()) / 2)), () => citar(reemplazoId))
       }
     })
@@ -407,7 +710,7 @@ function cerrarOferta(reemplazoId: string, motivo: string) {
   setState((st) => ({
     ...st,
     candidatos: st.candidatos.map((c) => (c.id === cerrada ? { ...c, compromiso: null } : c.id === sig ? { ...c, compromiso: r.filaId } : c)),
-    intentos: st.intentos.map((i) => (i.candidatoId === cerrada && i.filaId === r.filaId && (i.estado === 'marcando' || i.estado === 'en_curso') ? { ...i, estado: 'cancelado' } : i)),
+    intentos: st.intentos.map((i) => (i.candidatoId === cerrada && i.filaId === r.filaId && (i.estado === 'marcando' || i.estado === 'en_curso') ? { ...i, estado: 'cancelado', estadoVoz: null, accionActual: null } : i)),
     reemplazos: st.reemplazos.map((x) =>
       x.id === reemplazoId
         ? { ...x, ofertasCerradas: cerradas, ofertaActual: sig, estado: sig ? 'citando' : 'agotado', citacionVence: sig ? new Date(Date.now() + st.config.plazoCitacionMin * 60000).toISOString() : null }
@@ -445,6 +748,7 @@ function ratificar(reemplazoId: string) {
             proximoIntento: null,
             original: { paciente: r.original.paciente, telefono: r.original.telefono },
             avisoCambio: null,
+            escenarioDemo: undefined,
             actualizado: ahora(),
           }
         : x,
@@ -514,7 +818,7 @@ export function iniciarSimulacion() {
     const filasRevision = new Set(confirmaciones.map((i) => i.filaId))
     return {
       ...s,
-      intentos: s.intentos.map((i) => (ids.has(i.id) ? { ...i, estado: i.proposito === 'confirmacion' ? 'incierto' : 'cancelado' } : i)),
+      intentos: s.intentos.map((i) => (ids.has(i.id) ? { ...i, estado: i.proposito === 'confirmacion' ? 'incierto' : 'cancelado', estadoVoz: null, accionActual: null } : i)),
       filas: s.filas.map((f) => (filasRevision.has(f.id) ? { ...f, estadoContacto: 'revision' } : f)),
       reemplazos: s.reemplazos.map((r) =>
         r.estado === 'sondeando'
@@ -559,6 +863,7 @@ function tick() {
           eventos: [...st.eventos, ...vencidas.map((f) => evento('alerta', 'Sistema', `Corte de las ${st.config.corte}: ${f.paciente} queda no confirmada y su cupo en riesgo.`, f.id))],
         }
       })
+      vencidas.forEach((f) => programarSondeo(f.id))
     }
   }
   // Plazo de citación vencido: se avanza al siguiente suplente.

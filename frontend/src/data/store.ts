@@ -5,7 +5,7 @@ import { crearEscenario } from './seed'
 // Estado local del tablero. Mientras no exista la API del backend, todo vive
 // en el navegador (localStorage) para que la demo persista al recargar.
 
-const KEY = 'coordinacion-quirurgica:demo:v1'
+const KEY = 'coordinacion-quirurgica:demo:v2'
 
 function load(): Estado {
   try {

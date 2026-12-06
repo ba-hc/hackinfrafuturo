@@ -59,7 +59,7 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
   return (
     <Dialog
       title={titulo}
-      sub={tipo === 'tabla' ? 'Carga un CSV con fecha, hora, pabellón, especialidad, duración, paciente y teléfono de prueba.' : 'Carga un CSV con los pacientes preparados que pueden recibir un cupo liberado.'}
+      sub={tipo === 'tabla' ? 'Fecha, hora, pabellón, especialidad, duración, paciente y teléfono de prueba.' : 'Pacientes que pueden recibir un cupo liberado.'}
       onClose={onClose}
       width={res ? 860 : 620}
       foot={
@@ -83,6 +83,8 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
         <>
           <div
             className={`dropzone${over ? ' is-over' : ''}`}
+            role="group"
+            aria-label="Zona para soltar el archivo CSV"
             onDragOver={(e) => {
               e.preventDefault()
               setOver(true)
@@ -98,9 +100,11 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
             <span className="dropzone__icon">
               <FileSpreadsheet size={28} aria-hidden />
             </span>
-            <strong>Arrastra el archivo CSV aquí</strong>
-            <span className="muted">o</span>
-            <button className="btn btn--primary" data-autofocus onClick={() => input.current?.click()}>
+            <strong>Arrastra el CSV aquí</strong>
+            <span className="muted" style={{ fontSize: 'var(--t-small)' }}>
+              Nada se importa hasta que confirmes.
+            </span>
+            <button className="btn btn--primary" data-autofocus onClick={() => input.current?.click()} style={{ marginTop: 'var(--s-2)' }}>
               <Upload size={16} aria-hidden /> Elegir archivo
             </button>
             <input
@@ -122,27 +126,24 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
             </div>
           )}
           <div className="import-help">
-            <div>
-              <strong>¿No tienes el formato?</strong>
-              <p className="muted">Descarga la plantilla, ábrela en Excel y complétala. Acepta coma o punto y coma.</p>
-            </div>
+            <p className="muted">Coma o punto y coma. También puedes pegar filas desde Excel con <span className="mono">{MOD}+V</span>.</p>
             <button className="btn" onClick={() => descargar(tipo === 'tabla' ? 'plantilla_tabla_quirurgica.csv' : 'plantilla_preparados.csv', tipo === 'tabla' ? plantillaTabla() : plantillaPreparados())}>
-              <Download size={16} aria-hidden /> Descargar plantilla
+              <Download size={16} aria-hidden /> Plantilla
             </button>
           </div>
-          <p className="muted" style={{ fontSize: 'var(--t-small)' }}>
-            ¿Ya lo tienes abierto en Excel? Copia las filas y pégalas directo en la tabla con {MOD}+V.
-          </p>
         </>
       ) : (
         <>
           <div className="import-summary">
             <div className="import-file">
-              <FileSpreadsheet size={18} aria-hidden /> <strong>{archivo}</strong> <span className="muted">· {res.filas.length} filas leídas</span>
+              <FileSpreadsheet size={18} aria-hidden /> <strong>{archivo}</strong>{' '}
+              <span className="muted">
+                · <span className="tnum">{res.filas.length}</span> filas leídas
+              </span>
             </div>
             <div className="filters">
               <span className="chip chip--ok">
-                <CheckCircle2 size={14} aria-hidden /> {res.validas} listas para importar
+                <CheckCircle2 size={14} aria-hidden /> {res.validas} listas
               </span>
               {res.conError > 0 && (
                 <span className="chip chip--bad">
@@ -151,7 +152,7 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
               )}
               {res.duplicadas > 0 && (
                 <span className="chip chip--info">
-                  <CopyCheck size={14} aria-hidden /> {res.duplicadas} ya estaban: no se duplican
+                  <CopyCheck size={14} aria-hidden /> {res.duplicadas} ya estaban
                 </span>
               )}
             </div>
@@ -159,7 +160,7 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
           {res.conError > 0 && (
             <div className="banner banner--warn">
               <AlertCircle size={18} aria-hidden />
-              <span className="banner__text">Las filas con error no se importan. Corrígelas en el archivo y vuelve a cargarlo: las que ya entraron no se duplicarán.</span>
+              <span className="banner__text">Las filas con error no se importan. Corrige el archivo y vuelve a cargarlo; nada se duplica.</span>
               <label className="toggle-inline">
                 <input type="checkbox" className="check" checked={soloErrores} onChange={(e) => setSoloErrores(e.target.checked)} /> Ver solo errores
               </label>
@@ -193,7 +194,7 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
                   const v = f.valor as Fila & Candidato
                   return (
                     <tr key={f.linea} className={f.errores.length ? 'is-error' : f.duplicada ? 'is-dup' : ''}>
-                      <td className="tnum muted">{f.linea}</td>
+                      <td className="mono muted">{f.linea}</td>
                       <td>
                         {f.errores.length ? (
                           <span className="chip chip--bad">
@@ -209,8 +210,8 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
                       </td>
                       {tipo === 'tabla' ? (
                         <>
-                          <td className="tnum">{v.fecha ? fechaCorta(v.fecha) : '—'}</td>
-                          <td className="tnum">{v.hora || '—'}</td>
+                          <td className="mono">{v.fecha ? fechaCorta(v.fecha) : '—'}</td>
+                          <td className="mono">{v.hora || '—'}</td>
                           <td>{v.pabellon || '—'}</td>
                           <td>{v.paciente || '—'}</td>
                         </>

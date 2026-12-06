@@ -1,6 +1,29 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react'
+
+// ---------- Pila de capas ----------
+// Menú y diálogos se apilan. Solo la capa superior responde a Escape y atrapa el foco,
+// así un Confirm abierto sobre otro diálogo se cierra sin cerrar también el de abajo.
+
+const layerStack: number[] = []
+let layerSeq = 0
+
+function useTopLayer() {
+  const id = useRef(0)
+  useEffect(() => {
+    const me = ++layerSeq
+    id.current = me
+    layerStack.push(me)
+    return () => {
+      const i = layerStack.indexOf(me)
+      if (i >= 0) layerStack.splice(i, 1)
+    }
+  }, [])
+  return useCallback(() => id.current !== 0 && layerStack[layerStack.length - 1] === id.current, [])
+}
+
+const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
 // ---------- Menú contextual ----------
 
@@ -19,6 +42,7 @@ export type MenuItem =
 export function Menu({ x, y, items, onClose, label = 'Acciones' }: { x: number; y: number; items: MenuItem[]; onClose: () => void; label?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ x, y })
+  const isTop = useTopLayer()
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -36,8 +60,13 @@ export function Menu({ x, y, items, onClose, label = 'Acciones' }: { x: number; 
       if (ref.current && !ref.current.contains(e.target as Node)) onClose()
     }
     const key = (e: KeyboardEvent) => {
+      if (!isTop()) return
       if (e.key === 'Escape') {
         e.preventDefault()
+        onClose()
+      }
+      if (e.key === 'Tab') {
+        // Un menú no atrapa el foco: al salir con Tab se cierra.
         onClose()
       }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -56,7 +85,7 @@ export function Menu({ x, y, items, onClose, label = 'Acciones' }: { x: number; 
       window.removeEventListener('keydown', key)
       window.removeEventListener('resize', onClose)
     }
-  }, [onClose])
+  }, [onClose, isTop])
 
   return createPortal(
     <div ref={ref} className="menu" role="menu" aria-label={label} style={{ left: pos.x, top: pos.y }} onContextMenu={(e) => e.preventDefault()}>
@@ -120,7 +149,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   {t.action.label}
                 </button>
               )}
-              <button className="btn btn--sm btn--icon" style={{ borderColor: 'transparent' }} aria-label="Cerrar aviso" onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}>
+              <button className="btn btn--sm btn--icon btn--quiet" aria-label="Cerrar aviso" onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}>
                 <X size={16} />
               </button>
             </div>
@@ -134,23 +163,47 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export const useToast = () => useContext(ToastCtx)
 
-// ---------- Capas: diálogo y panel lateral ----------
+// ---------- Capas: diálogo ----------
 
-function useEscape(onClose: () => void) {
+/** Escape cierra y Tab queda dentro de la capa, solo si es la capa superior. */
+function useModalKeys(ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
+  const isTop = useTopLayer()
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) onClose()
+      if (!isTop()) return
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        onClose()
+        return
+      }
+      if (e.key === 'Tab' && ref.current) {
+        const items = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => x.offsetParent !== null || x === document.activeElement)
+        if (!items.length) return
+        const first = items[0]
+        const last = items[items.length - 1]
+        const active = document.activeElement as HTMLElement | null
+        if (!active || !ref.current.contains(active)) {
+          e.preventDefault()
+          first.focus()
+        } else if (e.shiftKey && active === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
     }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
-  }, [onClose])
+  }, [ref, onClose, isTop])
 }
 
 function useFocusReturn(ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
     const el = ref.current
-    const first = el?.querySelector<HTMLElement>('[data-autofocus]') ?? el?.querySelector<HTMLElement>('button, input, select, textarea, [tabindex]:not([tabindex="-1"])')
+    const first = el?.querySelector<HTMLElement>('[data-autofocus]') ?? el?.querySelector<HTMLElement>(FOCUSABLE)
     first?.focus()
     return () => prev?.focus?.()
   }, [ref])
@@ -158,16 +211,31 @@ function useFocusReturn(ref: React.RefObject<HTMLElement | null>) {
 
 export function Dialog({ title, sub, onClose, children, foot, width }: { title: string; sub?: ReactNode; onClose: () => void; children: ReactNode; foot?: ReactNode; width?: number }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEscape(onClose)
+  const uid = useId()
+  const titleId = `${uid}-title`
+  const subId = `${uid}-sub`
+  useModalKeys(ref, onClose)
   useFocusReturn(ref)
   return createPortal(
     <>
       <div className="scrim" onMouseDown={onClose} />
-      <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title" style={width ? ({ '--_w': `${width}px` } as React.CSSProperties) : undefined}>
+      <div
+        ref={ref}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={sub ? subId : undefined}
+        style={width ? ({ '--_w': `${width}px` } as React.CSSProperties) : undefined}
+      >
         <div className="dialog__head">
           <div>
-            <h2 id="dlg-title">{title}</h2>
-            {sub && <p className="muted" style={{ marginTop: 4, fontSize: 'var(--t-small)' }}>{sub}</p>}
+            <h2 id={titleId}>{title}</h2>
+            {sub && (
+              <p id={subId} className="muted" style={{ marginTop: 4, fontSize: 'var(--t-small)' }}>
+                {sub}
+              </p>
+            )}
           </div>
           <button className="btn btn--quiet btn--icon btn--sm" onClick={onClose} aria-label="Cerrar">
             <X size={18} />
@@ -176,28 +244,6 @@ export function Dialog({ title, sub, onClose, children, foot, width }: { title: 
         <div className="dialog__body">{children}</div>
         {foot && <div className="dialog__foot">{foot}</div>}
       </div>
-    </>,
-    document.body,
-  )
-}
-
-export function Drawer({ onClose, head, children, foot, label }: { onClose: () => void; head: ReactNode; children: ReactNode; foot?: ReactNode; label: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEscape(onClose)
-  useFocusReturn(ref)
-  return createPortal(
-    <>
-      <div className="scrim" onMouseDown={onClose} />
-      <aside ref={ref} className="drawer" role="dialog" aria-modal="true" aria-label={label}>
-        <div className="drawer__head">
-          <div style={{ flex: 1, minWidth: 0 }}>{head}</div>
-          <button className="btn btn--quiet btn--icon btn--sm" onClick={onClose} aria-label="Cerrar panel">
-            <X size={18} />
-          </button>
-        </div>
-        <div className="drawer__body">{children}</div>
-        {foot && <div className="drawer__foot">{foot}</div>}
-      </aside>
     </>,
     document.body,
   )

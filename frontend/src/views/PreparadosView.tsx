@@ -36,15 +36,15 @@ export function PreparadosView() {
       <header className="page-head">
         <div className="page-head__title">
           <h1>Pacientes preparados</h1>
-          <p className="page-head__meta">
-            {plural(candidatos.length, 'persona', 'personas')} con preparación para recibir un cupo liberado · {reserva} de reserva
-            {vencidas ? ` · ${plural(vencidas, 'preparación vencida', 'preparaciones vencidas')}` : ''}
-            {comprometidos ? ` · ${comprometidos} con cupo asignado` : ''}
+          <p className="page-head__meta tnum">
+            {plural(candidatos.length, 'persona', 'personas')} · {reserva} de reserva
+            {vencidas ? ` · ${plural(vencidas, 'vencida', 'vencidas')}` : ''}
+            {comprometidos ? ` · ${comprometidos} con cupo` : ''}
           </p>
         </div>
         <div className="page-head__actions">
           <button className="btn btn--primary" onClick={() => setImportar(true)}>
-            <FileUp size={16} aria-hidden /> Importar preparados
+            <FileUp size={16} aria-hidden /> Importar CSV
           </button>
         </div>
       </header>
@@ -63,13 +63,13 @@ export function PreparadosView() {
         <span className="toolbar__spacer" />
         <div className="search">
           <Search size={16} aria-hidden />
-          <input className="input" type="search" placeholder="Buscar por nombre o teléfono" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar preparados" />
+          <input className="input" type="search" placeholder="Nombre o teléfono" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar preparados" />
         </div>
         <div className="btn-group">
           <button className="btn btn--icon" onClick={() => undo()} disabled={!hist.canUndo} aria-label="Deshacer" title={`Deshacer (${MOD}+Z)`}>
             <Undo2 size={17} />
           </button>
-          <button className="btn btn--icon" onClick={() => redo()} disabled={!hist.canRedo} aria-label="Rehacer" title="Rehacer">
+          <button className="btn btn--icon" onClick={() => redo()} disabled={!hist.canRedo} aria-label="Rehacer" title={`Rehacer (${MOD}+Shift+Z)`}>
             <Redo2 size={17} />
           </button>
         </div>
@@ -99,7 +99,7 @@ export function PreparadosView() {
           toast(ids.length === 1 ? 'Preparado eliminado.' : `${ids.length} preparados eliminados.`, { tone: 'ok', action: { label: 'Deshacer', run: () => undo() } })
         }}
         newRow={() => nuevoCandidato(esp !== 'todas' ? { especialidad: esp } : {})}
-        newRowLabel="Escribe aquí para agregar una persona preparada"
+        newRowLabel="Agregar persona preparada"
         onUndo={() => undo()}
         onRedo={() => redo()}
         onNotice={(m, tone) => toast(m, { tone: tone === 'bad' ? 'bad' : 'ok' })}

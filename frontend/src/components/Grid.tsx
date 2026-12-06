@@ -51,6 +51,8 @@ export interface GridProps<R> {
   empty?: ReactNode
   focusRowId?: string | null
   sumLabel?: (key: string, total: number) => string | null
+  /** Avisa cuando cambia la fila de la celda activa (null en la fila nueva o sin filas). */
+  onActiveRowChange?: (row: R | null) => void
 }
 
 type Pos = { r: number; c: number }
@@ -182,6 +184,19 @@ export function Grid<R>(props: GridProps<R>) {
   }, [props.focusRowId, rows, rowId])
 
   const rowAt = (r: number): R | null => (r < rows.length ? rows[r] : null)
+
+  // Notificar la fila activa solo cuando cambia su id (o pasa a null), sin renders extra.
+  const lastActiveId = useRef<string | null | undefined>(undefined)
+  const onActiveRowChange = props.onActiveRowChange
+  useEffect(() => {
+    if (!onActiveRowChange) return
+    const row = active.r < rows.length ? rows[active.r] : null
+    const id = row ? rowId(row) : null
+    if (id === lastActiveId.current) return
+    lastActiveId.current = id
+    onActiveRowChange(row)
+  }, [active.r, rows, rowId, onActiveRowChange])
+
   const isGhost = (r: number) => canCreate && r === rows.length
 
   const editable = (_r: number, c: number) => {

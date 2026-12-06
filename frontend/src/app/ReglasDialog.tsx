@@ -32,7 +32,7 @@ export function ReglasDialog() {
   return (
     <Dialog
       title="Reglas de llamadas"
-      sub="Ventana, reintentos y plazos de la jornada. Se aplican desde el próximo intento."
+      sub="Se aplican desde el próximo intento."
       onClose={close}
       width={620}
       foot={
@@ -65,7 +65,7 @@ export function ReglasDialog() {
         <label className="field">
           <span className="field__label">Hora de corte de hoy</span>
           <input className="input" type="time" value={config.corte} onChange={(e) => actualizarConfig({ corte: e.target.value })} />
-          <span className="field__hint">Después del corte, quien no contestó queda no confirmado.</span>
+          <span className="field__hint">Después, quien no contestó queda no confirmado.</span>
         </label>
         <label className="field">
           <span className="field__label">Plazo para responder una citación</span>
@@ -76,31 +76,33 @@ export function ReglasDialog() {
               </option>
             ))}
           </select>
-          <span className="field__hint">Si vence, el cupo pasa al siguiente suplente aprobado.</span>
+          <span className="field__hint">Si vence, pasa al siguiente suplente aprobado.</span>
         </label>
       </div>
 
       <label className="toggle-row">
         <input type="checkbox" className="switch" checked={config.camasDisponibles} onChange={(e) => actualizarConfig({ camasDisponibles: e.target.checked })} />
         <span>
-          <strong>Hay cama disponible en el escenario</strong>
+          <strong>Hay cama disponible</strong>
           <span className="muted" style={{ display: 'block', fontSize: 'var(--t-small)' }}>
-            Candidatos que requieren cama solo son elegibles si está activado.
+            Necesario para candidatos que requieren cama.
           </span>
         </span>
       </label>
 
-      <div className="panel" style={{ padding: 'var(--s-4) var(--s-5)' }}>
-        <h3 style={{ marginBottom: 'var(--s-2)' }}>Cómo responde la simulación</h3>
+      <section aria-labelledby="reglas-sim">
+        <h3 id="reglas-sim" style={{ marginBottom: 'var(--s-1)' }}>
+          Respuestas simuladas
+        </h3>
         <p className="muted" style={{ fontSize: 'var(--t-small)', marginBottom: 'var(--s-3)' }}>
-          Mientras no esté conectado el backend, el último dígito del teléfono de prueba decide qué contesta la persona.
+          Sin backend, el último dígito del teléfono de prueba decide la respuesta.
         </p>
         <table className="mini-table">
           <thead>
             <tr>
-              <th>Último dígito</th>
+              <th>Dígito</th>
               <th>Confirmación</th>
-              <th>Sondeo de reemplazo</th>
+              <th>Sondeo</th>
             </tr>
           </thead>
           <tbody>
@@ -126,7 +128,7 @@ export function ReglasDialog() {
             </tr>
             <tr>
               <td className="mono">8</td>
-              <td>Alerta: anticoagulante</td>
+              <td>Cupo en riesgo: anticoagulante</td>
               <td>Disponible</td>
             </tr>
             <tr>
@@ -136,12 +138,12 @@ export function ReglasDialog() {
             </tr>
             <tr>
               <td className="mono">0</td>
-              <td>Riesgo grave (texto de prueba)</td>
+              <td>Revisión prioritaria (texto de prueba)</td>
               <td>No disponible</td>
             </tr>
           </tbody>
         </table>
-      </div>
+      </section>
 
       <div style={{ display: 'flex', gap: 'var(--s-2)', flexWrap: 'wrap' }}>
         <button
@@ -154,10 +156,10 @@ export function ReglasDialog() {
             toast(`Corte fijado a las ${hh}:${mm}. Quien estaba en reintento queda no confirmado.`, { tone: 'ok' })
           }}
         >
-          <Scissors size={16} aria-hidden /> Aplicar el corte ahora
+          <Scissors size={16} aria-hidden /> Cortar ahora
         </button>
         <button className="btn btn--danger" onClick={() => setReset(true)}>
-          <RotateCcw size={16} aria-hidden /> Restablecer datos de demostración
+          <RotateCcw size={16} aria-hidden /> Restablecer demo
         </button>
       </div>
 

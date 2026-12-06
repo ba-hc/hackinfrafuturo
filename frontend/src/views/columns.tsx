@@ -79,20 +79,33 @@ const entero =
     return Number.isInteger(n) && n >= min && n <= max ? { ok: true, patch: { [key]: n } as Partial<R> } : { ok: false, mensaje: `Escribe un número entre ${min} y ${max}.` }
   }
 
-interface AccionesFila {
+export interface AccionesFila {
   onLlamar: (f: Fila) => void
   onAvisar: (f: Fila) => void
   onAbrir: (f: Fila) => void
   intentosMax: number
 }
 
-export function columnasTabla(semana: boolean, acc: AccionesFila): GridColumn<Fila>[] {
+/** "Pabellón 1" → "Pab. 1", "Pabellón CMA" → "CMA". Solo para mostrar; el valor editable no cambia. */
+function pabCorto(p: string): string {
+  if (!p) return ''
+  if (/cma/i.test(p)) return 'CMA'
+  return p.replace(/^pabell[oó]n\s*/i, 'Pab. ')
+}
+
+/**
+ * Columnas de la tabla principal. Por defecto solo las seis esenciales, para que
+ * quepa sin scroll horizontal junto a la consola de Eloísa. Con `mostrarMas`
+ * aparecen duración, indicaciones, nacimiento y comuna; todas siguen funcionando
+ * en la importación CSV y en el pegado.
+ */
+export function columnasTabla(semana: boolean, acc: AccionesFila, mostrarMas = false): GridColumn<Fila>[] {
   const cols: GridColumn<Fila>[] = []
   if (semana)
     cols.push({
       key: 'fecha',
       title: 'Fecha',
-      width: 116,
+      width: 104,
       get: (f) => (f.fecha ? fechaCorta(f.fecha) : ''),
       display: (f) => (f.fecha ? <span className="scell__text tnum"><span className="muted">{diaSemana(f.fecha).split(' ')[0]}</span> {fechaCorta(f.fecha).slice(0, 5)}</span> : ''),
       parse: fecha<Fila>('fecha'),
@@ -100,32 +113,46 @@ export function columnasTabla(semana: boolean, acc: AccionesFila): GridColumn<Fi
       sortValue: (f) => `${f.fecha} ${f.hora}`,
     })
   cols.push(
-    { key: 'hora', title: 'Hora', width: 84, align: 'right', get: (f) => f.hora, parse: hora<Fila>('hora'), hint: 'HH:MM, por ejemplo 08:30', placeholder: '--:--', sortValue: (f) => (f.hora ? minutos(f.hora) : 9999) },
-    { key: 'pabellon', title: 'Pabellón', width: 134, options: PABELLONES, get: (f) => f.pabellon, parse: opcion<Fila>('pabellon', PABELLONES, 'pabellón'), hint: 'Escribe 1, 2, 3, 4 o CMA' },
-    { key: 'especialidad', title: 'Especialidad', width: 176, options: ESPECIALIDADES, get: (f) => f.especialidad, parse: opcion<Fila>('especialidad', ESPECIALIDADES, 'especialidad'), hint: 'Escribe las primeras letras' },
-    { key: 'duracion', title: 'Duración', width: 96, align: 'right', get: (f) => (f.duracion != null ? String(f.duracion) : ''), display: (f) => (f.duracion != null ? <span className="scell__text tnum">{f.duracion} <span className="muted">min</span></span> : ''), parse: duracion<Fila>('duracion'), hint: 'Minutos, por ejemplo 90', sortValue: (f) => f.duracion ?? 0 },
+    { key: 'hora', title: 'Hora', width: 64, align: 'right', mono: true, get: (f) => f.hora, parse: hora<Fila>('hora'), hint: 'HH:MM, por ejemplo 08:30', placeholder: '--:--', sortValue: (f) => (f.hora ? minutos(f.hora) : 9999) },
+    {
+      key: 'pabellon',
+      title: 'Pabellón',
+      width: 92,
+      options: PABELLONES,
+      get: (f) => f.pabellon,
+      display: (f) => (f.pabellon ? <span className="scell__text" title={f.pabellon}>{pabCorto(f.pabellon)}</span> : ''),
+      parse: opcion<Fila>('pabellon', PABELLONES, 'pabellón'),
+      hint: 'Escribe 1, 2, 3, 4 o CMA',
+    },
+    { key: 'especialidad', title: 'Especialidad', width: 134, options: ESPECIALIDADES, get: (f) => f.especialidad, parse: opcion<Fila>('especialidad', ESPECIALIDADES, 'especialidad'), hint: 'Escribe las primeras letras' },
+  )
+  if (mostrarMas)
+    cols.push({ key: 'duracion', title: 'Duración', width: 76, align: 'right', mono: true, get: (f) => (f.duracion != null ? String(f.duracion) : ''), display: (f) => (f.duracion != null ? <span className="scell__text tnum">{f.duracion} <span className="muted">min</span></span> : ''), parse: duracion<Fila>('duracion'), hint: 'Minutos, por ejemplo 90', sortValue: (f) => f.duracion ?? 0 })
+  cols.push(
     {
       key: 'paciente',
       title: 'Paciente',
-      width: 230,
-      minWidth: 140,
+      width: 196,
+      minWidth: 160,
+      flex: true,
       get: (f) => f.paciente,
       parse: texto<Fila>('paciente'),
       hint: 'Nombre y apellidos (datos sintéticos)',
       display: (f) => (
         <span className="cell-name">
           <span className="scell__text">{f.paciente}</span>
-          <button className="cell-open" aria-label={`Ver detalle de ${f.paciente || 'la fila'}`} title="Ver detalle" onClick={() => acc.onAbrir(f)} tabIndex={-1}>
+          <button className="cell-open" aria-label={`Ver ${f.paciente || 'la fila'} en el panel de Eloísa`} title="Ver en el panel" onClick={() => acc.onAbrir(f)} tabIndex={-1}>
             <PanelRightOpen size={15} aria-hidden />
           </button>
         </span>
       ),
     },
+    { key: 'telefono', title: 'Teléfono', width: 138, mono: true, get: (f) => f.telefono, parse: telefono<Fila>('telefono'), hint: 'Teléfono de prueba: +56 9 0000 0000' },
     {
       key: 'estado',
       title: 'Estado',
-      width: 228,
-      minWidth: 180,
+      width: 176,
+      minWidth: 168,
       get: (f) => textoEstadoFila(f),
       activate: (f) => acc.onAbrir(f),
       display: (f) => {
@@ -154,11 +181,13 @@ export function columnasTabla(semana: boolean, acc: AccionesFila): GridColumn<Fi
       },
       sortValue: (f) => textoEstadoFila(f),
     },
-    { key: 'telefono', title: 'Teléfono de prueba', width: 168, mono: true, get: (f) => f.telefono, parse: telefono<Fila>('telefono'), hint: '+56 9 0000 0000' },
-    { key: 'nacimiento', title: 'Nacimiento', width: 124, align: 'right', get: (f) => f.nacimiento, parse: fecha<Fila>('nacimiento', false), hint: 'dd-mm-aaaa (dato ficticio de identidad)' },
-    { key: 'comuna', title: 'Comuna', width: 150, get: (f) => f.comuna, parse: texto<Fila>('comuna'), hint: 'Dato ficticio de identidad' },
-    { key: 'indicaciones', title: 'Indicaciones del guion', width: 280, minWidth: 160, flex: true, get: (f) => f.indicaciones, parse: texto<Fila>('indicaciones'), hint: 'Lo que el agente repetirá: ayuno, medicamentos, qué traer' },
   )
+  if (mostrarMas)
+    cols.push(
+      { key: 'indicaciones', title: 'Indicaciones', width: 220, minWidth: 180, flex: true, get: (f) => f.indicaciones, parse: texto<Fila>('indicaciones'), hint: 'Lo que Eloísa repetirá: ayuno, medicamentos, qué traer' },
+      { key: 'nacimiento', title: 'Nacimiento', width: 110, align: 'right', mono: true, get: (f) => f.nacimiento, parse: fecha<Fila>('nacimiento', false), hint: 'dd-mm-aaaa (dato ficticio de identidad)' },
+      { key: 'comuna', title: 'Comuna', width: 126, get: (f) => f.comuna, parse: texto<Fila>('comuna'), hint: 'Dato ficticio de identidad' },
+    )
   return cols
 }
 
