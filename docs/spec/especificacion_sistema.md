@@ -3,10 +3,10 @@
 **Estado:** propuesta, por confirmar. Fecha: 2026-12-05. Versión 2, corregida tras una revisión independiente.
 **Qué es:** agentes de voz que confirman cada cirugía programada en un hospital público y, cuando un cupo se cae, consiguen un reemplazo listo antes de que el pabellón quede vacío.
 **Para quién es este documento:** el equipo que lo va a construir y quien tenga que evaluarlo en el hospital.
-**Diagramas:** `flujo_definitivo.png` y `arquitectura.png`, en esta misma carpeta.
+**Diagramas:** [arquitectura de software](arquitectura.png) y [flujo de referencia del hospital público](flujo_definitivo.png).
 
 Marcas de alcance: **[D]** demo de la hackatón, **[P]** piloto en un hospital, **[H]** hoja de ruta.
-Las referencias EV-, R- y H- apuntan a `registros/`, en esta misma carpeta. Las metas numéricas son propuestas del equipo, no mediciones.
+Las referencias EV- y H- apuntan a [evidencias](registros/evidencias.csv) e [hipótesis](registros/hipotesis.csv). Las metas numéricas son propuestas del equipo, no mediciones.
 
 Supone:
 - El hospital tiene reunión de tabla semanal y diaria, como pide la orientación del Minsal (EV-021). No se ha confirmado con ningún hospital.
@@ -41,7 +41,7 @@ Sistemas externos: telefonía, proveedor de voz, proveedor del modelo de lenguaj
 
 ---
 
-## 2. Flujo definitivo
+## 2. Flujo de referencia
 
 ### 2.1 Etapas
 
@@ -199,40 +199,11 @@ stateDiagram-v2
 
 ---
 
-## 3. Reglas de negocio
+## 3. Configuración institucional
 
-La columna «Tipo» separa lo que dice una norma leída de lo que es decisión nuestra. Las decisiones propias falta validarlas con el hospital.
+El orquestador evalúa una versión aprobada del protocolo y de la política del prestador. La configuración cubre horarios y reintentos, filtros de elegibilidad, prioridad, motivos de descarte, roles decisores y conservación de registros. Cada decisión que aplica una política registra su versión y el motivo.
 
-| # | Regla | Tipo | Respaldo |
-|---|---|---|---|
-| RN-01 | La reserva del mismo día no supera el 10 % de la programación. Excluye a personas mayores, rurales, con diabetes, dependientes de cuidados, menores de 2 años, con condiciones de salud mental, con preparaciones especiales y cirugías largas o complejas. | Norma | EV-022 |
-| RN-02 | La reserva que no se opera queda programada y con prioridad en la tabla de la semana siguiente. No vuelve a quedar en reserva (esto último es lectura nuestra). | Norma | EV-022 |
-| RN-03 | El tope de 10 % no rige para reemplazos aprobados en la reunión diaria: salen de pacientes preparados, suspendidos anteriores y hospitalizados. | Lectura nuestra de la norma | R-012 |
-| RN-04 | La confirmación se hace entre 24 y 72 horas hábiles antes (recomendación de la guía). «No confirmado al corte» significa que no hubo contacto efectivo antes de la reunión diaria. Propuesta: al menos tres intentos, en horarios distintos, uno fuera de horario hábil, a todos los teléfonos del paciente y de su cuidador, en tantos días distintos como permita el plazo. | El plazo es norma; el corte y sus intentos, decisión propia | EV-023 |
-| RN-05 | Declarar a alguien «no contactable» exige tres intentos en días y horarios distintos y lo hace una persona. El agente nunca lo declara. | Norma | Orientación de contactabilidad, pág. 50 |
-| RN-06 | Lo que registra el agente nunca respalda por sí solo una salida de lista ni una excepción o cierre de garantía GES. | Norma | EV-026 |
-| RN-07 | El agente no decide ni aconseja sobre remedios, ayuno fuera del protocolo o síntomas. Lee el protocolo aprobado y deriva. | Decisión propia; la norma deja esas decisiones a anestesia y a la unidad prequirúrgica | EV-025 |
-| RN-08 | Cada tipo de alerta tiene un rol que decide, fijado en el protocolo. Por defecto: síntomas, embarazo posible, anticoagulantes y otros remedios van a anestesia; acompañante, transporte, exámenes y documentos van a enfermería prequirúrgica. | Lectura nuestra de la norma | EV-025 |
-| RN-09 | Los candidatos a un cupo se ordenan así: primero los suspendidos de días anteriores y la reserva no operada; después los preparados, según el criterio de priorización vigente del hospital. Cada descartado queda con su motivo. Los hospitalizados prioritarios los incorpora la reunión, y eso no es un salto de orden. | Lo primero y lo último son norma; el resto, decisión propia | Orientación de proceso quirúrgico, págs. 21 y 24; EV-029 |
-| RN-10 | Rechazar a un candidato en la reunión exige un motivo de una lista cerrada: cama, insumos, equipo, personal, incompatibilidad clínica o paciente ya no disponible. Cualquier otro motivo es un salto de orden. | Decisión propia | EV-029 |
-| RN-11 | Saltar el orden exige dos firmas de personas distintas y motivo escrito. Si favorece a un funcionario o a su familiar, además la aprobación de la subdirección médica y copia a auditoría. | Decisión propia | EV-029 |
-| RN-12 | Un salto de orden el mismo día en que el hospital suspendió cirugías por causa propia levanta una alarma a auditoría. | Decisión propia | EV-029 |
-| RN-13 | Se puede postergar hasta dos veces, hasta seis meses cada una; en la segunda hay que advertir que la tercera saca de la lista. Nosotros agregamos: desde la segunda, lo gestiona una persona. | Norma | EV-024, EV-034 |
-| RN-14 | Rechazo: hay que explicar las consecuencias. En GES debe constar por escrito. Nosotros agregamos: lo explica una persona. | Norma | EV-024, EV-026 |
-| RN-15 | En GES, la falta de contacto y la falta de confirmación pasan siempre a una persona. | Lectura nuestra de la norma | EV-026 |
-| RN-16 | Cada llamada anuncia al inicio el hospital, que es automática y que se graba. | Decisión propia, más estricta que la guía: su guion automático avisa la grabación al final | EV-023 |
-| RN-17 | No se nombra la cirugía ni el diagnóstico antes de verificar la identidad. Nunca se piden datos bancarios, claves ni códigos. | Lo segundo es norma; lo primero, decisión propia | EV-026 |
-| RN-18 | Por SMS, WhatsApp o correo no viaja ningún dato de salud. | Norma | EV-023 |
-| RN-19 | Ante un riesgo grave, el agente indica ir de inmediato al servicio de urgencia más cercano. | Norma | Orientación de contactabilidad, pág. 17 |
-| RN-20 | Antes de cada llamada se revisa el estado vital registrado. | Decisión propia | EV-032 |
-| RN-21 | Antes de la reunión diaria el agente solo sondea; no cita ni indica ayuno a un reemplazo no aprobado. | Decisión propia, para respetar el orden de la norma | R-013 |
-| RN-22 | Después de la reunión diaria se contacta a todos los pacientes de la tabla definitiva para ratificar fecha, hora y lugar y reforzar las indicaciones. | Norma | Orientación de proceso quirúrgico, pág. 24 |
-| RN-23 | Después de la reunión, el reemplazo automático solo usa lo que la reunión aprobó: los suplentes de ese cupo, en su orden, y la reserva del mismo día. Agotado eso, propone a la jefatura de especialidad y avisa a la de pabellón. | Decisión propia; la norma pide coordinar el reemplazo con la jefatura de especialidad y comunicarlo a la de pabellón | Orientación de proceso quirúrgico, pág. 16; R-013 |
-| RN-24 | Un paciente tiene un solo compromiso activo a la vez: programado, reemplazo aprobado, citado o reserva. | Decisión propia | H-008 |
-| RN-25 | Entre el paciente original y el reemplazo manda la aprobación de la reunión: antes de ella el original recupera su hora; después, la hora es del reemplazo y el original se reagenda con prioridad (2.3). | Decisión propia | R-013 |
-| RN-26 | Audios y transcripciones se guardan 5 años; 15 si respaldan una salida de lista. | Norma | EV-023 |
-
-Las dos orientaciones están en `investigacion/`.
+Las secciones 1 y 2 describen el modelo hospitalario público que se usó para diseñar la referencia. Para una unidad de cirugía mayor ambulatoria privada, las ventanas, los roles y los criterios se validan con el establecimiento antes de configurarlos. Véanse el [flujo y las restricciones del dominio](../discovery/domain.md) y las [fuentes de investigación](investigacion/).
 
 ---
 
@@ -251,16 +222,16 @@ Las dos orientaciones están en `investigacion/`.
 |---|---|---|
 | RF-05 | Crear automáticamente las llamadas de cada etapa según la fecha de cirugía, y unir E4 y E5 en una sola llamada cuando la cirugía cae dentro de las 72 horas hábiles. | [D] |
 | RF-06 | Priorizar el orden de llamada por riesgo operativo (primera cirugía del día, remedios de suspensión larga, garantía por vencer). Esto ordena llamadas, nunca la lista quirúrgica. | [P] |
-| RF-07 | Reintentar según RN-04, variando día, hora y teléfono, y respetando el horario preferido. | [D] |
+| RF-07 | Reintentar dentro de la ventana configurada, variando día, hora y teléfono según la política y el horario preferido. | [D] |
 | RF-08 | Releer la tabla vigente justo antes de marcar; si la cirugía cambió o se suspendió, no llamar con datos viejos. | [D] |
-| RF-09 | Revisar el estado vital antes de marcar (RN-20). | [P] |
-| RF-10 | Atender llamadas entrantes del paciente que devuelve el llamado, retomar su caso y aplicar RN-25. | [P] |
+| RF-09 | Revisar el estado vital registrado antes de marcar. | [P] |
+| RF-10 | Atender llamadas entrantes del paciente que devuelve el llamado, retomar su caso y evaluar la transición de 2.3. | [P] |
 | RF-11 | Enviar un aviso previo sin datos de salud con el número oficial desde el que se llamará. | [P] |
 
 ### Conversación
 | # | Requisito | Alcance |
 |---|---|---|
-| RF-12 | Abrir cada llamada con el anuncio de RN-16 y verificar identidad con dos datos no financieros. | [D] |
+| RF-12 | Identificar al prestador al iniciar la llamada y avisar que es automatizada y se graba. Verificar identidad con dos datos no financieros. | [D] |
 | RF-13 | Distinguir paciente, representante registrado y tercero, y aplicar 2.2. | [D] |
 | RF-14 | Leer solo indicaciones del protocolo vigente y pedir al paciente que repita la indicación clave. | [D] |
 | RF-15 | Clasificar la llamada en uno de los seis resultados con la cita textual que lo respalda. El resultado queda firme solo si la llamada terminó completa y el extractor y el validador coinciden con lo propuesto; si no, cuenta como ambigua. | [D] |
@@ -272,21 +243,21 @@ Las dos orientaciones están en `investigacion/`.
 | # | Requisito | Alcance |
 |---|---|---|
 | RF-19 | Marcar un cupo «en riesgo» apenas hay postergación, suspensión o falta de confirmación al corte. | [D] |
-| RF-20 | Generar la lista de candidatos con el orden de RN-09 y los filtros, mostrando el motivo de cada descarte. | [D] |
+| RF-20 | Generar la lista de candidatos con el orden y los filtros de la política vigente, mostrando el motivo de cada descarte. | [D] |
 | RF-21 | Filtrar «igual por igual»: misma especialidad y bloque, duración compatible, sin cama ni insumos especiales, preparación vigente, y que alcance a cumplir la suspensión de remedios en los días que quedan. | [D] |
 | RF-22 | Sondear candidatos en orden y registrar su disponibilidad condicionada. | [D] |
-| RF-23 | Impedir que dos pacientes queden con el mismo cupo y que un paciente quede con dos compromisos (RN-24). | [D] |
-| RF-24 | Presentar a la reunión diaria, por cada cupo, los candidatos dispuestos en orden. La jefatura de pabellón registra el reemplazo y los suplentes aprobados; cada rechazo lleva un motivo de la lista cerrada (RN-10). | [D] |
+| RF-23 | Impedir que dos pacientes queden con el mismo cupo y que un paciente quede con dos compromisos activos. | [D] |
+| RF-24 | Presentar a la reunión diaria, por cada cupo, los candidatos dispuestos en orden. La jefatura de pabellón registra el reemplazo y los suplentes aprobados; cada rechazo lleva un motivo de la lista cerrada configurada. | [D] |
 | RF-25 | Citar al reemplazo aprobado; si no contesta dentro del plazo definido, citar al suplente siguiente. | [D] |
-| RF-26 | Comparar la tabla diaria definitiva con la versión anterior y contactar a todos sus pacientes: llamada a quien tuvo cambios; ratificación breve al resto (RN-22). | [D] |
-| RF-27 | Aplicar la prioridad entre original y reemplazo (RN-25) y avisar al original reemplazado, sin datos de salud, que llame antes de presentarse. | [D] |
-| RF-28 | Si un cupo cae después de la reunión, usar suplentes y reserva aprobados y avisar a la jefatura; agotados, enviar la propuesta a la jefatura de especialidad (RN-23). | [P] |
+| RF-26 | Comparar la tabla diaria definitiva con la versión anterior y contactar a todos sus pacientes: llamada a quien tuvo cambios; ratificación breve al resto. | [D] |
+| RF-27 | Aplicar la prioridad entre original y reemplazo según 2.3 y avisar al original reemplazado, sin datos de salud, que llame antes de presentarse. | [D] |
+| RF-28 | Si un cupo cae después de la reunión, usar suplentes y reserva aprobados y avisar a la jefatura; agotados, enviar la propuesta a la jefatura de especialidad. | [P] |
 | RF-29 | Sugerir a la reunión cambiar una cirugía con cama bloqueada por cirugías ambulatorias compatibles. | [H] |
 
 ### Alertas y trabajo de las personas
 | # | Requisito | Alcance |
 |---|---|---|
-| RF-30 | Bandeja de alertas por rol según el tipo (RN-08), con cita textual, audio y botones «mantiene» o «suspende». Solo el rol decisor puede cerrarla. | [D] |
+| RF-30 | Bandeja de alertas por rol según el tipo y el protocolo vigente, con cita textual, audio y botones «mantiene» o «suspende». Solo el rol decisor puede cerrarla. | [D] |
 | RF-31 | Bandeja de casos que requieren llamada humana: rechazo, segunda postergación en adelante, GES sin contacto, fallecimiento informado. | [P] |
 | RF-32 | Escalar una alerta no atendida dentro del plazo definido. | [P] |
 | RF-33 | Informe para la reunión diaria: confirmados, no confirmados con sus intentos, alertas abiertas y cupos con candidatos. | [D] |
@@ -327,7 +298,7 @@ Las dos orientaciones están en `investigacion/`.
 | RNF-07 | Seguridad | Pruebas periódicas de manipulación por voz y monitoreo de anomalías. |
 | RNF-08 | Integridad | Registro de solo agregar; ninguna cuenta, tampoco la técnica, puede editar o borrar eventos. Cadena de huellas verificable. |
 | RNF-09 | Trazabilidad | Cualquier decisión se reconstruye en menos de 5 minutos desde la línea de tiempo (meta propuesta). |
-| RNF-10 | Conservación | Retención de 5 y 15 años (RN-26), con bloqueo de borrado si hay reclamo o sumario. |
+| RNF-10 | Conservación | Aplicar el plazo de retención aprobado para el tipo de respaldo y bloquear el borrado cuando haya reclamo o sumario. Referencias: EV-023 y EV-034. |
 | RNF-11 | Disponibilidad | 99,5 % en horario de llamadas (meta propuesta). |
 | RNF-12 | Continuidad | Si cae el proveedor de voz o de modelo, se congelan las campañas y enfermería recibe en menos de 15 minutos la lista manual de las próximas 48 horas (meta propuesta). Si cae la plataforma, se usa la copia diaria de RF-34. Lo hecho a mano se incorpora después al registro. |
 | RNF-13 | Rendimiento | Respuesta del agente en la conversación bajo 1,5 segundos en el percentil 95 (meta propuesta). |
@@ -449,7 +420,7 @@ flowchart TB
 | `candidato` | cupo, paciente, posición en el orden, motivo de descarte, disponibilidad condicionada |
 | `propuesta_reemplazo` | cupo, candidato, posición aprobada (reemplazo, suplente 1, suplente 2…), decisión, motivo de rechazo (lista cerrada), registrada por |
 | `llamada` | paciente, etapa, intento, teléfono, inicio, fin, completa o cortada, versión de guion y protocolo, resultado propuesto, resultado firme, comprensión confirmada |
-| `evento` | id, fecha, actor y tipo de actor, entidad, estado anterior y nuevo, datos, clave de idempotencia única, huella del evento anterior |
+| `evento` | id, fecha, actor y tipo de actor, entidad, estado anterior y nuevo, versión de política si aplica, datos, clave de idempotencia única, huella del evento anterior |
 | `alerta` | llamada, tipo, rol decisor, cita textual, decisión, decidida por, fecha |
 | `salto_orden` | cupo, propuesto por, motivo, conflicto de interés revisado |
 | `firma` | acto firmado (salto de orden, salida de lista, tabla), persona, rol, fecha |
@@ -560,7 +531,7 @@ sequenceDiagram
 
 - **Dos pacientes para un cupo.** La asignación ocurre en una transacción que verifica el estado previo del cupo; la base tiene una restricción única de un asignado activo por cupo. El sondeo no asigna nada; la citación va de a uno, en orden.
 - **Un paciente en dos cupos.** Restricción única de un compromiso activo por paciente. El motor de reglas descarta a quien ya está en la tabla, en reserva o aprobado en otro cupo.
-- **El original reaparece.** La regla RN-25 se evalúa dentro de la misma transacción que cambia el cupo, para que la confirmación tardía y la aprobación del reemplazo no puedan ganar las dos.
+- **El original reaparece.** La transición de 2.3 se evalúa dentro de la misma transacción que cambia el cupo, para que la confirmación tardía y la aprobación del reemplazo no puedan ganar las dos.
 - **Reintentos.** Cada operación lleva clave de idempotencia; repetirla no duplica llamadas, eventos ni asignaciones (H-008).
 - **Carga estimada.** Con 3,1 cirugías por pabellón al día (EV-027), un hospital de 10 pabellones programa unas 155 cirugías a la semana. Con cuatro a seis contactos por cirugía son entre 600 y 950 intentos semanales; 10 llamadas simultáneas alcanzan (estimación propia, supone 10 pabellones).
 - **Caída de un proveedor.** Un cortacircuito congela las campañas y genera la lista manual para enfermería (RNF-12).
@@ -571,7 +542,7 @@ sequenceDiagram
 ### 7.10 Seguridad
 
 - Identidad del paciente con dos datos no financieros; la cirugía se nombra solo después.
-- Cancelación o postergación: comprobante por otro canal. Se puede deshacer hasta que la reunión apruebe un reemplazo (RN-25). Un tercero nunca libera un cupo.
+- Cancelación o postergación: comprobante por otro canal. Se puede deshacer hasta que la reunión apruebe un reemplazo (2.3). Un tercero nunca libera un cupo.
 - Los proveedores de voz y de modelo procesan la conversación completa (RNF-03). El contexto que se les entrega es el de una sola llamada, sin RUN, ficha ni diagnóstico, y el contrato cubre datos de salud (RNF-04).
 - Salida del modelo validada por esquema; una instrucción anómala del interlocutor termina la llamada o la deriva, con alerta de seguridad.
 - Respuestas clínicas solo desde bloques cerrados del protocolo versionado.
@@ -597,8 +568,8 @@ sequenceDiagram
 |---|---|---|
 | Orquestador en código, no un agente que planifica | Cada cambio de estado debe poder explicarse ante una auditoría (EV-029, EV-030) | Menos flexible; cada regla nueva se programa |
 | Un agente de voz con varios guiones, no varios agentes | Menos latencia y menos fallos; nada que ganar con agentes conversando entre sí | Los guiones crecen y hay que versionarlos bien |
-| Confirmar antes de la reunión diaria y ratificar después | La reunión llega con los problemas ya detectados y los reemplazos conversados; la norma pide el contacto posterior (RN-22) | Dos contactos por paciente en vez de uno |
-| Sondeo antes y citación después de la reunión | Es el orden que fija la norma (R-013) | El reemplazo espera a la reunión |
+| Confirmar antes de la reunión diaria y ratificar después | La reunión llega con los problemas ya detectados y los reemplazos conversados; la guía del modelo público contempla el contacto posterior (EV-021) | Dos contactos por paciente en vez de uno |
+| Sondeo antes y citación después de la reunión | La citación requiere una aprobación registrada | El reemplazo espera a la reunión |
 | La reunión aprueba reemplazo y suplentes | Si el primero no contesta, el sistema sigue solo sin volver a reunir a nadie | La reunión revisa más nombres por cupo |
 | El resultado queda firme al terminar la llamada | Evita que una llamada cortada o mal entendida libere una hora | Unos segundos de espera antes de abrir el cupo |
 | Verificador asíncrono | No frena la llamada ni la demo | Un error fino se detecta después, no durante |

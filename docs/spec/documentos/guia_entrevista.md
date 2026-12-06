@@ -29,7 +29,7 @@
 | Frecuencia | La semana pasada, ¿cuántas cirugías se cayeron en tu pabellón y por qué cada una? | H-006 |
 | El paciente suspendido | A la persona de esa última suspensión, ¿cuándo se la reprogramó? | H-002 (EV-004) |
 | Intentos previos | ¿Han probado algo para esto: recordatorios, WhatsApp, call center, unidad prequirúrgica? ¿Qué pasó? | H-009 |
-| Decisión | La última vez que cambió una herramienta o un proceso en pabellón, ¿quién lo aprobó y cómo se compró? | H-005, H-012 |
+| Decisión | La última vez que cambió una herramienta o un proceso en pabellón, ¿qué rol lo aprobó? | H-005 |
 | Cierre | ¿Con quién más debería hablar? ¿Me mostrarías la tabla de una semana con los datos tapados? | — |
 
 *Prohibidas antes del cierre: "¿Usarías…?", "¿Te serviría…?", "¿Confiarías en un asistente que…?". La quinta pregunta del documento de respaldo ("¿qué tendría que pasar para que confiaras en un asistente que hace esas llamadas?") es hipotética: si se hace, va después del cierre y se anota como opinión, no como evidencia.*
@@ -39,7 +39,7 @@
 | Experimento | Lo que cuenta | Umbral | Si no se cumple |
 |---|---|---|---|
 | EXP-001 (H-001) | relata una suspensión del último mes por una causa que se podía saber 72 h antes | al menos 2 de 3, 3 de 4 o 3 de 5 | el problema en terreno es otro (equipo quirúrgico, tabla): se replantea el foco |
-| EXP-002 (H-002) | dice que el último cupo caído quedó vacío | al menos 2 de 3, 3 de 4 o 3 de 5 | el reemplazo deja de ser el centro del pitch |
+| EXP-002 (H-002) | dice que el último cupo caído quedó vacío | al menos 2 de 3, 3 de 4 o 3 de 5 | se revisa el alcance de la función de reemplazo |
 | EXP-003 (H-003) | confirma que hay pacientes con preoperatorio vigente llamables con 24 a 48 h | al menos 2 de 3, 3 de 4 o 3 de 5 | el reemplazo se presenta como hipótesis, no como promesa |
 | EXP-006 (H-005) | nombra un rol que aprobó la última herramienta o cambio de proceso | al menos 1 de las personas entrevistadas | el lunes no hay a quién pedirle la prueba: primero encontrar al sponsor |
 
@@ -50,7 +50,7 @@ No se cambia el umbral después de ver las respuestas. Lo desfavorable también 
 - Hechos con número y denominador ("3 de 12 la semana pasada"), no impresiones.
 - Citas de 15 palabras o menos.
 - Contradicciones entre personas o entre lo que dicen y las cifras del Minsal.
-- Quién decide y cómo se compró lo último.
+- Qué rol toma la decisión y quién autoriza el cambio.
 - Sin nombre, teléfono, RUT, nombre del hospital ni datos de pacientes.
 
 **Registro (una fila por persona):**
