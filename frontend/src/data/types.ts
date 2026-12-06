@@ -1,0 +1,207 @@
+// Modelo del frontend. El backend (Jorge) es la fuente de verdad: estos tipos
+// describen lo que el tablero necesita mostrar y se ajustan al contrato de API
+// cuando esté acordado.
+
+export type EstadoContacto =
+  | 'pendiente' // aún no se llama
+  | 'llamando' // intento en curso
+  | 'reintento' // sin contacto, hay un próximo intento programado
+  | 'confirmada'
+  | 'posterga'
+  | 'rechaza'
+  | 'alerta'
+  | 'riesgo_grave'
+  | 'no_confirmada' // venció el corte sin contacto
+  | 'revision' // intento incierto o respuesta ambigua
+
+export type EstadoCirugia = 'programada' | 'suspendida' | 'realizada'
+
+export type EstadoCupo =
+  | 'asignado'
+  | 'en_riesgo'
+  | 'reasignado' // ocupado por un reemplazo aprobado y ratificado
+
+export interface Fila {
+  id: string
+  fecha: string // aaaa-mm-dd
+  hora: string // HH:MM
+  pabellon: string
+  especialidad: string
+  duracion: number | null // minutos
+  paciente: string
+  nacimiento: string // dato ficticio de identidad (dd-mm-aaaa)
+  comuna: string // dato ficticio de identidad
+  telefono: string // número de prueba autorizado
+  indicaciones: string
+  estadoContacto: EstadoContacto
+  estadoCirugia: EstadoCirugia
+  estadoCupo: EstadoCupo
+  intentos: number
+  proximoIntento: string | null // ISO
+  actualizado: string // ISO
+  origen: 'manual' | 'csv'
+  // Si el cupo se reasignó, el paciente original queda aquí para su seguimiento.
+  original: { paciente: string; telefono: string } | null
+  avisoCambio: 'pendiente' | 'hecho' | null
+}
+
+export interface Candidato {
+  id: string
+  nombre: string
+  nacimiento: string
+  comuna: string
+  telefono: string
+  especialidad: string
+  bloques: string[] // pabellones compatibles
+  duracion: number | null
+  preparacionHasta: string // aaaa-mm-dd
+  avisoMinimoHoras: number // margen requerido
+  requiereCama: boolean
+  insumos: string
+  prioridad: number
+  reserva: boolean
+  compromiso: string | null // id de la fila con un compromiso activo
+}
+
+export type Proposito = 'confirmacion' | 'sondeo' | 'citacion' | 'aviso_cambio'
+
+export type ResultadoLlamada =
+  | 'confirma'
+  | 'posterga'
+  | 'rechaza'
+  | 'ocupado'
+  | 'no_contesta'
+  | 'corte'
+  | 'alerta'
+  | 'riesgo_grave'
+  | 'disponible'
+  | 'condicion'
+  | 'no_disponible'
+  | 'declina'
+  | 'informado'
+
+export interface Linea {
+  quien: 'agente' | 'persona'
+  texto: string
+}
+
+export interface DatosGuion {
+  identidad: boolean
+  asistencia?: string
+  ayuno?: string
+  medicamentos?: string
+  examenes?: string
+}
+
+export interface Intento {
+  id: string
+  filaId: string | null
+  candidatoId: string | null
+  proposito: Proposito
+  destinatario: string
+  telefono: string
+  numero: number
+  previsto: string // ISO
+  inicio: string | null
+  fin: string | null
+  estado: 'programado' | 'marcando' | 'en_curso' | 'completado' | 'cancelado' | 'incierto'
+  resultado: ResultadoLlamada | null
+  datos: DatosGuion | null
+  cita: string | null
+  condicion: string | null
+  transcripcion: Linea[]
+}
+
+export type TipoAlerta =
+  | 'alerta'
+  | 'rechaza'
+  | 'riesgo_grave'
+  | 'posterga'
+  | 'incierto'
+  | 'no_confirmada'
+  | 'original_reaparece'
+
+export interface Alerta {
+  id: string
+  filaId: string
+  intentoId: string | null
+  tipo: TipoAlerta
+  motivo: string
+  cita: string | null
+  creada: string
+  prioridad: 'urgente' | 'normal'
+  estado: 'abierta' | 'resuelta'
+  decision: 'mantener' | 'suspender' | 'devolucion' | 'resuelta' | null
+  nota: string
+  resuelta: string | null
+}
+
+export type RespuestaSondeo =
+  | 'pendiente'
+  | 'llamando'
+  | 'disponible'
+  | 'condicion'
+  | 'no_disponible'
+  | 'sin_contacto'
+
+export interface Reemplazo {
+  id: string
+  filaId: string
+  causa: 'posterga' | 'suspension' | 'no_confirmada'
+  abierto: string
+  estado:
+    | 'buscando'
+    | 'sondeando'
+    | 'decidir'
+    | 'citando'
+    | 'ratificado'
+    | 'cerrado_original'
+    | 'agotado'
+  respuestas: Record<string, RespuestaSondeo>
+  condiciones: Record<string, string>
+  aprobado: string | null
+  suplentes: string[]
+  ofertaActual: string | null
+  ofertasCerradas: string[]
+  citacionVence: string | null
+  original: { paciente: string; telefono: string; nacimiento: string; comuna: string }
+  cerrado: string | null
+}
+
+export type TipoEvento = 'llamada' | 'cambio' | 'decision' | 'alerta' | 'importacion' | 'sistema'
+
+export interface Evento {
+  id: string
+  at: string
+  tipo: TipoEvento
+  actor: 'Agente' | 'Coordinación' | 'Sistema'
+  filaId: string | null
+  texto: string
+}
+
+export interface Config {
+  intervaloMin: number // entre intentos
+  maxIntentos: number
+  corte: string // HH:MM de hoy: después de esta hora, sin contacto = no confirmada
+  plazoCitacionMin: number
+  camasDisponibles: boolean
+}
+
+export interface Revision {
+  fecha: string
+  at: string
+  filas: number
+}
+
+export interface Estado {
+  version: number
+  filas: Fila[]
+  candidatos: Candidato[]
+  intentos: Intento[]
+  alertas: Alerta[]
+  reemplazos: Reemplazo[]
+  eventos: Evento[]
+  revisiones: Revision[]
+  config: Config
+  jornadasCerradas: string[]
+}

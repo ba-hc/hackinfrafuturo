@@ -1,0 +1,104 @@
+/* Sistema visual del tablero. Base: Aqua Splash (PANTONE 14-4812 TCX, #85CED1).
+   La interfaz se mantiene casi neutra; el aqua marca la acción principal, la
+   selección y el estado activo. Texto oscuro sobre aqua: 8,7:1. */
+
+:root {
+  /* Aqua Splash y su escala */
+  --aqua-50: #f2fafa;
+  --aqua-100: #e3f4f5;
+  --aqua-150: #d2eeef;
+  --aqua-200: #b9e3e5;
+  --aqua-300: #85ced1; /* Aqua Splash */
+  --aqua-400: #5eb8bc;
+  --aqua-500: #3e9da2;
+  --aqua-600: #2a8287;
+  --aqua-700: #1e6b6f;
+  --aqua-800: #185659;
+  --aqua-900: #12403f;
+
+  /* Tinta y superficies */
+  --ink: #13272a;
+  --ink-2: #2b4144;
+  --muted: #56696b; /* 5,8:1 sobre blanco */
+  --faint: #7d8f91;
+  --line: rgb(19 39 42 / 0.12);
+  --line-strong: rgb(19 39 42 / 0.2);
+  --g-main: #ffffff;
+  --g-alt: #f4f8f8;
+  --g-sunk: #ebf2f2;
+  --g-app: #eef4f4;
+
+  /* Acción */
+  --action: var(--aqua-300);
+  --action-hover: #77bcbf; /* 14% hacia la tinta */
+  --action-ink: var(--ink);
+  --focus: var(--aqua-700);
+  --link: var(--aqua-700);
+  --select-bg: rgb(133 206 209 / 0.22);
+  --select-line: var(--aqua-700);
+
+  /* Estados (siempre con texto e ícono, nunca solo color) */
+  --ok-bg: #e3f3ea;
+  --ok-ink: #17633f;
+  --ok-dot: #2e9d63;
+  --warn-bg: #fff1d9;
+  --warn-ink: #8a4b00;
+  --warn-dot: #e09b2d;
+  --bad-bg: #fdecea;
+  --bad-ink: #b42318;
+  --bad-dot: #e5483b;
+  --info-bg: var(--aqua-100);
+  --info-ink: #155e62;
+  --idle-bg: #eef2f2;
+  --idle-ink: #3d4f51;
+
+  /* Espaciado 4-128 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --s-10: 128px;
+
+  /* Radios (soft) */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  /* Tipografía */
+  --font: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --t-h1: 26px;
+  --t-h2: 18px;
+  --t-h3: 16px;
+  --t-body: 15px;
+  --t-read: 16px;
+  --t-small: 14px;
+  --t-label: 13px;
+
+  /* Controles */
+  --btn-h: 40px;
+  --btn-h-sm: 32px;
+  --row-h: 44px;
+  --head-h: 40px;
+
+  /* Movimiento */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-panel: 200ms;
+  --m-slide: 240ms;
+
+  /* Sombras: solo en capas que flotan */
+  --sh-pop: 0 16px 40px -12px rgb(19 39 42 / 0.22), 0 2px 6px rgb(19 39 42 / 0.06);
+  --sh-drawer: -24px 0 48px -24px rgb(19 39 42 / 0.25);
+  --sh-raise: 0 1px 2px rgb(19 39 42 / 0.06);
+}
