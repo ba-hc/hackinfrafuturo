@@ -71,16 +71,39 @@
       ],
       "created_at": "2026-12-07T08:10:00-03:00",
       "updated_at": "2026-12-07T08:18:00-03:00"
+    },
+    {
+      "id": "ffffffff-ffff-4fff-8fff-ffffffffff04",
+      "slot_id": "33333333-3333-4333-8333-333333333303",
+      "case_id": null,
+      "offer_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee03",
+      "attempt_id": "dddddddd-dddd-4ddd-8ddd-dddddddddd14",
+      "severity": "high",
+      "category": "provider_or_extraction_failure",
+      "status": "in_review",
+      "reason": "El sondeo de disponibilidad no produjo una transcripción válida.",
+      "verbatim_quote": null,
+      "resolution_action": null,
+      "resolution_notes": null,
+      "resolved_at": null,
+      "version": 2,
+      "allowed_actions": [
+        "resolve",
+        "view_evidence",
+        "open_slot"
+      ],
+      "created_at": "2026-12-07T06:59:00-03:00",
+      "updated_at": "2026-12-07T08:18:00-03:00"
     }
   ],
-  "total": 3,
+  "total": 4,
   "limit": 20,
   "offset": 0,
   "polled_at": "2026-12-07T08:21:00-03:00",
   "updated_at": "2026-12-07T08:20:00-03:00",
   "summary": {
     "open": 1,
-    "in_review": 1,
+    "in_review": 2,
     "resolved": 1,
     "dismissed": 0,
     "critical": 1

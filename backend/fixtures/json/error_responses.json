@@ -105,13 +105,13 @@
       }
     }
   },
-  "unauthorized_test_phone": {
-    "code": "UNAUTHORIZED_TEST_PHONE",
-    "message": "El teléfono no pertenece al rango sintético ni a la allowlist de pruebas.",
+  "synthetic_phone_not_callable": {
+    "code": "SYNTHETIC_PHONE_NOT_CALLABLE",
+    "message": "El número pertenece al rango sintético y no puede enviarse a un proveedor real.",
     "details": {
-      "phone_e164": "+56900000200",
-      "authorized_range": "+56900000101..+56900000199",
-      "allowlist_env": "AUTHORIZED_TEST_PHONES"
+      "phone_e164": "+56900000101",
+      "synthetic_prefix": "+56900000",
+      "provider_mode": "live"
     }
   },
   "unprocessable_entity": {

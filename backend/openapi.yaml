@@ -1,21 +1,27 @@
 openapi: 3.1.0
 info:
   title: Coordinación Quirúrgica API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     API local de coordinación quirúrgica para la demo de hackatón.
 
     Alcance y seguridad:
     - El backend escucha en `127.0.0.1:8000` y expone sus rutas bajo `/api/v1`.
     - La demo local no tiene login, sesiones ni perfiles de acceso. Por eso no se documentan respuestas `401` ni `403`.
-    - Todos los datos son sintéticos. Los teléfonos de prueba usan el rango E.164 `+56900000101` a `+56900000199` y los códigos de identidad usan el formato ficticio `FICT-######`. Nunca se usan datos reales de pacientes.
-    - Política de teléfonos de prueba: el backend acepta únicamente números dentro del rango sintético `+56900000101`–`+56900000199` o números listados en la allowlist `AUTHORIZED_TEST_PHONES` (variable de entorno del backend, separada por comas y nunca versionada). Cualquier otro teléfono, aunque sea sintácticamente E.164, se rechaza con `422` y código `UNAUTHORIZED_TEST_PHONE`.
+    - Todos los datos clínicos son sintéticos. Los teléfonos de fixtures y pruebas automatizadas usan el rango reservado `+56900000000`–`+56900000999`; los códigos de identidad usan `FICT-######`. Los formularios y CSV pueden usar un móvil chileno real de una persona que autorice participar junto a un paciente sintético.
+    - Política de telefonía: el patrón E.164 `^\+569[0-9]{8}$` acepta directamente cualquier móvil chileno válido en tablas, CSV, candidatos y formularios, sin registro previo ni autorización de destinatarios. Por ejemplo, el teléfono real de un integrante del jurado que autorice participar puede usarse con un paciente sintético (nombre ficticio e `identity_code: FICT-######`).
+    - Separación mock/real: los números sintéticos reservados para fixtures y pruebas automatizadas son los del rango `+56900000000`–`+56900000999` (prefijo `+56900000`). Son válidos para persistencia, CSV, tablero y pruebas con adaptadores mock/simulados, pero nunca deben enviarse a proveedores reales. En llamadas reales, cualquier móvil chileno válido fuera de ese rango se puede marcar sin autorización de destinatarios ni registro previo; si se intenta enviar un número sintético `+56900000xxx` a un proveedor real, el backend bloquea el disparo antes de llamar: `422 SYNTHETIC_PHONE_NOT_CALLABLE` en API directa o `provider_failed` + `Alert` en scheduler.
 
     Convenciones:
     - JSON estrictamente en `snake_case`. Los enums están en inglés y en `snake_case`; los textos de interfaz y los datos pueden estar en español.
     - Fechas: `YYYY-MM-DD`. Timestamps: ISO 8601 con zona horaria, en `America/Santiago` (por ejemplo `2026-12-07T08:30:00-03:00`). Horas: `HH:MM`.
     - Duraciones e intervalos: enteros en minutos (`duration_minutes`, `interval_minutes`, `required_notice_margin_minutes`, `citation_timeout_minutes`, `estimated_duration_minutes`).
     - `scheduled_start_at` y `scheduled_end_at` se derivan de `service_date + start_time + duration_minutes` en `America/Santiago`; no se envían como entrada editable.
+    - `operating_room` almacena y presenta el lugar físico de la cirugía (por ejemplo `"Pabellón 3"`); `block_code` identifica el bloque operativo compatible (por ejemplo `"PAB-3-M"`).
+    - Todos los `GET` son estrictamente de solo lectura, sin efectos secundarios. La promoción de suplentes, la expiración de citaciones y los cortes de jornada corresponden exclusivamente al scheduler y a los servicios internos del backend.
+    - El sondeo automático (`auto_probe_on_at_risk: true`, valor predeterminado) es el comportamiento normal cuando un cupo entra en `at_risk`. El frontend no orquesta el workflow; solo consulta el tablero y las ofertas por polling. `POST /api/v1/slots/{slot_id}/probes` es una intervención manual controlada.
+    - Una confirmación automática exige positivamente `identity_verified: true`, `is_ambiguous: false` y `answered_by_type` en `["patient", "authorized_representative"]`. `null`/`false`, un tercero no autorizado o un buzón nunca confirman.
+    - La interrupción inmediata del guion ante `critical_risk` ocurre en el agente conversacional (ElevenLabs). El backend procesa y registra después el resultado, detiene los reintentos pendientes, no confirma y levanta una `Alert` crítica.
     - Los identificadores son `string` con `format: uuid`.
     - `allowed_actions` es calculado por el backend y enumera las acciones disponibles para el estado actual de `SurgicalTable`, `SurgicalSlot`, `SurgicalCase`, `Candidate`, `ContactAttempt`, `ReplacementOffer` y `Alert`.
 
@@ -41,6 +47,7 @@ info:
     Reglas: UTF-8 con encabezado obligatorio; `preparation_valid_until` es un timestamp ISO 8601 con zona horaria; `compatible_blocks` y `required_supplies` usan `|` como separador (una lista vacía se escribe como campo vacío); `priority` entero `>= 1` (menor número, mayor prioridad); `is_reserve` booleano; `external_candidate_id` es la clave de deduplicación de candidatos; una fila con errores se muestra en la vista previa y no se importa hasta corregirla.
 
     La importación es en dos fases: `preview` valida el archivo y devuelve filas válidas y errores por fila; `commit` confirma un `preview_id` vigente y es idempotente. Importar dos veces el mismo archivo no duplica filas.
+    `surgical_table` puede contener varias jornadas: cada `SurgicalTable` es diaria. Si `table_id` es `null`, el commit agrupa las filas por `service_date` y crea o actualiza atómicamente una tabla diaria por fecha; si `table_id` viene informado, todas las filas deben pertenecer a su `service_date`.
     Las vistas previas aceptan `Idempotency-Key` opcional y deduplican por `file_sha256` dentro del TTL: el mismo archivo con la misma clave o el mismo hash devuelve el mismo `preview_id`.
 servers:
   - url: http://127.0.0.1:8000
@@ -67,6 +74,8 @@ tags:
     description: Decisiones humanas auditables.
   - name: eligibility
     description: Elegibilidad, sondeos, aprobación y citación.
+  - name: cases
+    description: Casos quirúrgicos y su detalle para el frontend.
   - name: events
     description: Historial unificado de eventos.
 paths:
@@ -90,6 +99,7 @@ paths:
       tags: [dashboards]
       summary: Obtener tablero diario agregado
       operationId: get_daily_dashboard
+      description: Vista agregada de solo lectura; no ejecuta promociones, expiraciones ni cortes.
       parameters:
         - $ref: '#/components/parameters/DateQuery'
       responses:
@@ -111,6 +121,7 @@ paths:
       tags: [dashboards]
       summary: Obtener tablero semanal agregado
       operationId: get_weekly_dashboard
+      description: Vista agregada de solo lectura; no ejecuta promociones, expiraciones ni cortes.
       parameters:
         - $ref: '#/components/parameters/StartDateQuery'
       responses:
@@ -347,15 +358,16 @@ paths:
       - $ref: '#/components/parameters/SlotIdPath'
     get:
       tags: [slots]
-      summary: Obtener un cupo quirúrgico
+      summary: Obtener el detalle completo de un cupo quirúrgico
       operationId: get_slot
+      description: Devuelve el cupo con sus casos original, activo y el listado completo de casos para el frontend.
       responses:
         '200':
-          description: Cupo quirúrgico.
+          description: Detalle del cupo con sus casos.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SurgicalSlot'
+                $ref: '#/components/schemas/SurgicalSlotDetail'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -729,7 +741,9 @@ paths:
       tags: [attempts]
       summary: Iniciar contacto telefónico de un cupo
       operationId: contact_slot
-      description: Registra el intento antes de llamar al proveedor y responde `202 Accepted`. Si ya hay una llamada activa para el mismo paciente, reutiliza el intento registrado.
+      description: |
+        Registra el intento antes de llamar al proveedor y responde `202 Accepted`. Si ya hay una llamada activa para el mismo paciente, reutiliza el intento registrado.
+        En modo real, cualquier móvil chileno válido fuera del rango sintético `+56900000000`–`+56900000999` se puede marcar sin registro previo. Si el destino es `+56900000xxx`, el backend bloquea antes de llamar con `422 SYNTHETIC_PHONE_NOT_CALLABLE` (API directa) o `provider_failed` + `Alert` (scheduler).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -763,7 +777,9 @@ paths:
       tags: [attempts]
       summary: Iniciar contacto telefónico para una jornada
       operationId: contact_table_batch
-      description: Registra los intentos antes de llamar y responde `202 Accepted`.
+      description: |
+        Registra los intentos antes de llamar y responde `202 Accepted`.
+        En modo real, cualquier móvil chileno válido fuera del rango sintético `+56900000000`–`+56900000999` se puede marcar sin registro previo. Si algún destino es `+56900000xxx`, el backend bloquea ese disparo antes de llamar con `422 SYNTHETIC_PHONE_NOT_CALLABLE` (API directa) o `provider_failed` + `Alert` (scheduler).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -865,7 +881,9 @@ paths:
       tags: [attempts]
       summary: Reintentar un contacto ahora
       operationId: retry_attempt_now
-      description: Reutiliza o crea el siguiente intento dentro de la ventana y responde `202 Accepted`.
+      description: |
+        Reutiliza o crea el siguiente intento dentro de la ventana y responde `202 Accepted`.
+        En modo real, cualquier móvil chileno válido fuera del rango sintético `+56900000000`–`+56900000999` se puede marcar sin registro previo. Si el destino es `+56900000xxx`, el backend bloquea antes de llamar con `422 SYNTHETIC_PHONE_NOT_CALLABLE` (API directa) o `provider_failed` + `Alert` (scheduler).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -968,8 +986,11 @@ paths:
       operationId: record_manual_outcome
       description: |
         Registra un intento con canal `human_record` y aplica el resultado reportado por coordinación.
+        `case_id` identifica explícitamente si el resultado aplica al caso `original` o al de `replacement`/`reserve`. `expected_version` es la versión del `SurgicalCase` indicado por `case_id`, no la del cupo.
+        Validaciones obligatorias: (1) pertenencia al cupo (`case.slot_id == slot_id`; si no, `400`/`404`); (2) vigencia (rechaza `completed`, `suspended`, `cancelled` con `409`/`422 INVALID_STATE_TRANSITION`; si es el `original` tras aprobar reemplazo, aplica `late_original_reappearance` sin desplazar al candidato); (3) versión (`expected_version == case.version`; si difiere, `409 VERSION_CONFLICT` con `details.resource: "surgical_case"`).
         Si `conversational_outcome: confirmed` corresponde al caso `original` de un cupo `at_risk` y no existe una aprobación de reemplazo vigente, el backend ejecuta en una sola transacción la reversión: `original_case.status -> confirmed`, `slot.status -> confirmed`, cancela los intentos de sondeo pendientes (`cancelled`), cierra todas las `ReplacementOffer` abiertas como `closed_obsolete` con `closed_reason: original_reconfirmed` y devuelve los candidatos sondeados a `available`.
         Si el cupo ya está `reassignment_pending` o `reassigned`, el original no desplaza al candidato: se marca `original_case.late_reappearance = true` y se crea `Alert(category: late_original_reappearance)`. Las respuestas tardías de llamadas de sondeo obsoletas quedan con `extraction_status: stale_ignored`.
+        Ejemplo: `{"case_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb03","expected_version":4,"purpose":"confirmation","conversational_outcome":"postponed","identity_verified":true,"reported_preparation":null,"alternative_availability":"Puede asistir el miércoles 9 en la mañana.","conditional_availability_notes":null,"notes":"Postergación informada por teléfono.","verbatim_quote":"El miércoles sí puedo."}`.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1003,7 +1024,9 @@ paths:
       tags: [attempts]
       summary: Avisar al paciente original un cambio de hora o cupo
       operationId: notify_case_change
-      description: Encola el aviso telefónico sin revelar datos clínicos y responde `202 Accepted`.
+      description: |
+        Encola el aviso telefónico sin revelar datos clínicos y responde `202 Accepted`.
+        En modo real, cualquier móvil chileno válido fuera del rango sintético `+56900000000`–`+56900000999` se puede marcar sin registro previo. Si el destino es `+56900000xxx`, el backend bloquea antes de llamar con `422 SYNTHETIC_PHONE_NOT_CALLABLE` (API directa) o `provider_failed` + `Alert` (scheduler).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1027,6 +1050,26 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/cases/{case_id}:
+    parameters:
+      - $ref: '#/components/parameters/CaseIdPath'
+    get:
+      tags: [cases]
+      summary: Obtener un caso quirúrgico
+      operationId: get_case
+      description: Devuelve el detalle completo de un caso quirúrgico; respalda la acción `open_case` de las alertas.
+      responses:
+        '200':
+          description: Caso quirúrgico.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SurgicalCase'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -1126,8 +1169,10 @@ paths:
       summary: Registrar una decisión humana sobre un cupo
       operationId: create_decision
       description: |
-        Registra una decisión humana auditable. Para `decision_type: revert_postponement`, si el cupo está `at_risk` y no existe una aprobación de reemplazo vigente, el backend ejecuta en una sola transacción: `original_case.status -> confirmed`, `slot.status -> confirmed`, cancela los intentos de sondeo pendientes (`cancelled`), cierra todas las `ReplacementOffer` abiertas como `closed_obsolete` con `closed_reason: original_reconfirmed` y devuelve los candidatos sondeados a `available`.
+        Registra una decisión humana auditable. Solo acepta `decision_type` de `SlotDecisionType` (`keep_original`, `mark_slot_at_risk`, `suspend_slot`, `revert_postponement`) y un `payload` opcional limitado a notas auxiliares. No permite aprobar reemplazos, autorizar reservas ni cambiar asignaciones; esas rutas pasan exclusivamente por `POST /api/v1/slots/{slot_id}/approve-replacement` y sus validaciones transaccionales.
+        Para `decision_type: revert_postponement`, si el cupo está `at_risk` y no existe una aprobación de reemplazo vigente, el backend ejecuta en una sola transacción: `original_case.status -> confirmed`, `slot.status -> confirmed`, cancela los intentos de sondeo pendientes (`cancelled`), cierra todas las `ReplacementOffer` abiertas como `closed_obsolete` con `closed_reason: original_reconfirmed` y devuelve los candidatos sondeados a `available`.
         Si el cupo ya está `reassignment_pending` o `reassigned`, el original no desplaza al candidato: se marca `original_case.late_reappearance = true` y se crea `Alert(category: late_original_reappearance)`. Las respuestas tardías de llamadas de sondeo obsoletas quedan con `extraction_status: stale_ignored`.
+        Con `auto_probe_on_at_risk: true` (predeterminado), el backend inicia el sondeo automáticamente al entrar en `at_risk`; el frontend no orquesta el workflow y solo consulta por polling. `POST /api/v1/slots/{slot_id}/probes` queda como intervención manual controlada.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1202,7 +1247,7 @@ paths:
       tags: [eligibility]
       summary: Listar candidatos elegibles, reservas y descartados para un cupo
       operationId: list_slot_candidates
-      description: Devuelve `eligible`, `reserves` y `discarded`; cada descartado informa sus `discard_reasons`.
+      description: Vista de solo lectura; no modifica elegibilidad ni estado. Devuelve `eligible`, `reserves` y `discarded`; cada descartado informa sus `discard_reasons`.
       responses:
         '200':
           description: Elegibilidad calculada para el cupo.
@@ -1222,7 +1267,9 @@ paths:
       tags: [eligibility]
       summary: Sondear disponibilidad de candidatos
       operationId: start_slot_probes
-      description: Encola sondeos telefónicos y responde `202 Accepted`. El sondeo consulta disponibilidad; no promete la hora ni indica preparación para esa cita.
+      description: |
+        Encola sondeos telefónicos y responde `202 Accepted`. El sondeo consulta disponibilidad; no promete la hora ni indica preparación para esa cita. Es una intervención manual controlada (por ejemplo, para un subconjunto específico o tablas con `auto_probe_on_at_risk: false`). Con el valor predeterminado `auto_probe_on_at_risk: true`, el backend ya inicia los sondeos automáticamente al entrar en `at_risk`; el frontend no orquesta el workflow.
+        En modo real, cualquier móvil chileno válido fuera del rango sintético `+56900000000`–`+56900000999` se puede marcar sin registro previo. Si algún destino es `+56900000xxx`, el backend bloquea ese disparo antes de llamar con `422 SYNTHETIC_PHONE_NOT_CALLABLE` (API directa) o `provider_failed` + `Alert` (scheduler).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1258,7 +1305,7 @@ paths:
       operationId: list_slot_offers
       description: |
         Devuelve las ofertas y la aprobación vigente del cupo. El backend promueve automáticamente al siguiente `rank_order` en una sola transacción: cierra la oferta saliente (`citation_declined` o `citation_expired`, fija `closed_at` y `closed_reason`, y libera `active_commitment_slot_id` del candidato) y, si hay suplente, lo pasa de `approved_queued_backup` a `citation_in_progress`, fija un nuevo `citation_deadline_at` y crea un nuevo `ContactAttempt(purpose: citation)`. Si se agotan los suplentes, `slot.backups_exhausted = true`, `slot.status = at_risk` y se crea una `Alert`.
-        El frontend hace polling a este endpoint para ver la promoción y el nuevo plazo de citación.
+        El frontend hace polling a este endpoint para ver la promoción y el nuevo plazo de citación. Este `GET` es estrictamente de solo lectura: no promueve suplentes ni expira citaciones; esas acciones las ejecuta el scheduler/servicios internos.
       responses:
         '200':
           description: Ofertas y aprobación vigente del cupo.
@@ -1281,6 +1328,7 @@ paths:
       description: |
         Aprueba el candidato titular y los suplentes en una sola transacción. Comprueba que el cupo siga en riesgo, que cada candidato siga elegible y disponible y que no exista otro compromiso activo. Es idempotente por `Idempotency-Key`. Responde `202 Accepted` porque la citación telefónica se encola.
         Al vencer o declinarse una citación, el backend cierra la oferta saliente (`citation_declined` o `citation_expired`, fija `closed_at` y `closed_reason`, libera `active_commitment_slot_id`) y promueve al siguiente `rank_order` (`approved_queued_backup -> citation_in_progress`) con nuevo `citation_deadline_at` y nuevo `ContactAttempt(purpose: citation)`. Si se agotan los suplentes, `slot.backups_exhausted = true`, `slot.status = at_risk` y se crea una `Alert`.
+        En modo real, cualquier móvil chileno válido fuera del rango sintético `+56900000000`–`+56900000999` se puede marcar sin registro previo. Si el candidato tiene un teléfono `+56900000xxx`, el backend bloquea la citación antes de llamar con `422 SYNTHETIC_PHONE_NOT_CALLABLE` (API directa) o `provider_failed` + `Alert` (scheduler).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1632,7 +1680,7 @@ components:
   schemas:
     ErrorResponse:
       description: |
-        Error uniforme del backend. `UNAUTHORIZED_TEST_PHONE` se devuelve con `422` cuando el teléfono no pertenece al rango sintético ni a `AUTHORIZED_TEST_PHONES`. `OVERLAPPING_SLOT` se devuelve con `409` cuando dos cupos del mismo `service_date` y `operating_room` tienen ventanas solapadas.
+        Error uniforme del backend. `SYNTHETIC_PHONE_NOT_CALLABLE`: el número pertenece al rango sintético `+56900000000`–`+56900000999` y se intentó enviar a un proveedor real; el backend lo bloquea antes de llamar, con `422` en API directa o `provider_failed` + `Alert` en scheduler. `OVERLAPPING_SLOT` se devuelve con `409` cuando dos cupos del mismo `service_date` y `operating_room` tienen ventanas solapadas.
       type: object
       additionalProperties: false
       required: [code, message, details]
@@ -1651,7 +1699,7 @@ components:
             - IMPORT_VALIDATION_ERROR
             - PROVIDER_UNAVAILABLE
             - OVERLAPPING_SLOT
-            - UNAUTHORIZED_TEST_PHONE
+            - SYNTHETIC_PHONE_NOT_CALLABLE
             - UNKNOWN_ERROR
         message:
           type: string
@@ -1687,7 +1735,7 @@ components:
         phone_e164:
           type: string
           pattern: '^\+569[0-9]{8}$'
-          description: Teléfono de prueba autorizado en E.164. Debe estar en `+56900000101`–`+56900000199` o en `AUTHORIZED_TEST_PHONES`; si no, el backend responde `422 UNAUTHORIZED_TEST_PHONE`.
+          description: 'Teléfono móvil chileno en E.164 (`^\+569[0-9]{8}$`). Se acepta en tablas, CSV, candidatos y formularios sin registro previo, incluido un teléfono real de un integrante del jurado que autorice participar. Los números del rango sintético `+56900000000`–`+56900000999` (prefijo `+56900000`) son válidos para persistencia y pruebas mock, pero nunca se envían a proveedores reales: el backend bloquea el disparo antes de llamar (`422 SYNTHETIC_PHONE_NOT_CALLABLE` en API directa o `provider_failed` + `Alert` en scheduler).'
         relationship:
           type: string
           description: Relación con el paciente, por ejemplo `hija` o `hijo`.
@@ -1712,7 +1760,7 @@ components:
         phone_e164:
           type: string
           pattern: '^\+569[0-9]{8}$'
-          description: Teléfono de prueba autorizado. Debe estar en `+56900000101`–`+56900000199` o en `AUTHORIZED_TEST_PHONES`; si no, el backend responde `422 UNAUTHORIZED_TEST_PHONE`.
+          description: 'Teléfono móvil chileno en E.164 (`^\+569[0-9]{8}$`). Se acepta en tablas, CSV, candidatos y formularios sin registro previo, incluido un teléfono real de un integrante del jurado que autorice participar. Los números del rango sintético `+56900000000`–`+56900000999` (prefijo `+56900000`) son válidos para persistencia y pruebas mock, pero nunca se envían a proveedores reales: el backend bloquea el disparo antes de llamar (`422 SYNTHETIC_PHONE_NOT_CALLABLE` en API directa o `provider_failed` + `Alert` en scheduler).'
         birth_date:
           type: string
           format: date
@@ -1743,7 +1791,7 @@ components:
         phone_e164:
           type: string
           pattern: '^\+569[0-9]{8}$'
-          description: Teléfono de prueba autorizado. Debe estar en `+56900000101`–`+56900000199` o en `AUTHORIZED_TEST_PHONES`; si no, el backend responde `422 UNAUTHORIZED_TEST_PHONE`.
+          description: 'Teléfono móvil chileno en E.164 (`^\+569[0-9]{8}$`). Se acepta en tablas, CSV, candidatos y formularios sin registro previo, incluido un teléfono real de un integrante del jurado que autorice participar. Los números del rango sintético `+56900000000`–`+56900000999` (prefijo `+56900000`) son válidos para persistencia y pruebas mock, pero nunca se envían a proveedores reales: el backend bloquea el disparo antes de llamar (`422 SYNTHETIC_PHONE_NOT_CALLABLE` en API directa o `provider_failed` + `Alert` en scheduler).'
         birth_date:
           type: string
           format: date
@@ -1760,7 +1808,7 @@ components:
         phone_e164:
           type: string
           pattern: '^\+569[0-9]{8}$'
-          description: Teléfono de prueba autorizado. Debe estar en `+56900000101`–`+56900000199` o en `AUTHORIZED_TEST_PHONES`; si no, el backend responde `422 UNAUTHORIZED_TEST_PHONE`.
+          description: 'Teléfono móvil chileno en E.164 (`^\+569[0-9]{8}$`). Se acepta en tablas, CSV, candidatos y formularios sin registro previo, incluido un teléfono real de un integrante del jurado que autorice participar. Los números del rango sintético `+56900000000`–`+56900000999` (prefijo `+56900000`) son válidos para persistencia y pruebas mock, pero nunca se envían a proveedores reales: el backend bloquea el disparo antes de llamar (`422 SYNTHETIC_PHONE_NOT_CALLABLE` en API directa o `provider_failed` + `Alert` en scheduler).'
         birth_date:
           type: string
           format: date
@@ -1823,6 +1871,8 @@ components:
           minimum: 1
         auto_probe_on_at_risk:
           type: boolean
+          default: true
+          description: Si es `true` (predeterminado), el backend inicia los sondeos automáticamente al entrar en `at_risk`; el frontend no orquesta el workflow.
     TableStatus:
       type: string
       enum: [draft, reviewed, active, closed]
@@ -1977,8 +2027,10 @@ components:
           format: date
         operating_room:
           type: string
+          description: Lugar físico de la cirugía (por ejemplo `"Pabellón 3"`).
         block_code:
           type: string
+          description: Bloque operativo compatible (por ejemplo `"PAB-3-M"`); no es el lugar físico.
         start_time:
           type: string
           pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
@@ -2027,6 +2079,120 @@ components:
           type: string
           format: date-time
         updated_at:
+          type: string
+          format: date-time
+    SurgicalSlotDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - table_id
+        - external_row_id
+        - service_date
+        - operating_room
+        - block_code
+        - start_time
+        - scheduled_start_at
+        - scheduled_end_at
+        - duration_minutes
+        - specialty
+        - procedure_name
+        - preop_instructions
+        - requirements
+        - status
+        - assignment_origin
+        - active_case_id
+        - original_case_id
+        - backups_exhausted
+        - version
+        - allowed_actions
+        - created_at
+        - updated_at
+        - original_case
+        - active_case
+        - cases
+        - polled_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        table_id:
+          type: string
+          format: uuid
+        external_row_id:
+          type: [string, 'null']
+        service_date:
+          type: string
+          format: date
+        operating_room:
+          type: string
+          description: Lugar físico de la cirugía (por ejemplo `"Pabellón 3"`).
+        block_code:
+          type: string
+          description: Bloque operativo compatible (por ejemplo `"PAB-3-M"`); no es el lugar físico.
+        start_time:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        scheduled_start_at:
+          type: string
+          format: date-time
+          description: Derivado de `service_date + start_time` en `America/Santiago`; no se edita directamente.
+        scheduled_end_at:
+          type: string
+          format: date-time
+          description: Derivado de `scheduled_start_at + duration_minutes` en `America/Santiago`; no se edita directamente.
+        duration_minutes:
+          type: integer
+          minimum: 1
+        specialty:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+        procedure_name:
+          type: string
+        preop_instructions:
+          type: string
+        requirements:
+          $ref: '#/components/schemas/SlotRequirements'
+        status:
+          $ref: '#/components/schemas/SlotStatus'
+        assignment_origin:
+          $ref: '#/components/schemas/AssignmentOrigin'
+        active_case_id:
+          type: [string, 'null']
+          format: uuid
+          description: Máximo un caso activo por cupo.
+        original_case_id:
+          type: [string, 'null']
+          format: uuid
+        backups_exhausted:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+        allowed_actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotAllowedAction'
+          uniqueItems: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        original_case:
+          oneOf:
+            - $ref: '#/components/schemas/SurgicalCase'
+            - type: 'null'
+        active_case:
+          oneOf:
+            - $ref: '#/components/schemas/SurgicalCase'
+            - type: 'null'
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/SurgicalCase'
+        polled_at:
           type: string
           format: date-time
     CaseRole:
@@ -2337,7 +2503,7 @@ components:
           type: boolean
     ContactAttempt:
       description: |
-        Invariantes de resultado: `voicemail_or_no_conversation` nunca produce `confirmed` (su `conversational_outcome` es `no_contact` o `null`). `critical_risk` corta de inmediato el guion automático y los reintentos del caso, nunca confirma y levanta una `Alert` de severidad `critical`. `is_ambiguous: true`, `identity_verified: false` o `answered_by_type: unauthorized_third_party` nunca confirman automáticamente.
+        Invariantes de resultado: `voicemail_or_no_conversation` nunca produce `confirmed` (su `conversational_outcome` es `no_contact` o `null`). `critical_risk`: el agente conversacional (ElevenLabs) interrumpe de inmediato el guion durante la llamada; el backend procesa y registra después el resultado, detiene los reintentos pendientes, no confirma y levanta una `Alert` de severidad `critical`. Una confirmación automática exige positivamente `identity_verified: true`, `is_ambiguous: false` y `answered_by_type` en `["patient", "authorized_representative"]`; `null`/`false`, un tercero no autorizado o un buzón nunca confirman.
       type: object
       additionalProperties: false
       required:
@@ -2422,7 +2588,7 @@ components:
         destination_phone_e164:
           type: string
           pattern: '^\+569[0-9]{8}$'
-          description: Teléfono de prueba autorizado. Debe estar en `+56900000101`–`+56900000199` o en `AUTHORIZED_TEST_PHONES`; si no, el backend responde `422 UNAUTHORIZED_TEST_PHONE`.
+          description: 'Teléfono móvil chileno en E.164 (`^\+569[0-9]{8}$`). Se acepta en tablas, CSV, candidatos y formularios sin registro previo, incluido un teléfono real de un integrante del jurado que autorice participar. Los números del rango sintético `+56900000000`–`+56900000999` (prefijo `+56900000`) son válidos para persistencia y pruebas mock, pero nunca se envían a proveedores reales: el backend bloquea el disparo antes de llamar (`422 SYNTHETIC_PHONE_NOT_CALLABLE` en API directa o `provider_failed` + `Alert` en scheduler).'
         provider_refs:
           $ref: '#/components/schemas/ProviderRefs'
         transcript_summary:
@@ -2640,8 +2806,9 @@ components:
           type: string
           format: uuid
         case_id:
-          type: string
+          type: [string, 'null']
           format: uuid
+          description: '`null` cuando la alerta nace en un sondeo (`availability_probe`) antes de crear un `SurgicalCase`; conserva `offer_id` y `attempt_id`.'
         offer_id:
           type: [string, 'null']
           format: uuid
@@ -2681,6 +2848,10 @@ components:
         updated_at:
           type: string
           format: date-time
+    SlotDecisionType:
+      type: string
+      description: Decisiones directas permitidas en `POST /api/v1/slots/{slot_id}/decisions`. El enum completo `DecisionType` se conserva solo para la bitácora de lectura `GET /api/v1/decisions`.
+      enum: [keep_original, mark_slot_at_risk, suspend_slot, revert_postponement]
     DecisionType:
       type: string
       enum:
@@ -2887,8 +3058,10 @@ components:
           description: Opcional; si se omite, se usa `table.service_date`. Si se envía otro valor, el backend responde `400 VALIDATION_ERROR`.
         operating_room:
           type: string
+          description: Lugar físico de la cirugía (por ejemplo `"Pabellón 3"`).
         block_code:
           type: string
+          description: Bloque operativo compatible (por ejemplo `"PAB-3-M"`); no es el lugar físico.
         start_time:
           type: string
           pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
@@ -2922,8 +3095,10 @@ components:
           description: Debe coincidir con `table.service_date`; no se puede mover un cupo entre jornadas por PATCH.
         operating_room:
           type: string
+          description: Lugar físico de la cirugía (por ejemplo `"Pabellón 3"`).
         block_code:
           type: string
+          description: Bloque operativo compatible (por ejemplo `"PAB-3-M"`); no es el lugar físico.
         start_time:
           type: string
           pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
@@ -3102,10 +3277,12 @@ components:
           type: [string, 'null']
     ManualOutcomeRequest:
       description: |
-        Registro manual de un resultado. Invariantes: `voicemail_or_no_conversation` nunca produce `confirmed` (solo `no_contact` o `null`); `critical_risk` corta el guion y los reintentos, nunca confirma y levanta una `Alert` crítica; `is_ambiguous: true`, `identity_verified: false` o `answered_by_type: unauthorized_third_party` nunca confirman automáticamente.
+        Registro manual de un resultado. `expected_version` es la versión del `SurgicalCase` indicado por `case_id`.
+        Invariantes: `voicemail_or_no_conversation` nunca produce `confirmed` (solo `no_contact` o `null`). `critical_risk`: el agente conversacional (ElevenLabs) interrumpe de inmediato el guion; el backend procesa y registra después el resultado, detiene los reintentos pendientes, no confirma y levanta una `Alert` crítica. Una confirmación automática exige positivamente `identity_verified: true`, `is_ambiguous: false` y `answered_by_type` en `["patient", "authorized_representative"]`; `null`/`false`, tercero no autorizado o buzón nunca confirman.
       type: object
       additionalProperties: false
       required:
+        - case_id
         - expected_version
         - purpose
         - conversational_outcome
@@ -3116,9 +3293,14 @@ components:
         - notes
         - verbatim_quote
       properties:
+        case_id:
+          type: string
+          format: uuid
+          description: Caso explícito al que aplica el resultado manual (`original`, `replacement` o `reserve`).
         expected_version:
           type: integer
           minimum: 1
+          description: 'Versión del `SurgicalCase` indicado por `case_id`. Si no coincide, `409 VERSION_CONFLICT` con `details.resource: "surgical_case"`.'
         purpose:
           $ref: '#/components/schemas/ContactPurpose'
         conversational_outcome:
@@ -3196,23 +3378,30 @@ components:
         resolution_notes:
           type: string
     DecisionCreateRequest:
+      description: |
+        Decisión directa sobre el cupo. `decision_type` se limita a `SlotDecisionType`; no permite aprobar reemplazos, autorizar reservas ni cambiar asignaciones. `payload` es opcional y solo admite notas auxiliares.
       type: object
       additionalProperties: false
-      required: [expected_version, decision_type, reason, payload]
+      required: [expected_version, decision_type, reason]
       properties:
         expected_version:
           type: integer
           minimum: 1
         decision_type:
-          $ref: '#/components/schemas/DecisionType'
+          $ref: '#/components/schemas/SlotDecisionType'
         reason:
           type: string
         payload:
-          type: object
-          additionalProperties: true
+          oneOf:
+            - type: object
+              additionalProperties: false
+              properties:
+                notes:
+                  type: [string, 'null']
+            - type: 'null'
     OfferManualOutcomeRequest:
       description: |
-        Resultado manual de una oferta. `citation_expired` no se envía aquí: lo genera el temporizador del backend al vencer `citation_deadline_at`. Al cerrar la oferta, el backend libera `active_commitment_slot_id` y promueve al siguiente suplente en la misma transacción. Invariantes: `voicemail_or_no_conversation` nunca produce `confirmed` (solo `no_contact` o `null`); `critical_risk` corta de inmediato el guion y los reintentos, nunca confirma y levanta una `Alert` crítica; `is_ambiguous: true`, `identity_verified: false` o `answered_by_type: unauthorized_third_party` nunca confirman automáticamente.
+        Resultado manual de una oferta. `citation_expired` no se envía aquí: lo genera el temporizador del backend al vencer `citation_deadline_at`. Al cerrar la oferta, el backend libera `active_commitment_slot_id` y promueve al siguiente suplente en la misma transacción. Invariantes: `voicemail_or_no_conversation` nunca produce `confirmed` (solo `no_contact` o `null`); `critical_risk`: el agente conversacional (ElevenLabs) interrumpe de inmediato el guion; el backend registra después el resultado, detiene los reintentos pendientes, no confirma y levanta una `Alert` crítica. Una confirmación automática exige positivamente `identity_verified: true`, `is_ambiguous: false` y `answered_by_type` en `["patient", "authorized_representative"]`; `null`/`false`, tercero no autorizado o buzón nunca confirman.
       type: object
       additionalProperties: false
       required: [expected_version, outcome, notes, conditional_availability_notes]
@@ -3490,6 +3679,7 @@ components:
         - total_rows
         - valid_rows
         - error_rows
+        - service_dates
         - rows
       properties:
         preview_id:
@@ -3517,6 +3707,13 @@ components:
         error_rows:
           type: integer
           minimum: 0
+        service_dates:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: date
+          description: Fechas de las filas válidas que se importarían; cada fecha corresponde a una `SurgicalTable` diaria.
         rows:
           type: array
           items:
@@ -3566,6 +3763,8 @@ components:
           items:
             $ref: '#/components/schemas/ImportCandidatePreviewRow'
     ImportTableCommitRequest:
+      description: |
+        Si `table_id` viene informado, `expected_version` valida esa tabla diaria y todas las filas del CSV deben pertenecer a su `service_date`; otra fecha produce `422 IMPORT_VALIDATION_ERROR`. Si `table_id` es `null`, el backend agrupa las filas por `service_date` y crea o actualiza atómicamente una tabla diaria por cada fecha, validando `expected_versions_by_date[date]` si ya existe una tabla para esa fecha.
       type: object
       additionalProperties: false
       required: [preview_id, mode]
@@ -3576,21 +3775,33 @@ components:
         table_id:
           type: [string, 'null']
           format: uuid
-          description: Si se omite o es `null`, se crea una tabla nueva.
+          description: Si se omite o es `null`, el backend agrupa por `service_date`; si viene informado, todas las filas deben pertenecer a la `service_date` de esa tabla diaria.
         mode:
           type: string
           enum: [daily, weekly]
         expected_version:
           type: [integer, 'null']
           minimum: 1
-          description: Versión esperada de la tabla destino cuando `table_id` no es `null`. Si no coincide, la respuesta es `409` con código `VERSION_CONFLICT`.
+          description: Versión esperada de la tabla diaria indicada por `table_id`. Si no coincide, la respuesta es `409` con código `VERSION_CONFLICT`.
+        expected_versions_by_date:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 1
+          description: Versiones esperadas por fecha cuando `table_id` es `null`; se validan solo para fechas que ya tienen una tabla diaria.
     ImportTableCommitResponse:
       type: object
       additionalProperties: false
-      required: [table, imported_rows, skipped_duplicate_rows, committed_at]
+      required: [table, tables, imported_rows, skipped_duplicate_rows, committed_at]
       properties:
         table:
           $ref: '#/components/schemas/SurgicalTable'
+          description: Primera/principal tabla afectada, por compatibilidad con la vista diaria.
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/SurgicalTable'
+          description: Todas las tablas diarias creadas o actualizadas por el commit.
         imported_rows:
           type: integer
           minimum: 0
@@ -3982,8 +4193,10 @@ components:
           description: Derivado de `scheduled_start_at + duration_minutes` en `America/Santiago`; no se edita directamente.
         operating_room:
           type: string
+          description: Lugar físico de la cirugía (por ejemplo `"Pabellón 3"`).
         block_code:
           type: string
+          description: Bloque operativo compatible (por ejemplo `"PAB-3-M"`); no es el lugar físico.
         specialty:
           type: string
         procedure_name:
@@ -3997,6 +4210,7 @@ components:
         patient_phone_e164:
           type: string
           pattern: '^\+569[0-9]{8}$'
+          description: 'Teléfono móvil chileno en E.164 (`^\+569[0-9]{8}$`). Se acepta en tablas, CSV, candidatos y formularios sin registro previo, incluido un teléfono real de un integrante del jurado que autorice participar. Los números del rango sintético `+56900000000`–`+56900000999` (prefijo `+56900000`) son válidos para persistencia y pruebas mock, pero nunca se envían a proveedores reales: el backend bloquea el disparo antes de llamar (`422 SYNTHETIC_PHONE_NOT_CALLABLE` en API directa o `provider_failed` + `Alert` en scheduler).'
         case_id:
           type: [string, 'null']
           format: uuid
@@ -4031,6 +4245,8 @@ components:
         - status
         - slot_id
         - case_id
+        - offer_id
+        - attempt_id
         - reason
         - created_at
       properties:
@@ -4047,7 +4263,14 @@ components:
           type: string
           format: uuid
         case_id:
-          type: string
+          type: [string, 'null']
+          format: uuid
+          description: '`null` en alertas de sondeo previas a la creación de un `SurgicalCase`.'
+        offer_id:
+          type: [string, 'null']
+          format: uuid
+        attempt_id:
+          type: [string, 'null']
           format: uuid
         reason:
           type: string
@@ -4163,7 +4386,7 @@ components:
         - import_validation_error
         - provider_unavailable
         - overlapping_slot
-        - unauthorized_test_phone
+        - synthetic_phone_not_callable
         - unprocessable_entity
         - internal_server_error
       properties:
@@ -4189,7 +4412,7 @@ components:
           $ref: '#/components/schemas/ErrorResponse'
         overlapping_slot:
           $ref: '#/components/schemas/ErrorResponse'
-        unauthorized_test_phone:
+        synthetic_phone_not_callable:
           $ref: '#/components/schemas/ErrorResponse'
         unprocessable_entity:
           $ref: '#/components/schemas/ErrorResponse'

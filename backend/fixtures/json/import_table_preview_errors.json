@@ -8,6 +8,7 @@
   "total_rows": 6,
   "valid_rows": 1,
   "error_rows": 5,
+  "service_dates": ["2026-12-09"],
   "rows": [
     {
       "row_number": 2,

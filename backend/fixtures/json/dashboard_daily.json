@@ -11,7 +11,7 @@
     "reassigned": 0,
     "completed": 0,
     "suspended": 0,
-    "open_alerts": 2,
+    "open_alerts": 3,
     "pending_attempts": 1
   },
   "tables": [
@@ -123,7 +123,7 @@
       "patient_phone_e164": "+56900000103",
       "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb03",
       "case_status": "pending_reschedule",
-      "alert_count": 1,
+      "alert_count": 2,
       "next_attempt_at": null,
       "version": 5,
       "updated_at": "2026-12-07T08:18:00-03:00",
@@ -145,6 +145,8 @@
       "status": "open",
       "slot_id": "33333333-3333-4333-8333-333333333302",
       "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb02",
+      "offer_id": null,
+      "attempt_id": "dddddddd-dddd-4ddd-8ddd-dddddddddd03",
       "reason": "El proveedor no confirmó si la llamada fue enviada.",
       "created_at": "2026-12-07T08:12:00-03:00"
     },
@@ -155,8 +157,22 @@
       "status": "in_review",
       "slot_id": "33333333-3333-4333-8333-333333333303",
       "case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb04",
+      "offer_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01",
+      "attempt_id": "dddddddd-dddd-4ddd-8ddd-dddddddddd05",
       "reason": "El paciente reportó una duda sobre su medicación.",
       "created_at": "2026-12-07T08:06:00-03:00"
+    },
+    {
+      "id": "ffffffff-ffff-4fff-8fff-ffffffffff04",
+      "severity": "high",
+      "category": "provider_or_extraction_failure",
+      "status": "in_review",
+      "slot_id": "33333333-3333-4333-8333-333333333303",
+      "case_id": null,
+      "offer_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeee03",
+      "attempt_id": "dddddddd-dddd-4ddd-8ddd-dddddddddd14",
+      "reason": "El sondeo de disponibilidad no produjo una transcripción válida.",
+      "created_at": "2026-12-07T06:59:00-03:00"
     }
   ]
 }

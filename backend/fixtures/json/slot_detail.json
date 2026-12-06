@@ -1,0 +1,163 @@
+{
+  "id": "33333333-3333-4333-8333-333333333321",
+  "table_id": "22222222-2222-4222-8222-222222222222",
+  "external_row_id": "EXT-0021",
+  "service_date": "2026-12-11",
+  "operating_room": "Pabellón 2",
+  "block_code": "PAB-2-M",
+  "start_time": "10:30",
+  "scheduled_start_at": "2026-12-11T10:30:00-03:00",
+  "scheduled_end_at": "2026-12-11T12:30:00-03:00",
+  "duration_minutes": 120,
+  "specialty": "general_surgery",
+  "procedure_name": "Colecistectomía laparoscópica",
+  "preop_instructions": "Presentarse en ayunas desde las 00:00 y confirmar exámenes.",
+  "requirements": {
+    "requires_bed": true,
+    "bed_type": "cama_basica",
+    "bed_available": true,
+    "required_supplies": ["suturas", "laparoscopio"],
+    "supplies_available": true
+  },
+  "status": "reassigned",
+  "assignment_origin": "replacement",
+  "active_case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb22",
+  "original_case_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb21",
+  "backups_exhausted": false,
+  "version": 5,
+  "allowed_actions": [
+    "contact",
+    "manual_outcome",
+    "close",
+    "notify_change"
+  ],
+  "created_at": "2026-12-11T07:30:00-03:00",
+  "updated_at": "2026-12-11T09:20:00-03:00",
+  "original_case": {
+    "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb21",
+    "slot_id": "33333333-3333-4333-8333-333333333321",
+    "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa61",
+    "patient": {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa61",
+      "full_name": "Marta Elena Sepúlveda Rojas",
+      "phone_e164": "+56900000161",
+      "birth_date": "1976-05-22",
+      "identity_code": "FICT-000601"
+    },
+    "candidate_id": null,
+    "role": "original",
+    "is_active_assignment": false,
+    "status": "pending_reschedule",
+    "identity_verified": true,
+    "reported_preparation": {
+      "attendance_confirmed": false,
+      "fasting_understood": true,
+      "medications_reported": "Los toma según indicación.",
+      "labs_ready": true,
+      "key_instruction_repeated": true,
+      "notes": "Postergó por un trámite familiar."
+    },
+    "alternative_availability": "Puede asistir el lunes 14 en la mañana.",
+    "late_reappearance": false,
+    "version": 3,
+    "allowed_actions": ["notify_change", "view_history"],
+    "created_at": "2026-12-11T07:30:00-03:00",
+    "updated_at": "2026-12-11T08:10:00-03:00"
+  },
+  "active_case": {
+    "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb22",
+    "slot_id": "33333333-3333-4333-8333-333333333321",
+    "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa62",
+    "patient": {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa62",
+      "full_name": "Claudio Andrés Fuentes Lara",
+      "phone_e164": "+56900000162",
+      "birth_date": "1984-11-08",
+      "identity_code": "FICT-000602"
+    },
+    "candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc21",
+    "role": "replacement",
+    "is_active_assignment": true,
+    "status": "confirmed",
+    "identity_verified": true,
+    "reported_preparation": {
+      "attendance_confirmed": true,
+      "fasting_understood": true,
+      "medications_reported": "Los toma según indicación.",
+      "labs_ready": true,
+      "key_instruction_repeated": true,
+      "notes": null
+    },
+    "alternative_availability": null,
+    "late_reappearance": false,
+    "version": 2,
+    "allowed_actions": ["view_history"],
+    "created_at": "2026-12-11T07:35:00-03:00",
+    "updated_at": "2026-12-11T09:15:00-03:00"
+  },
+  "cases": [
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb21",
+      "slot_id": "33333333-3333-4333-8333-333333333321",
+      "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa61",
+      "patient": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa61",
+        "full_name": "Marta Elena Sepúlveda Rojas",
+        "phone_e164": "+56900000161",
+        "birth_date": "1976-05-22",
+        "identity_code": "FICT-000601"
+      },
+      "candidate_id": null,
+      "role": "original",
+      "is_active_assignment": false,
+      "status": "pending_reschedule",
+      "identity_verified": true,
+      "reported_preparation": {
+        "attendance_confirmed": false,
+        "fasting_understood": true,
+        "medications_reported": "Los toma según indicación.",
+        "labs_ready": true,
+        "key_instruction_repeated": true,
+        "notes": "Postergó por un trámite familiar."
+      },
+      "alternative_availability": "Puede asistir el lunes 14 en la mañana.",
+      "late_reappearance": false,
+      "version": 3,
+      "allowed_actions": ["notify_change", "view_history"],
+      "created_at": "2026-12-11T07:30:00-03:00",
+      "updated_at": "2026-12-11T08:10:00-03:00"
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb22",
+      "slot_id": "33333333-3333-4333-8333-333333333321",
+      "patient_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa62",
+      "patient": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa62",
+        "full_name": "Claudio Andrés Fuentes Lara",
+        "phone_e164": "+56900000162",
+        "birth_date": "1984-11-08",
+        "identity_code": "FICT-000602"
+      },
+      "candidate_id": "cccccccc-cccc-4ccc-8ccc-cccccccccc21",
+      "role": "replacement",
+      "is_active_assignment": true,
+      "status": "confirmed",
+      "identity_verified": true,
+      "reported_preparation": {
+        "attendance_confirmed": true,
+        "fasting_understood": true,
+        "medications_reported": "Los toma según indicación.",
+        "labs_ready": true,
+        "key_instruction_repeated": true,
+        "notes": null
+      },
+      "alternative_availability": null,
+      "late_reappearance": false,
+      "version": 2,
+      "allowed_actions": ["view_history"],
+      "created_at": "2026-12-11T07:35:00-03:00",
+      "updated_at": "2026-12-11T09:15:00-03:00"
+    }
+  ],
+  "polled_at": "2026-12-11T09:25:00-03:00"
+}

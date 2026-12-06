@@ -1,2 +1,24 @@
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
+
+# Configuración local del sistema multiagente; no se versiona
+.paseo/
+.agents/
+.opencode/
+.claude/
+.hif-agents/
+AGENTS.local.md
+
+# Secretos y entorno local
+.env
+.env.*
+!.env.example
+
+# Bases de datos locales SQLite
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
