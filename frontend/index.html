@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es-CL" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>eloisa · Coordinación quirúrgica</title>
+    <meta name="description" content="Tablero local para preparar la tabla quirúrgica, confirmar pacientes por teléfono y recuperar cupos con aprobación de coordinación." />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#F7FAFA" />
+    <link rel="icon" href="/brand/web/favicon.ico" sizes="any" />
+    <link rel="icon" href="/brand/web/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/web/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="/brand/web/site.webmanifest" />
+    <!-- Fuentes locales (sin CDN): Outfit para la interfaz, IBM Plex Mono para horas y telemetría. -->
+    <link rel="preload" href="/brand/fonts/outfit-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/brand/fonts/ibm-plex-mono-latin-regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/brand/fonts/ibm-plex-mono-latin-medium.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Lienzo y tinta antes de que cargue el CSS: evita el destello blanco o negro. -->
+    <style>
+      html {
+        background-color: #f7fafa;
+        color: #0f1b1c;
+        font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

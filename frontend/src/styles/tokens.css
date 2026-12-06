@@ -1,0 +1,221 @@
+/* eloisa · tokens de diseño, modo claro (data-theme="light").
+   Paleta clínico-editorial: lienzo #F7FAFA, superficies blancas con borde
+   #E3ECEC, texto #0F1B1C / #4E6467, acción #116469.
+   Regla de oro: bordes de 1px, cero sombras pesadas, aqua #85CED1 nunca como
+   texto sobre blanco (1,79:1). Documentación en frontend/DESIGN.md. */
+
+/* Puente de Tailwind v4 (utilidades + escenario de Eloísa). Se carga aquí
+   porque main.tsx solo importa tokens.css; no volver a importarlo en otro
+   lado o se duplica. Sus capas no pisan el CSS legacy (ver tailwind.css). */
+@import './tailwind.css';
+
+@font-face {
+  font-family: 'Outfit';
+  src: url('/brand/fonts/outfit-latin-variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/brand/fonts/ibm-plex-mono-latin-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/brand/fonts/ibm-plex-mono-latin-medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* ---------- Superficies ---------- */
+  --eloisa-bg-canvas: #f7fafa;
+  --eloisa-bg-surface: #ffffff;
+  --eloisa-bg-glass: rgba(255, 255, 255, 0.78);
+  --eloisa-bg-glass-strong: rgba(255, 255, 255, 0.84);
+  --eloisa-bg-glass-bar: rgba(255, 255, 255, 0.82); /* barra superior */
+  --eloisa-bg-elevated: #e6f6f7;
+  --eloisa-brand-tint: #e6f6f7; /* tinte suave aqua: selección, evidencia de Eloísa, cápsula ok */
+  --eloisa-bg-sunk: #eef4f4;
+  --eloisa-bg-live: #f2fafb; /* superficie de algo que Eloísa está haciendo ahora */
+  --eloisa-canvas-haze: radial-gradient(900px 420px at 85% -10%, rgba(133, 206, 209, 0.14), transparent 70%);
+  --eloisa-glass-blur: blur(14px);
+
+  /* ---------- Bordes ---------- */
+  --eloisa-border-subtle: #e3ecec;
+  --eloisa-border-strong: #c5d5d7;
+  /* Selección y foco siguen en teal: necesitan 3:1 como indicador no textual. */
+  --eloisa-border-active: #116469;
+  /* Borde de lo que está vivo (llamada, cápsula en extracción). Siempre va
+     junto a tinte o texto, nunca como único indicador. */
+  --eloisa-border-live: #85ced1;
+
+  /* ---------- Texto ---------- */
+  --eloisa-text-primary: #0f1b1c;
+  --eloisa-text-secondary: #4e6467; /* 6,3:1 sobre blanco, 6,0:1 sobre el lienzo */
+  --eloisa-text-muted: #566b6e;
+  --eloisa-text-faint: #7d8f91; /* solo placeholders y decoración */
+
+  /* ---------- Marca y acción ---------- */
+  /* Aqua Splash: orbe, ondas de audio, bordes vivos, shimmer y tinte suave.
+     Nunca como color de texto sobre blanco. */
+  --eloisa-aqua: #85ced1;
+  --eloisa-aqua-soft: #d8f1f2; /* segundo tono del orbe */
+  --eloisa-action: #116469; /* texto "aqua" con AA real: 6,9:1 sobre blanco */
+  --eloisa-action-hover: #0d5256;
+  --eloisa-on-action: #f7fafa; /* 6,6:1 sobre #116469 */
+  --eloisa-focus: #116469;
+
+  /* ---------- Estados (siempre con palabra e ícono) ---------- */
+  --eloisa-status-confirmed: #116469;
+  --eloisa-status-confirmed-bg: #e6f6f7;
+  --eloisa-status-calling: #116469;
+  --eloisa-status-calling-pulse: #85ced1;
+  --eloisa-status-pending: #475569;
+  --eloisa-status-pending-bg: #eef2f5;
+  /* Riesgo / incidencia. La tinta #D97706 da 2,9:1 sobre #FEF3C7: sirve para
+     íconos y bordes, no para texto. El texto de riesgo usa #92400E (6,4:1). */
+  --eloisa-status-risk: #92400e; /* texto de riesgo (chips, banners, valores) */
+  --eloisa-status-risk-ink: #d97706; /* íconos y puntos de incidencia */
+  --eloisa-status-risk-line: #d97706; /* borde de cápsula, aviso o boarding pass en riesgo (mismo tono que los íconos) */
+  --eloisa-status-risk-bg: #fef3c7;
+  --eloisa-status-dropped: #c93b3b; /* riesgo grave: 4,6:1 sobre #FDF2F2 */
+  --eloisa-status-dropped-bg: #fdf2f2;
+  --eloisa-status-polling: #3b5ccc;
+  --eloisa-status-polling-bg: #eef1fb;
+
+  /* ---------- Tipografía ---------- */
+  --eloisa-font-sans: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --eloisa-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --eloisa-text-title: 24px; /* h1 de página, exento de la escala */
+  --eloisa-text-heading: 17px; /* h2 y títulos de panel */
+  --eloisa-text-body: 15px; /* cuerpo, celdas, controles */
+  --eloisa-text-sm: 13px; /* etiquetas, metadatos, encabezados de columna */
+  --eloisa-text-data: 12px; /* solo telemetría tabular compacta en mono */
+  --eloisa-text-kpi: 28px; /* valor de KPI en mono */
+
+  /* ---------- Espacio, radios y movimiento ---------- */
+  --eloisa-space-1: 4px;
+  --eloisa-space-2: 8px;
+  --eloisa-space-3: 12px;
+  --eloisa-space-4: 16px;
+  --eloisa-space-6: 24px;
+  --eloisa-space-8: 32px;
+  --eloisa-space-12: 48px;
+  --eloisa-space-16: 64px;
+  --eloisa-radius-small: 4px;
+  --eloisa-radius-medium: 8px;
+  --eloisa-radius-large: 12px;
+  --eloisa-radius-pill: 999px;
+  --eloisa-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --eloisa-dur-fast: 140ms;
+  --eloisa-dur: 180ms;
+  --eloisa-dur-panel: 240ms;
+  --eloisa-shadow-float: 0 16px 40px -24px rgba(14, 26, 28, 0.28);
+
+  /* ---------- Layout ---------- */
+  --eloisa-topbar-h: 56px; /* MinimalHeader (h-14); los toasts se ubican debajo */
+  --eloisa-panel-w: 440px; /* consola de Eloísa; 380px bajo 1160px */
+  --eloisa-panel-w-narrow: 380px;
+
+  /* ==========================================================
+     Alias de compatibilidad. Los .tsx actuales leen estas
+     variables en estilos inline; apuntan a los tokens eloisa.
+     Código nuevo: usar --eloisa-* directamente.
+     ========================================================== */
+  --aqua-50: #f3fafa;
+  --aqua-100: var(--eloisa-brand-tint);
+  --aqua-150: #d6eeef;
+  --aqua-200: #b9e3e5;
+  --aqua-300: var(--eloisa-aqua);
+  --aqua-400: #5eb8bc;
+  --aqua-500: #2f8c91;
+  --aqua-600: #1e7a7e;
+  --aqua-700: var(--eloisa-action);
+  --aqua-800: var(--eloisa-action-hover);
+  --aqua-900: #0e4447;
+
+  --ink: var(--eloisa-text-primary);
+  --ink-2: var(--eloisa-text-secondary);
+  --muted: var(--eloisa-text-muted);
+  --faint: var(--eloisa-text-faint);
+  --line: var(--eloisa-border-subtle);
+  --line-strong: var(--eloisa-border-strong);
+  --g-main: var(--eloisa-bg-surface);
+  --g-alt: var(--eloisa-bg-canvas);
+  --g-sunk: var(--eloisa-bg-sunk);
+  --g-app: var(--eloisa-bg-canvas);
+
+  --action: var(--eloisa-action);
+  --action-hover: var(--eloisa-action-hover);
+  --action-ink: var(--eloisa-on-action);
+  --focus: var(--eloisa-focus);
+  --link: var(--eloisa-action);
+  --select-bg: rgba(133, 206, 209, 0.18);
+  --select-line: var(--eloisa-border-active);
+
+  --ok-bg: var(--eloisa-status-confirmed-bg);
+  --ok-ink: var(--eloisa-status-confirmed);
+  --ok-dot: var(--eloisa-status-confirmed);
+  --warn-bg: var(--eloisa-status-risk-bg);
+  --warn-ink: var(--eloisa-status-risk);
+  --warn-dot: var(--eloisa-status-risk-ink);
+  --bad-bg: var(--eloisa-status-dropped-bg);
+  --bad-ink: var(--eloisa-status-dropped);
+  --bad-dot: var(--eloisa-status-dropped);
+  --info-bg: var(--eloisa-bg-surface);
+  --info-ink: var(--eloisa-status-calling);
+  --idle-bg: var(--eloisa-status-pending-bg);
+  --idle-ink: var(--eloisa-status-pending);
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  --r-xs: var(--eloisa-radius-small);
+  --r-sm: 6px;
+  --r-md: var(--eloisa-radius-medium);
+  --r-lg: var(--eloisa-radius-large);
+  --r-pill: var(--eloisa-radius-pill);
+
+  --font: var(--eloisa-font-sans);
+  --mono: var(--eloisa-font-mono);
+  --t-h1: var(--eloisa-text-title);
+  --t-h2: var(--eloisa-text-heading);
+  --t-h3: var(--eloisa-text-body);
+  --t-body: var(--eloisa-text-body);
+  --t-read: var(--eloisa-text-body);
+  --t-small: var(--eloisa-text-sm);
+  --t-label: var(--eloisa-text-sm);
+
+  --btn-h: 40px;
+  --btn-h-sm: 32px;
+  --row-h: 44px; /* coincide con ROW_H de Grid.tsx */
+  --head-h: 40px; /* coincide con HEAD_H de Grid.tsx */
+
+  --ease: var(--eloisa-ease);
+  --ease-enter: var(--eloisa-ease);
+  --m-in: var(--eloisa-dur-fast);
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-panel: var(--eloisa-dur);
+  --m-slide: var(--eloisa-dur-panel);
+
+  --sh-pop: var(--eloisa-shadow-float);
+  --sh-drawer: none;
+  --sh-raise: none;
+}

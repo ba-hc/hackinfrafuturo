@@ -1,0 +1,592 @@
+/* eloisa · grilla tipo planilla (Grid.tsx).
+   Alturas fijas: --row-h 44px y --head-h 40px deben coincidir con ROW_H y
+   HEAD_H de Grid.tsx. Superficie blanca, bordes de 1px, sin sombras. */
+
+.sheet-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--eloisa-bg-surface);
+  border: 1px solid var(--eloisa-border-subtle);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+/* ---------- Barra de fórmulas ---------- */
+
+.fbar {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: 44px;
+  border-bottom: 1px solid var(--eloisa-border-subtle);
+}
+
+.fbar__ref {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 200px;
+  max-width: 240px;
+  padding: 0 var(--s-4);
+  border-right: 1px solid var(--eloisa-border-subtle);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.fbar__cell {
+  font-family: var(--eloisa-font-mono);
+  font-size: var(--eloisa-text-data);
+  font-weight: 500;
+  color: var(--eloisa-action);
+}
+
+.fbar__col {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fbar__fx {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  border-right: 1px solid var(--eloisa-border-subtle);
+  font-family: var(--eloisa-font-mono);
+  font-size: var(--eloisa-text-data);
+  color: var(--muted);
+}
+
+.fbar__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0 var(--s-4);
+  font-size: var(--t-body);
+  background: transparent;
+}
+
+.fbar__input:focus {
+  outline: none;
+  background: var(--eloisa-bg-canvas);
+}
+
+.fbar__input:disabled {
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.fbar__msg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 48%;
+  padding: 0 var(--s-4);
+  border-left: 1px solid var(--eloisa-border-subtle);
+  font-size: var(--t-small);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.fbar__msg span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fbar__msg svg {
+  flex: none;
+}
+
+.fbar__msg--error {
+  color: var(--eloisa-status-dropped);
+  background: var(--eloisa-status-dropped-bg);
+}
+
+.fbar__msg--aviso {
+  color: var(--eloisa-status-risk);
+  background: var(--eloisa-status-risk-bg);
+}
+
+/* ---------- Área desplazable ---------- */
+
+.sheet {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  overscroll-behavior: contain;
+  background: var(--eloisa-bg-surface);
+}
+
+.sheet:focus-visible {
+  outline: none;
+}
+
+.sheet__inner {
+  position: relative;
+  min-width: 100%;
+  width: max-content;
+}
+
+.srow {
+  display: grid;
+  grid-template-columns: var(--cols);
+  height: var(--row-h);
+}
+
+.srow--head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  height: var(--head-h);
+  background: var(--eloisa-bg-surface);
+}
+
+/* Sombra hairline del encabezado sticky solo cuando hay scroll. */
+@supports (animation-timeline: scroll()) {
+  .srow--head {
+    animation: eloisa-sticky-hairline linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0 24px;
+  }
+}
+
+@keyframes eloisa-sticky-hairline {
+  from {
+    box-shadow: 0 0 0 0 rgba(14, 26, 28, 0);
+  }
+  to {
+    box-shadow: 0 6px 10px -8px rgba(14, 26, 28, 0.18);
+  }
+}
+
+.scell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--eloisa-border-subtle);
+  font-size: var(--t-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+  background: var(--_cellbg, transparent);
+}
+
+.scell__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.scell--right {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.scell--center {
+  justify-content: center;
+}
+
+.scell--mono {
+  font-family: var(--eloisa-font-mono);
+  font-size: var(--eloisa-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.scell--ro {
+  color: var(--ink-2);
+}
+
+.scell--placeholder {
+  color: var(--faint);
+}
+
+.scell--head {
+  gap: 6px;
+  padding-right: 18px;
+  font-size: var(--t-label);
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color var(--m-in) var(--ease), color var(--m-in) var(--ease);
+}
+
+.scell--head:hover {
+  background: var(--eloisa-bg-canvas);
+  color: var(--ink);
+}
+
+.scell--head.is-sel {
+  background: var(--eloisa-brand-tint);
+  color: var(--eloisa-action);
+}
+
+.scell--head svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.scell__lock {
+  color: var(--faint) !important;
+}
+
+.resizer {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  z-index: 2;
+  width: 8px;
+  cursor: col-resize;
+}
+
+.resizer::after {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: var(--eloisa-border-subtle);
+  transition: background-color var(--m-in) var(--ease);
+}
+
+.resizer:hover::after,
+.resizer.is-active::after {
+  left: 3px;
+  width: 2px;
+  background: var(--eloisa-action);
+}
+
+/* ---------- Columna de números de fila ---------- */
+
+.scell--rh {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  justify-content: center;
+  padding: 0;
+  border-right: 1px solid var(--eloisa-border-subtle);
+  background: var(--eloisa-bg-surface);
+  color: var(--muted);
+  font-family: var(--eloisa-font-mono);
+  font-size: var(--eloisa-text-data);
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.srow--head .scell--rh {
+  z-index: 5;
+  cursor: pointer;
+}
+
+.scell--rh.is-sel {
+  background: var(--eloisa-brand-tint);
+  color: var(--eloisa-action);
+  font-weight: 500;
+}
+
+.rh__flag {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.rh__flag--error {
+  color: var(--eloisa-status-dropped);
+}
+
+.rh__flag--aviso {
+  color: var(--eloisa-status-risk);
+}
+
+/* ---------- Filas ---------- */
+
+.srow--data:hover .scell {
+  --_cellbg: var(--eloisa-bg-canvas);
+}
+
+.srow--group .scell {
+  border-top: 1px solid var(--eloisa-border-active);
+}
+
+.srow--muted .scell:not(.scell--rh) {
+  color: var(--faint);
+}
+
+.srow--muted .scell:not(.scell--rh) .scell__text {
+  text-decoration: line-through;
+  text-decoration-color: rgba(14, 26, 28, 0.3);
+}
+
+.srow--dim .scell:not(.scell--rh) {
+  color: var(--muted);
+  background: var(--eloisa-bg-canvas);
+}
+
+.cell-vencida {
+  color: var(--eloisa-status-dropped);
+  font-weight: 500;
+}
+
+.srow--ghost .scell:not(.scell--rh) {
+  color: var(--faint);
+  border-bottom-style: dashed;
+}
+
+.ghost-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+
+/* ---------- Marcas de validación (triángulo tipo comentario de Excel) ---------- */
+
+.scell--error::after,
+.scell--aviso::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-style: solid;
+  border-width: 0 8px 8px 0;
+  border-color: transparent var(--_mark) transparent transparent;
+}
+
+.scell--error {
+  --_mark: var(--eloisa-status-dropped);
+  --_cellbg: var(--eloisa-status-dropped-bg);
+}
+
+.scell--aviso {
+  --_mark: var(--eloisa-status-risk);
+}
+
+/* ---------- Selección ---------- */
+
+.sel-range,
+.sel-active,
+.sel-copy,
+.sel-fill {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sel-range {
+  background: rgba(133, 206, 209, 0.16);
+  border: 1px solid var(--eloisa-border-active);
+}
+
+.sel-active {
+  border: 2px solid var(--aqua-500);
+  border-radius: 2px;
+  background: rgba(230, 245, 246, 0.35);
+}
+
+.sheet:focus-visible .sel-active,
+.sheet:focus-within .sel-active {
+  border-color: var(--eloisa-border-active);
+}
+
+.sel-fill {
+  border: 1px dashed var(--eloisa-border-active);
+  background: rgba(133, 206, 209, 0.12);
+}
+
+.fill-handle {
+  position: absolute;
+  z-index: 4;
+  width: 9px;
+  height: 9px;
+  background: var(--eloisa-action);
+  border: 2px solid var(--eloisa-bg-surface);
+  border-radius: 2px;
+  cursor: crosshair;
+  pointer-events: auto;
+}
+
+.sel-copy {
+  --_c: var(--eloisa-action);
+  background-image:
+    linear-gradient(90deg, var(--_c) 50%, transparent 50%),
+    linear-gradient(90deg, var(--_c) 50%, transparent 50%),
+    linear-gradient(0deg, var(--_c) 50%, transparent 50%),
+    linear-gradient(0deg, var(--_c) 50%, transparent 50%);
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  background-size: 8px 1px, 8px 1px, 1px 8px, 1px 8px;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  animation: ants 0.6s linear infinite;
+}
+
+@keyframes ants {
+  to {
+    background-position: 8px 0, -8px 100%, 0 -8px, 100% 8px;
+  }
+}
+
+/* ---------- Editor de celda ---------- */
+
+.cell-editor {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+}
+
+.cell-editor__input {
+  width: 100%;
+  height: var(--row-h);
+  padding: 0 10px;
+  border: 2px solid var(--eloisa-border-active);
+  border-radius: 2px;
+  background: var(--eloisa-bg-surface);
+  font-size: var(--t-body);
+  outline: none;
+}
+
+.cell-editor--error .cell-editor__input {
+  border-color: var(--eloisa-status-dropped);
+}
+
+.cell-editor__msg {
+  margin-top: 4px;
+  max-width: 340px;
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  background: var(--eloisa-status-dropped);
+  color: #ffffff;
+  font-size: var(--t-label);
+  white-space: normal;
+}
+
+.cell-editor__list {
+  margin-top: 4px;
+  min-width: 200px;
+  max-height: 264px;
+  overflow: auto;
+  padding: 4px;
+  background: var(--eloisa-bg-glass-strong);
+  -webkit-backdrop-filter: var(--eloisa-glass-blur);
+  backdrop-filter: var(--eloisa-glass-blur);
+  border: 1px solid var(--eloisa-border-subtle);
+  border-radius: var(--r-lg);
+  box-shadow: var(--eloisa-shadow-float);
+}
+
+.cell-editor__opt {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+
+.cell-editor__opt[aria-selected='true'] {
+  background: var(--eloisa-brand-tint);
+}
+
+.cell-editor__opt svg {
+  margin-left: auto;
+  color: var(--eloisa-action);
+}
+
+.cell-editor__opt mark {
+  background: none;
+  color: inherit;
+  font-weight: 600;
+}
+
+/* ---------- Barra de estado ---------- */
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--s-4);
+  height: 40px;
+  padding: 0 var(--s-4);
+  border-top: 1px solid var(--eloisa-border-subtle);
+  background: var(--eloisa-bg-surface);
+  font-size: var(--t-label);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.statusbar strong {
+  color: var(--ink);
+  font-family: var(--eloisa-font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusbar__sel {
+  display: flex;
+  gap: var(--s-4);
+}
+
+.statusbar__spacer {
+  flex: 1;
+}
+
+.statusbar__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Grilla dentro del workspace partido ---------- */
+
+/* La tabla comparte el ancho con la consola de Eloísa: la barra de fórmulas cede primero. */
+@media (max-width: 1160px) {
+  .fbar__ref {
+    min-width: 150px;
+    max-width: 190px;
+    padding: 0 var(--s-3);
+  }
+  .statusbar__hint {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .sheet-wrap {
+    border-radius: var(--r-md);
+  }
+  .fbar__ref {
+    min-width: 0;
+    max-width: 120px;
+  }
+  .fbar__col,
+  .fbar__fx {
+    display: none;
+  }
+  .fbar__msg {
+    max-width: 55%;
+  }
+  .statusbar {
+    gap: var(--s-3);
+    padding: 0 var(--s-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sel-copy,
+  .srow--head {
+    animation: none;
+  }
+}
