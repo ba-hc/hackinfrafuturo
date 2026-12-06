@@ -22,3 +22,10 @@ AGENTS.local.md
 *.sqlite3
 *.sqlite-wal
 *.sqlite-shm
+
+# Entorno virtual y caché local de Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
