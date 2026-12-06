@@ -37,7 +37,7 @@ flowchart TD
 
 La UPPQ coordina requisitos, contactos y propuestas de sustitución con las jefaturas. Anestesia y tratantes validan las condiciones clínicas; esterilización, abastecimiento y recuperación confirman recursos de su competencia. En CMA, admisión, cirugía, recuperación y alta ocurren en menos de 24 h [2].
 
-El flujo TO-BE de referencia E0–E11 se representa en `docs/diagrams/surgical-coordination-workflow.svg` (origen: `docs/spec/flujo_definitivo.svg`). El diagrama AS-IS de esta sección es independiente. `docs/diagrams/legacy-agent-workflow.svg` es histórico y no rige; ver el índice de [architecture.md](../architecture.md#diagramas-de-referencia).
+El flujo TO-BE de referencia E0–E11 se representa en `docs/diagrams/surgical-coordination-workflow.svg` (origen histórico: `docs/spec/flujo_definitivo.svg`). El diagrama AS-IS de esta sección es independiente. `docs/diagrams/legacy-agent-workflow.svg` es histórico y no rige; ver el índice de [architecture.md](../architecture.md#diagramas-de-referencia).
 
 ## 3. Restricciones operacionales
 

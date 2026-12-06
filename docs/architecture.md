@@ -4,13 +4,13 @@
 
 ## Diagramas de referencia
 
-| Diagrama | Archivo definitivo | Origen | Estado |
+| Diagrama | Archivo definitivo | Origen histórico | Estado |
 |---|---|---|---|
 | Arquitectura de software | `docs/diagrams/system-architecture.svg` | `docs/spec/arquitectura.svg` | Vigente; copia idéntica. |
 | Flujo de coordinación quirúrgica | `docs/diagrams/surgical-coordination-workflow.svg` | `docs/spec/flujo_definitivo.svg` | Vigente; referencia E0–E11. |
 | Flujo agéntico anterior | `docs/diagrams/legacy-agent-workflow.svg` | `docs/spec/flujo_agentico.svg` | **Histórico.** Proponía una sola aprobación semanal y reasignación directa; no es la especificación vigente y no debe usarse para implementar. |
 
-Las copias con los nombres definitivos ya están en `docs/diagrams/`; los originales se conservan sin cambios en `docs/spec/` hasta que el equipo confirme la limpieza. Las copias tienen el mismo contenido que los originales. La especificación original conserva enlaces a `.png`; no se modifica, y esta tabla es la referencia vigente para diagramas.
+Las copias con los nombres definitivos están en `docs/diagrams/`; los originales se retiraron de `docs/spec/` y quedan en el historial (commit `36a6215`). Las copias tienen el mismo contenido. La especificación original también quedó en ese commit; esta tabla es la referencia vigente para diagramas.
 
 ## 1. Principios y decisiones
 
@@ -36,7 +36,7 @@ Las copias con los nombres definitivos ya están en `docs/diagrams/`; los origin
 
 ## 2. Contexto y componentes
 
-La vista de contexto está en `docs/diagrams/system-architecture.svg` (origen: `docs/spec/arquitectura.svg`).
+La vista de contexto está en `docs/diagrams/system-architecture.svg` (origen histórico: `docs/spec/arquitectura.svg`).
 
 ```mermaid
 flowchart LR

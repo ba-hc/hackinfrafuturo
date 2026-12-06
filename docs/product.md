@@ -4,7 +4,7 @@
 
 **Alcance:** [D] demo de hackatón · [P] piloto · [H] hoja de ruta. Son capacidades propuestas, no implementadas ni validadas. Ver [architecture.md](architecture.md) para implementación, estados, permisos y contratos; [domain.md](discovery/domain.md) para contexto AS-IS, restricciones e hipótesis.
 
-**Diagramas:** el flujo E0–E11 corresponde a `docs/diagrams/surgical-coordination-workflow.svg` y la vista de componentes a `docs/diagrams/system-architecture.svg`; las copias definitivas ya están creadas y los originales se conservan en `docs/spec/flujo_definitivo.svg` y `docs/spec/arquitectura.svg`. `docs/diagrams/legacy-agent-workflow.svg` es histórico y no debe usarse como especificación. Ver el índice en [architecture.md](architecture.md#diagramas-de-referencia).
+**Diagramas:** el flujo E0–E11 corresponde a `docs/diagrams/surgical-coordination-workflow.svg` y la vista de componentes a `docs/diagrams/system-architecture.svg`; las copias definitivas están en `docs/diagrams/` y los originales se retiraron, disponibles en el historial (commit `36a6215`). `docs/diagrams/legacy-agent-workflow.svg` es histórico y no debe usarse como especificación. Ver el índice en [architecture.md](architecture.md#diagramas-de-referencia).
 
 ## 1. Producto y límites
 
@@ -41,7 +41,7 @@ Las decisiones clínicas, los actos que afectan derechos (rechazo, advertencia f
 
 ## 3. Workflow TO-BE
 
-Horarios del modelo público de referencia, sujetos a política institucional. E3 y E7 representan reuniones simuladas en la demo. El flujo completo se representa en `docs/diagrams/surgical-coordination-workflow.svg` (origen: `docs/spec/flujo_definitivo.svg`); `docs/diagrams/legacy-agent-workflow.svg` es histórico y no rige.
+Horarios del modelo público de referencia, sujetos a política institucional. E3 y E7 representan reuniones simuladas en la demo. El flujo completo se representa en `docs/diagrams/surgical-coordination-workflow.svg` (origen histórico: `docs/spec/flujo_definitivo.svg`); `docs/diagrams/legacy-agent-workflow.svg` es histórico y no rige.
 
 | Etapa | Momento | Acción | Alcance |
 |---|---|---|---|
