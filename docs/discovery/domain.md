@@ -2,11 +2,13 @@
 
 **Fecha:** 2026-12-05 · **Estado:** síntesis documental; hipótesis y validación en terreno pendientes.
 
+> **Resumen rápido:** Este documento recoge el contexto real de los pabellones en Chile (cómo operan hoy, qué falla en una tabla quirúrgica real y qué hipótesis faltan por validar en terreno). Si vienes a construir o ejecutar el MVP, ve directo a la **[Carpeta Maestro de Ejecución](../master/README.md)**.
+
 ## 1. Alcance y tesis
 
 El problema es la pérdida de capacidad quirúrgica por fallas de coordinación entre pacientes, requisitos y recursos. No buscamos resolver todas las listas de espera ni sustituir el software hospitalario.
 
-El modelo AS-IS y la especificación se basan en el hospital público chileno. La hipótesis comercial propone validar primero en unidades de cirugía mayor ambulatoria (CMA) privadas y expandir después a hospitales. Es una tensión abierta, no una decisión tomada: cambiar de segmento cambia ventanas, roles, prioridad y reglas locales. Ver [product.md](../product.md#1-producto-y-límites). El volumen y la frecuencia de incidencias recuperables deben justificar el piloto.
+El modelo AS-IS y la especificación se basan en el hospital público chileno, pero el equipo cerró la tensión de segmento con una estrategia por etapas: **Núcleo Común → Piloto CMA Privada → Escala Hospital Público**. El piloto inicial en CMA privada valida la operación real del contacto por voz, la prevención prequirúrgica y el control de insumos/prestaciones con menor fricción de integración y decisión, sin extrapolar automáticamente las reglas de lista única pública ni el límite de condicionales. Ver [product.md](../product.md#1-producto-y-límites). El volumen y la frecuencia de incidencias recuperables deben justificar el piloto.
 
 ## 2. Workflow actual (AS-IS)
 
@@ -37,7 +39,7 @@ flowchart TD
 
 La UPPQ coordina requisitos, contactos y propuestas de sustitución con las jefaturas. Anestesia y tratantes validan las condiciones clínicas; esterilización, abastecimiento y recuperación confirman recursos de su competencia. En CMA, admisión, cirugía, recuperación y alta ocurren en menos de 24 h [2].
 
-El flujo TO-BE de referencia E0–E11 se representa en `docs/diagrams/surgical-coordination-workflow.svg` (origen histórico: `docs/spec/flujo_definitivo.svg`). El diagrama AS-IS de esta sección es independiente. `docs/diagrams/legacy-agent-workflow.svg` es histórico y no rige; ver el índice de [architecture.md](../architecture.md#diagramas-de-referencia).
+El flujo MVP `[D0]` se representa en [mvp-workflow.svg](../diagrams/mvp-workflow.svg) y el flujo TO-BE completo E0–E11 en [surgical-coordination-workflow.svg](../diagrams/surgical-coordination-workflow.svg) (ver el índice de [architecture.md](../architecture.md#diagramas-de-referencia)). El diagrama AS-IS de esta sección es independiente.
 
 ## 3. Restricciones operacionales
 
@@ -61,7 +63,9 @@ El proyecto PUCV–Hospital Eduardo Pereira documenta digitalización limitada, 
 
 La guía MINSAL de interoperabilidad quirúrgica No GES (FHIR 4.0.1, borrador v0.1.2-ballot) modela eventos de indicación, entrevista, agendamiento, cirugía y cierre. Usa `ServiceRequest` con `IdQuirurgica` como referencia transversal; `Appointment`, `Encounter` y `Procedure` representan otros hitos [3]. Sirve de referencia semántica, no acredita acceso a APIs hospitalarias.
 
-**Implicación propuesta:** partir con datos sintéticos e importación estructurada (p. ej. CSV), adaptadores por fuente y trazabilidad de origen/fecha. No sustituir sistemas existentes ni asumir que todos interoperan.
+**Análisis estructural de tabla real anonimizada (`EV-036`, [tabla_quirurgica_demo.json](../data/tabla_quirurgica_demo.json)):** sobre una tabla diaria de 6 quirófanos y 21 cirugías emitida a las `12:08`, se observó que las fallas críticas de coordinación ya vienen codificadas antes de llamar al paciente: 13/21 casos `HOSPITALIZADO` (3 sin `SALA-CAMA` asignada), 8/21 `L.E.Q.` (4 `CMA`, 4 `CMH`), 13/21 con requerimientos de implantes externos, 14/21 con fluoroscopía, 1 lateralidad cruzada, 3 alergias/RAM en texto libre dentro del diagnóstico, 1 aislamiento en primer turno, 1 paciente menor de 18 años (16 años, requiere representante), cambio de anestesista a las `12:00` y 1 cirugía marcada `Fuera de tabla`.
+
+**Implicación propuesta:** partir con datos sintéticos basados en esta estructura real, Constructor de Tabla + Pre-flight Linter (`RF-01b`) e importación estructurada (CSV/JSON), adaptadores por fuente y trazabilidad de origen/fecha. No sustituir sistemas existentes ni asumir que todos interoperan.
 
 ## 5. Incidencias y recuperación
 
@@ -71,6 +75,7 @@ El Minsal no publica el desglose numérico dentro de «administrativas». H-006 
 
 **Lógica operacional propuesta:**
 
+0. **Auditoría Pre-flight de la tabla (`EV-036`):** antes de disparar contactos, detectar faltantes e inconsistencias operativas (como `SALA-CAMA` vacía en hospitalizados, alergias/RAM en texto libre, lateralidad cruzada, aislamiento, fluoroscopía, implantes externos y ruteo diferenciado `HOSPITALIZADO` vs `L.E.Q.`).
 1. Detectar incidencia, fuente, responsable y plazo.
 2. Intentar conservar la cirugía original mediante coordinación autorizada y verificar resolución.
 3. Si persiste, escalar para decisión humana; no suspender automáticamente.
@@ -101,7 +106,7 @@ Síntesis de `hipotesis.csv`. Ninguna está validada. H-007 y H-008 se convierte
 | H-003 | Existe un grupo de pacientes «listos» (exámenes y evaluación preanestésica vigentes) que puede aceptar una cirugía con 24 a 48 h de aviso. | Ninguna; supuesto de diseño. EV-022 define condicionales, pero no prueba disponibilidad ni identificabilidad. | Dicen que nadie entra a tabla sin repetir el preoperatorio, o que el grupo no existe o no se puede identificar con los datos disponibles. | EXP-003. |
 | H-004 | Saber el problema 72 h antes permite corregirlo (reagendar examen, conseguir cama, reemplazar al paciente), no solo enterarse antes. | Mixta: EV-007 en contra (checklist aislado sin efecto), EV-008 a favor (unidad prequirúrgica con personas que actúan; bajó la causa del paciente, no la tasa global). | Las personas de pabellón dicen que aun sabiéndolo 72 h antes no podrían corregirlo (sin horas de laboratorio, sin camas, sin quien decida). | Sin experimento asignado; contrastar en entrevistas. |
 | H-005 | La coordinación recae hoy en gestión de casos o enfermería de pabellón; la jefatura de pabellón o la subdirección médica puede autorizar una prueba. | Ninguna; rol autorizador sin verificar. | Ninguna conversación nombra un rol concreto con autoridad para autorizar una prueba, o derivan a Servicio de Salud, Minsal o informática. | EXP-006. Dimensión comercial/estratégica al Lean Canvas v1.0. |
-| H-006 | En un hospital concreto, las suspensiones que un contacto anticipado puede tocar (no se presenta, ayuno, atraso, rechazo, anticoagulante, estudios incompletos) son al menos un tercio del total. | Secundaria: EV-002, EV-003, EV-005. El Minsal no publica el desglose dentro de «administrativas». | En el registro del hospital (REM A21) o en el relato de 3 personas, esas causas suman menos de 20% y dominan las del equipo quirúrgico y las camas. | Sin experimento asignado; revisar REM A21. |
+| H-006 | En un hospital concreto, las suspensiones que un contacto anticipado puede tocar (no se presenta, ayuno, atraso, rechazo, anticoagulante, estudios incompletos) son al menos un tercio del total. | Secundaria: EV-002, EV-003, EV-005, EV-035 y EV-036. El Minsal no publica el desglose dentro de «administrativas». | En el registro del hospital (REM A21) o en el relato de 3 personas, esas causas suman menos de 20% y dominan las del equipo quirúrgico y las camas. | Sin experimento asignado; revisar REM A21. |
 | H-010 | El uso previsto (preguntar y transmitir el protocolo escrito del hospital, sin decidir) puede operar sin registro de dispositivo médico, con los datos de salud bajo responsabilidad del prestador, verificando la identidad antes de hablar de la cirugía. | Orientación de la skill (EV-018); sin revisión legal. | Un abogado de salud o el hospital indica que requiere registro, autorización o un consentimiento que no se puede obtener por teléfono. | Revisión jurídica pendiente. |
 | H-011 | Ofrecer un cupo caído a pacientes compatibles en el orden oficial de prioridad, con aprobación humana y registro, es aceptable para quien gestiona la lista de espera y no se considera saltarse la fila. | Ninguna. El antecedente de Contraloría en Ovalle (EV-029) es contexto de riesgo, no evidencia de aceptabilidad. | Quien gestiona la lista dice que la norma no permite llamar por compatibilidad si hay personas con más prioridad. | Validar con gestión de lista; depende de H-003. |
 
@@ -136,6 +141,11 @@ Estas preguntas vienen de la guía original y se conservan aquí; no repiten las
 - **Intentos previos:** ¿han probado recordatorios, WhatsApp, call center o unidad prequirúrgica? ¿Qué pasó?
 - **Decisión:** la última vez que cambió una herramienta o un proceso en pabellón, ¿qué rol lo aprobó?
 - **Cierre:** ¿con quién más debería hablar? ¿Podría mostrar la tabla de una semana con los datos tapados?
+- **Sobre la tabla real anonimizada (`EV-036`):**
+  1. ¿Qué significan operativamente las marcas rojas y la letra `C` anotadas en la tabla impresa?
+  2. En Q06, ¿qué originó que una cirugía quedara marcada como `Fuera de tabla` y quién la autoriza o reincorpora?
+  3. Cuando la tabla se emite a las `12:08`, ¿de dónde obtienen y validan los teléfonos para los pacientes `L.E.Q.` (`CMA`/`CMH`)?
+  4. Ante una caída de último minuto, ¿en qué casos reemplazan con un paciente hospitalizado versus citar a un paciente desde su domicilio?
 
 Antes del cierre, evitar «¿usarías…?», «¿te serviría…?» y «¿confiarías en un asistente que…?». Si se hacen, van después del cierre y se registran como opinión, no como evidencia.
 
@@ -149,7 +159,7 @@ Antes del cierre, evitar «¿usarías…?», «¿te serviría…?» y «¿confia
 
 ## 9. Decisiones y preguntas abiertas
 
-- **Segmento de entrada:** CMA privada u hospital público. La especificación modela el hospital público; el benchmark propone CMA privada. No está resuelto.
+- **Segmento de entrada (resuelto):** estrategia **Núcleo Común → Piloto CMA Privada → Escala Hospital Público**. El piloto en CMA privada valida voz saliente real, prevención prequirúrgica y control de insumos/prestaciones sin extrapolar reglas de lista única pública ni esperar integraciones hospitalarias complejas.
 - ¿Cómo se gestionan las cancelaciones y suplencias en una CMA privada? ¿Quién autoriza cada cambio?
 - ¿Qué volumen, tasa de suspensión y recuperación manual tiene el establecimiento? ¿Cuántos casos son realmente abordables?
 - ¿Dónde se registra cada dato, con qué actualización y qué acceso autorizado es posible?

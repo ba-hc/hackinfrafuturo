@@ -4,7 +4,7 @@
 
 ## 1. Alcance y segmento
 
-Preservar y recuperar capacidad quirúrgica mediante la automatización del workflow de coordinación prequirúrgica, desde la tabla programada hasta su confirmación o modificación autorizada. La especificación operativa se modela sobre el hospital público chileno; la hipótesis comercial propone validar primero en unidades de cirugía mayor ambulatoria (CMA) privadas y expandir después. Esa tensión de segmento sigue abierta y se explica en [product.md](../product.md#1-producto-y-límites). No mezclar ambos mensajes en la demo.
+Preservar y recuperar capacidad quirúrgica mediante la automatización del workflow de coordinación prequirúrgica, desde la construcción y auditoría Pre-flight de la tabla programada hasta su confirmación por voz o modificación autorizada. La especificación operativa base modela el hospital público chileno, pero se resolvió la estrategia de entrada: **Núcleo Común → Piloto CMA Privada → Escala Hospital Público**. El piloto inicial en CMA privada valida el contacto telefónico real, la prevención prequirúrgica y el control de insumos/prestaciones sin extrapolar las reglas de lista única pública. Ver [product.md](../product.md#1-producto-y-límites).
 
 **Status quo:** gestores prequirúrgicos, llamadas, reuniones de tabla, planillas, sistemas hospitalarios y pacientes condicionales. Resuelven parte del problema; la oportunidad es reducir trabajo de coordinación y pérdidas de capacidad que persisten, no reemplazar indiscriminadamente esos mecanismos.
 
@@ -33,7 +33,7 @@ Capacidades descritas en fuentes públicas, no verificadas mediante pruebas de p
 - **Cero** tiene escala, canal y cobro por comunicación efectiva; su ficha no menciona cirugía.
 - **SITGEQ** construye desde el sector público y cubre suspensiones y recursos, pero la fuente son metas anunciadas, no resultados.
 
-La diferenciación no puede apoyarse en usar WhatsApp, usar voz o gestionar citas. Debe demostrarse en el ciclo detección → corrección → reemplazo aprobado, con trazabilidad.
+La diferenciación no puede apoyarse en usar WhatsApp, usar voz o gestionar citas. Debe demostrarse desde el **Constructor y Auditoría Pre-flight de la tabla** (`EV-035`, `EV-036`, consistente con `EV-007`: preguntar por teléfono no basta sin detectar ni corregir impedimentos) seguido del ciclo **llamada telefónica real → corrección → recuperación compatible aprobada**, con trazabilidad.
 
 ## 3. Antecedente nacional: Motor de Ejecutabilidad
 
@@ -55,14 +55,14 @@ Su alcance documentado se centra en aprovechar cupos disponibles, aunque tambié
 
 | Hipótesis diferencial | Evidencia necesaria |
 |---|---|
-| Prevención y recuperación en un ciclo continuo | Demostrar una incidencia resuelta y otra que termina en recuperación autorizada. |
+| Auditoría Pre-flight de tabla + prevención y recuperación en un ciclo continuo | Demostrar detección previa de riesgos en tabla (insumos, cama, alergias, lateralidad; `EV-036`), una incidencia resuelta por llamada telefónica real y otra que termina en recuperación compatible autorizada (`EV-007`, `EV-035`). |
 | Ejecución agéntica, no solo alertas | Acciones mediante herramientas, seguimiento y verificación de resultados. |
 | Adopción modular en CMA privadas sobre sistemas existentes | Piloto con datos accesibles, baja carga de integración y menor trabajo manual. |
 | Adaptación al contexto chileno | Protocolos configurables, prioridad institucional, supervisión y trazabilidad. |
 
-**Posicionamiento candidato:** capa agéntica que automatiza la coordinación prequirúrgica para preservar la capacidad programada y recuperar aquella que inevitablemente se libera, sin sustituir el software hospitalario.
+**Posicionamiento candidato:** capa agéntica que arranca con el **Constructor/Auditoría Pre-flight de la tabla** y automatiza la coordinación prequirúrgica con llamadas telefónicas reales para preservar la capacidad programada y recuperar aquella que inevitablemente se libera mediante reemplazo compatible, sin sustituir el software hospitalario.
 
-Flujo de valor: **anticipar → resolver → preservar → recuperar cuando corresponda**. Respetar las restricciones de [domain.md](domain.md); la IA no decide aptitud ni prioridad clínica.
+Flujo de valor: **auditar tabla (Pre-flight) → contactar por voz → resolver → preservar → recuperar compatiblemente cuando corresponda**. Respetar las restricciones de [domain.md](domain.md); la IA no decide aptitud ni prioridad clínica.
 
 ### 4.1 Hipótesis competitiva pendiente
 
@@ -76,7 +76,7 @@ Flujo de valor: **anticipar → resolver → preservar → recuperar cuando corr
 
 ## 5. Decisiones y pendientes de alineación
 
-- **Segmento de entrada:** no resuelto. Este benchmark asume CMA privada; la especificación y el flujo E0–E11 se modelan sobre hospital público. No presentar uno como si fuera el otro.
+- **Segmento de entrada (resuelto):** estrategia **Núcleo Común → Piloto CMA Privada → Escala Hospital Público**. El piloto en CMA privada valida voz, prevención prequirúrgica y control de insumos sin extrapolar las reglas de lista única pública. No presentar reglas públicas como si rigieran automáticamente en CMA privada.
 - Mantener el problema y el segmento acordados; no pivotar únicamente por la existencia de competidores.
 - Contrastar el producto de Benja con el flujo diferencial y seleccionar qué capacidades serán realmente demostrables. Evitar anunciar integraciones o automatizaciones no implementadas.
 - Medir valor incremental respecto al status quo: capacidad preservada/recuperada, cirugías efectivamente realizadas y tiempo administrativo. No confundir simulación con eficacia clínica.
@@ -87,6 +87,6 @@ Flujo de valor: **anticipar → resolver → preservar → recuperar cuando corr
 
 El benchmarking es material interno y de respaldo. No dedicar el pitch principal al Motor de Ejecutabilidad; mencionarlo si preguntan por antecedentes similares. Mostrar diferenciación mediante el flujo funcional y no mediante afirmaciones de exclusividad.
 
-**Respuesta ante preguntas:** existen soluciones de preparación y optimización quirúrgica, un prototipo chileno centrado en cupos liberados, gestión prequirúrgica por WhatsApp (Keirón) y gestión de citas multicanal (ENIAX PatricIA). Nuestro enfoque busca automatizar la coordinación antes de la suspensión y recuperar capacidad cuando la prevención no basta. La mejora frente a otras soluciones es una hipótesis por validar.
+**Respuesta ante preguntas:** existen soluciones de preparación y optimización quirúrgica, un prototipo chileno centrado en cupos liberados, gestión prequirúrgica por WhatsApp (Keirón) y gestión de citas multicanal (ENIAX PatricIA). Nuestro enfoque arranca antes: audita la tabla quirúrgica en busca de riesgos operativos (Pre-flight), ejecuta llamadas telefónicas reales para confirmar y detectar impedimentos a tiempo, y coordina el reemplazo compatible aprobado cuando la prevención no basta. La mejora frente a otras soluciones es una hipótesis por validar.
 
-**Regla narrativa:** no buscamos solamente rellenar pabellones vacíos; buscamos evitar que queden vacíos en primer lugar.
+**Regla narrativa:** no buscamos solamente rellenar pabellones vacíos; buscamos evitar que queden vacíos desde que se arma la tabla y recuperar capacidad compatible cuando igual se liberan.

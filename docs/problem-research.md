@@ -17,17 +17,18 @@ El problema combina suspensiones de cirugías electivas, recursos que quedan oci
 | Personas en espera quirúrgica no GES, junio 2026 | 412.834 | [1, 2] |
 | Intervenciones en espera, junio 2026 | 475.553 | [1, 3] |
 | Mediana de espera quirúrgica no GES | 277 días | [1] |
-| Suspensiones electivas mayores, ene.–sep. 2025 | 24.440 (~90/día) | [4] |
+| Suspensiones electivas mayores, ene.–jun. 2026 (Glosa 06 Q2 2026, vigente) | 15.279 / 231.263 (6,61%) | [1] |
+| Suspensiones electivas mayores, ene.–sep. 2025 *(referencia histórica previa a reclasificación ene. 2026)* | 24.440 (~90/día) | [4] |
 | Utilización promedio histórica de pabellón público | 4,8 de 9 h diarias | [6] |
 | Suspensiones consideradas evitables, 2017–2020 | 92–96% | [7] |
 | Suspensiones consideradas evitables, Hospital Base Valdivia, 2014–2018 | 80,1% | [8] |
 | Costo unitario histórico de cirugía pública | USD 3.000 (estudio de 2020) | [6] |
 
-**Actualización posterior:** enero–junio 2026: 15.279 suspensiones de 231.263 cirugías mayores electivas programadas (6,61%). Ver [domain.md](discovery/domain.md), §5, para fuente oficial, clasificación actualizada y límites. No comparar directamente las categorías de 2025 y 2026 por reclasificación. Las cifras corresponden a la red pública, no a clínicas privadas.
+**Cifra vigente y alcance:** en enero–junio de 2026 (Glosa 06 Q2 2026, `EV-035`) se registraron **15.279 suspensiones sobre 231.263 cirugías mayores electivas programadas (6,61%)**. Las cifras de ene.–sep. 2025 (`24.440`, [4]) se conservan solo como referencia histórica anterior a la reclasificación de enero de 2026; no comparar directamente ambas series. Ver [domain.md](discovery/domain.md), §5, para fuente oficial, clasificación actualizada y límites. Las cifras corresponden a la red pública, no a clínicas privadas.
 
 ## 3. Causas y consecuencias
 
-En enero–septiembre de 2025, las principales causas registradas fueron administrativas (37,1%), equipo quirúrgico (34,0%), paciente (16,1%) y apoyo logístico (9,0%) [4]. La clasificación administrativa incluía falta de cama, documentación, preparación y consentimiento, entre otras causas. La distribución actualizada está en el Domain Discovery.
+En la distribución vigente de Glosa 06 Q2 2026 (ene.–jun. 2026, `EV-035`), **Apoyo logístico (37,31%)**, **Paciente (30,28%)** y **Administración (20,53%)** concentran el 88,12% de las 15.263 causas preliminares clasificadas (ver [domain.md](discovery/domain.md), §5). Como referencia histórica anterior a la reclasificación de enero de 2026, en enero–septiembre de 2025 se registraban administrativas (37,1%), equipo quirúrgico (34,0%), paciente (16,1%) y apoyo logístico (9,0%) [4]; dicha clasificación administrativa incluía falta de cama, documentación, preparación y consentimiento, entre otras causas, y no es directamente comparable con la serie 2026.
 
 | Afectado | Dolor |
 |---|---|
@@ -50,17 +51,14 @@ El BID identifica la contactabilidad como un nudo crítico [27]. La compra de ca
 
 **Hipótesis:** preguntar y recordar no basta; el valor potencial está en actuar sobre los impedimentos detectados y verificar su resolución. La evidencia es heterogénea y no demuestra que nuestro producto funcione.
 
-## 5. Impacto potencial (escenarios originales)
+## 5. Impacto potencial (estimación depurada y hallazgos estructurales)
 
-Base histórica: 24.440 suspensiones en nueve meses de 2025, anualizadas a ~32.600 [4]. Los porcentajes son supuestos ilustrativos de suspensiones evitadas que se traducirían en cirugías adicionales, no resultados ni pronósticos validados.
+Sobre la base anualizada de referencia 2025 (~32.600 suspensiones/año [4]), la estimación depurada (`EV-020`) acota la base potencialmente abordable en red pública mediante contacto anticipado con el paciente entre **5.240/año** (categoría paciente, 16,1%) y **17.308/año** (paciente más administrativas, 53,2%). Aplicando escenarios ilustrativos de reducción del 20% al 50% sobre esa base abordable, el rango potencial se sitúa entre **1.000 y 8.700 suspensiones evitadas al año**.
 
-| Reducción hipotética | Cirugías adicionales/año | Valor productivo a USD 3.000/cirugía |
-|---:|---:|---:|
-| 20% | ~6.500 | ~USD 19,6 M |
-| 35% | ~11.400 | ~USD 34,2 M |
-| 50% | ~16.300 | ~USD 48,9 M |
+- **Por qué se descartó la extrapolación directa anterior:** proyectar porcentajes de reducción sobre el total bruto de ~32.600 suspensiones sobreestimaba causas no abordables por un contacto anticipado (como falta de camas, fallas propias del establecimiento o indisponibilidad del equipo quirúrgico). Además, el techo de 17.308 aún incluye causas administrativas internas (camas y fallas del sistema), el piso real puede ser cero dado que el único ensayo aleatorizado revisado (`AMBUPROG` [20]) no encontró efecto significativo, y una suspensión evitada no equivale automáticamente a una cirugía adicional si ese cupo igual se habría rellenado o reprogramado.
+- **Hallazgos estructurales en tabla quirúrgica real anonimizada (`EV-036`, [tabla_quirurgica_demo.json](data/tabla_quirurgica_demo.json)):** sobre una tabla diaria de 6 quirófanos y 21 cirugías emitida a las `12:08`, las fallas críticas de coordinación ya vienen codificadas antes de llamar al paciente: `13/21` `HOSPITALIZADO` (`3` sin `SALA-CAMA` asignada), `8/21` `L.E.Q.` (`4` `CMA`, `4` `CMH`), `13/21` con requerimientos de implantes externos, `14/21` con fluoroscopía, `1` lateralidad cruzada, `3` alergias/RAM en texto libre dentro del diagnóstico, `1` aislamiento en primer turno, `1` paciente menor de 18 años (`16` años, requiere representante), cambio de anestesista a las `12:00` y `1` cirugía marcada `Fuera de tabla`.
 
-El costo unitario histórico no equivale a ahorro efectivo ni a ingresos del negocio. Parte de los cupos ya se recupera manualmente. La proporción realmente abordable, la adopción y la efectividad incremental deben medirse. No atribuir mortalidad en lista de espera a la demora sin evidencia causal ni prometer vidas salvadas.
+El costo unitario histórico (USD 3.000 [6]) no equivale a ahorro efectivo ni a ingresos del negocio. Parte de los cupos ya se recupera manualmente. La proporción realmente abordable, la adopción y la efectividad incremental deben medirse. No atribuir mortalidad en lista de espera a la demora sin evidencia causal ni prometer vidas salvadas.
 
 ## 6. Hipótesis de solución y encaje con el track
 
@@ -79,7 +77,7 @@ Track Industrias Olvidadas: agentes de principio a fin, interacción sin teclado
 - Validar con coordinadores quirúrgicos la frecuencia del dolor, acceso a información y factibilidad de intervenir.
 - Medir por separado prevención y recuperación; comparar cirugías realizadas contra una línea base.
 
-Para workflow, actores, reglas y restricciones: [domain.md](discovery/domain.md). Para alternativas, competencia y diferenciación: [benchmark.md](discovery/benchmark.md). El alcance del MVP y la tesis comercial definitiva se consolidan tras la alineación negocio-producto.
+Para workflow, actores, reglas y restricciones: [domain.md](discovery/domain.md). Para alternativas, competencia y diferenciación: [benchmark.md](discovery/benchmark.md). Para alcance del MVP, tesis comercial, arquitectura y plan de ejecución vigentes: [product.md](product.md), [lean-canvas.md](lean-canvas.md), [architecture.md](architecture.md) y [master/README.md](master/README.md).
 
 ## Fuentes
 

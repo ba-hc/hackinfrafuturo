@@ -1,0 +1,297 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1070" width="1600" height="1070" font-family="Segoe UI, Inter, Arial, sans-serif">
+  <defs>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F6E73"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D7A42"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B4690E"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#C84343"/>
+    </marker>
+  </defs>
+
+  <!-- Fondo general -->
+  <rect x="0" y="0" width="1600" height="1070" fill="#FAF8F3"/>
+
+  <!-- Encabezado principal -->
+  <g id="header">
+    <rect x="24" y="20" width="1552" height="84" rx="12" fill="#1F6E73"/>
+    <text x="46" y="54" font-size="22" font-weight="700" fill="#FFFFFF">Pabellón Lleno — Flujo Funcional MVP [D0]</text>
+    <text x="46" y="80" font-size="13" fill="#E5F6EA">Coordinación quirúrgica asistida: ingesta, pre-flight determinista, ruteo por origen y reemplazo 1 clic</text>
+
+    <!-- Leyenda de badges -->
+    <g id="legend">
+      <rect x="800" y="46" width="132" height="30" rx="15" fill="#85CED1"/>
+      <text x="866" y="66" font-size="12" font-weight="700" fill="#182C2E" text-anchor="middle">[D0] Core MVP</text>
+
+      <rect x="942" y="46" width="206" height="30" rx="15" fill="#FFF5E4" stroke="#B4690E" stroke-width="1.5"/>
+      <text x="1045" y="66" font-size="12" font-weight="700" fill="#B4690E" text-anchor="middle">[D1] Extra si queda tiempo</text>
+
+      <rect x="1158" y="46" width="158" height="30" rx="15" fill="#FDECEC" stroke="#C84343" stroke-width="1.5"/>
+      <text x="1237" y="66" font-size="12" font-weight="700" fill="#C84343" text-anchor="middle">Bloqueo Pre-flight</text>
+
+      <rect x="1326" y="46" width="234" height="30" rx="15" fill="#E5F6EA" stroke="#1D7A42" stroke-width="1.5"/>
+      <text x="1443" y="66" font-size="12" font-weight="700" fill="#1D7A42" text-anchor="middle">Cero llamadas a hospitalizados</text>
+    </g>
+  </g>
+
+  <!-- FASE 1: INGESTA Y PRE-FLIGHT -->
+  <g id="phase-1-preflight">
+    <rect x="24" y="120" width="1552" height="206" rx="14" fill="#F3EFE6" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="42" y="142" font-size="11" font-weight="700" fill="#1F6E73" letter-spacing="0.6">FASE 1 · INGESTA Y VALIDACIÓN PRE-FLIGHT DETERMINISTA</text>
+
+    <!-- Paso 1: Constructor / Ingesta -->
+    <g id="step-1">
+      <rect x="42" y="156" width="336" height="150" rx="10" fill="#FFFFFF" stroke="#E6E0D4" stroke-width="1.5"/>
+      <rect x="42" y="156" width="336" height="34" rx="10" fill="#1F6E73"/>
+      <text x="58" y="178" font-size="13" font-weight="700" fill="#FFFFFF">Paso 1 · Constructor / Ingesta (RF-01d)</text>
+      <text x="58" y="212" font-size="12" font-weight="600" fill="#182C2E">• 21 cirugías · 6 quirófanos</text>
+      <text x="70" y="230" font-size="11" fill="#4A5D5F">(tabla_quirurgica_demo.json)</text>
+      <text x="58" y="256" font-size="12" fill="#182C2E">• Edición fila a fila en tabla</text>
+      <text x="58" y="280" font-size="12" font-weight="600" fill="#B4690E">• Evento Fuera de tabla (Q06-01)</text>
+    </g>
+
+    <!-- Paso 2: Pre-flight Linter -->
+    <g id="step-2">
+      <rect x="418" y="156" width="510" height="150" rx="10" fill="#FFFFFF" stroke="#E6E0D4" stroke-width="1.5"/>
+      <rect x="418" y="156" width="510" height="34" rx="10" fill="#85CED1"/>
+      <text x="434" y="178" font-size="13" font-weight="700" fill="#182C2E">Paso 2 · Pre-flight Linter (RF-01b · src/domain/ puro)</text>
+
+      <!-- Columna izquierda -->
+      <text x="434" y="214" font-size="12" fill="#C84343" font-weight="600">• Lateralidad cruzada (Q03-02)</text>
+      <text x="434" y="238" font-size="12" fill="#C84343" font-weight="600">• Menor &lt;18 sin rep. (Q03-03, 16 años)</text>
+      <text x="434" y="262" font-size="12" fill="#182C2E">• 3 alergias / RAM en texto libre</text>
+      <text x="434" y="286" font-size="12" fill="#C84343" font-weight="600">• 3 hosp. sin SALA-CAMA (Q05)</text>
+
+      <!-- Columna derecha -->
+      <text x="692" y="214" font-size="12" fill="#B4690E" font-weight="600">• Aislamiento 08:00</text>
+      <text x="692" y="238" font-size="12" fill="#182C2E">• Fluoroscopía (14/21)</text>
+      <text x="692" y="262" font-size="12" fill="#182C2E">• Cajas externas (13/21)</text>
+      <text x="692" y="286" font-size="12" fill="#B4690E" font-weight="600">• Cambio anestesista 12:00</text>
+    </g>
+
+    <!-- Gate Pre-flight -->
+    <g id="preflight-gate">
+      <rect x="968" y="182" width="196" height="98" rx="12" fill="#FFF5E4" stroke="#B4690E" stroke-width="2"/>
+      <text x="1066" y="208" font-size="11" font-weight="700" fill="#B4690E" text-anchor="middle">GATE PRE-FLIGHT</text>
+      <text x="1066" y="234" font-size="14" font-weight="700" fill="#182C2E" text-anchor="middle">¿Alerta bloqueante?</text>
+      <text x="1066" y="258" font-size="11" fill="#B4690E" text-anchor="middle">Validación determinista</text>
+    </g>
+
+    <!-- Rama Sí: Candado bloquea publicación -->
+    <g id="gate-yes-lock">
+      <rect x="1220" y="148" width="336" height="68" rx="10" fill="#FDECEC" stroke="#C84343" stroke-width="1.5"/>
+      <text x="1238" y="174" font-size="13" font-weight="700" fill="#C84343">Candado bloquea publicación</text>
+      <text x="1238" y="196" font-size="11" fill="#C84343">Impide publicar tabla hasta corregir alertas</text>
+    </g>
+
+    <!-- Rama No: Publicar tabla -->
+    <g id="gate-no-publish">
+      <rect x="1220" y="238" width="336" height="68" rx="10" fill="#E5F6EA" stroke="#1D7A42" stroke-width="1.5"/>
+      <text x="1238" y="264" font-size="13" font-weight="700" fill="#1D7A42">Publicar tabla quirúrgica</text>
+      <text x="1238" y="286" font-size="11" fill="#1D7A42">Tabla validada → habilita Paso 3 (Ruteo)</text>
+    </g>
+
+    <!-- Conectores Fase 1 -->
+    <path d="M 378 231 L 414 231" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#arrow-teal)"/>
+    <path d="M 928 231 L 964 231" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+    <!-- Gate -> Sí (Candado) -->
+    <path d="M 1164 206 L 1192 206 L 1192 182 L 1216 182" fill="none" stroke="#C84343" stroke-width="2" marker-end="url(#arrow-red)"/>
+    <text x="1178" y="198" font-size="12" font-weight="700" fill="#C84343">Sí</text>
+
+    <!-- Candado -> Retorno a Paso 1 Constructor -->
+    <path d="M 1388 148 L 1388 132 L 210 132 L 210 152" fill="none" stroke="#C84343" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
+    <text x="800" y="128" font-size="11" font-weight="700" fill="#C84343" text-anchor="middle">Retorno obligatorio al Constructor (Paso 1) para corregir</text>
+
+    <!-- Gate -> No (Publicar) -->
+    <path d="M 1164 256 L 1192 256 L 1192 272 L 1216 272" fill="none" stroke="#1D7A42" stroke-width="2" marker-end="url(#arrow-green)"/>
+    <text x="1176" y="274" font-size="12" font-weight="700" fill="#1D7A42">No</text>
+  </g>
+
+  <!-- FASE 2: PASO 3 — RUTEO POR ORIGEN -->
+  <g id="phase-2-routing">
+    <rect x="24" y="344" width="1552" height="432" rx="14" fill="#F3EFE6" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="42" y="368" font-size="11" font-weight="700" fill="#1F6E73" letter-spacing="0.6">FASE 2 · PASO 3 — RUTEO POR ORIGEN (RF-01c)</text>
+
+    <!-- Conector Publicar tabla -> Paso 3 -->
+    <path d="M 1388 306 L 1388 334 L 154 334 L 154 378" fill="none" stroke="#1D7A42" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+    <!-- Carril A: HOSPITALIZADO -->
+    <g id="lane-a-hosp">
+      <rect x="42" y="382" width="1142" height="106" rx="10" fill="#FFFFFF" stroke="#85CED1" stroke-width="1.5"/>
+
+      <rect x="56" y="394" width="234" height="82" rx="8" fill="#85CED1"/>
+      <text x="72" y="418" font-size="13" font-weight="700" fill="#182C2E">Carril A · HOSPITALIZADO</text>
+      <text x="72" y="438" font-size="12" font-weight="600" fill="#182C2E">13 / 21 cirugías (62%)</text>
+      <text x="72" y="460" font-size="11" font-weight="700" fill="#182C2E">0 llamadas telefónicas</text>
+
+      <rect x="330" y="394" width="320" height="82" rx="8" fill="#E5F6EA" stroke="#1D7A42" stroke-width="1.5"/>
+      <text x="348" y="422" font-size="13" font-weight="700" fill="#1D7A42">Checklist intrahospitalario</text>
+      <text x="348" y="442" font-size="12" fill="#1D7A42">(0 llamadas · verificación en piso)</text>
+      <text x="348" y="462" font-size="11" fill="#1D7A42">NUNCA pasa por llamada telefónica</text>
+
+      <rect x="706" y="394" width="458" height="82" rx="8" fill="#FFF5E4" stroke="#B4690E" stroke-width="1.5"/>
+      <text x="724" y="420" font-size="12" font-weight="700" fill="#B4690E">Excepción: Si Fuera de tabla (Q06-01)</text>
+      <text x="724" y="440" font-size="11" fill="#182C2E">Deriva directo a Cupo en riesgo sin pasar por llamada</text>
+      <text x="724" y="458" font-size="11" fill="#B4690E">Dispara recuperación inmediata en Fase 3</text>
+
+      <path d="M 290 435 L 326 435" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#arrow-teal)"/>
+    </g>
+
+    <!-- Carril B: L.E.Q. domicilio -->
+    <g id="lane-b-leq">
+      <rect x="42" y="502" width="1142" height="260" rx="10" fill="#FFFFFF" stroke="#E6E0D4" stroke-width="1.5"/>
+
+      <rect x="56" y="516" width="224" height="106" rx="8" fill="#85CED1"/>
+      <text x="70" y="542" font-size="13" font-weight="700" fill="#182C2E">Carril B · L.E.Q. domicilio</text>
+      <text x="70" y="564" font-size="12" font-weight="600" fill="#182C2E">8 / 21 cirugías (38%)</text>
+      <text x="70" y="586" font-size="11" fill="#182C2E">Electivo o fast-track &lt;=7d</text>
+      <text x="70" y="606" font-size="11" font-weight="700" fill="#182C2E">[D0] Contacto telefónico</text>
+
+      <!-- Llamada telefónica real -->
+      <rect x="298" y="516" width="334" height="114" rx="8" fill="#FFFFFF" stroke="#1F6E73" stroke-width="1.5"/>
+      <text x="314" y="538" font-size="13" font-weight="700" fill="#1F6E73">Llamada telefónica real [D0]</text>
+      <text x="314" y="558" font-size="11" font-weight="600" fill="#182C2E">Twilio + ElevenLabs Agents · WebRTC [D1]</text>
+      <text x="314" y="580" font-size="11" font-weight="700" fill="#1F6E73">3 herramientas core [D0]:</text>
+      <text x="314" y="598" font-size="11" fill="#182C2E">verificar_identidad, proponer_resultado,</text>
+      <text x="314" y="616" font-size="11" fill="#182C2E">levantar_alerta_clinica</text>
+
+      <!-- Monitor del Agente en Vivo -->
+      <rect x="298" y="654" width="334" height="94" rx="8" fill="#FFF5E4" stroke="#B4690E" stroke-width="1.5"/>
+      <text x="314" y="676" font-size="12" font-weight="700" fill="#B4690E">Monitor del Agente en Vivo</text>
+      <text x="314" y="694" font-size="11" font-weight="700" fill="#182C2E">HU-19 · GET /api/agente/stream</text>
+      <text x="314" y="714" font-size="11" fill="#182C2E">Llamada activa, transcripción,</text>
+      <text x="314" y="732" font-size="11" fill="#182C2E">herramientas y espera humana</text>
+
+      <!-- DeepSeek + Zod -->
+      <rect x="658" y="516" width="218" height="106" rx="8" fill="#FFFFFF" stroke="#E6E0D4" stroke-width="1.5"/>
+      <text x="674" y="544" font-size="13" font-weight="700" fill="#182C2E">DeepSeek V4.1 Flash</text>
+      <text x="674" y="564" font-size="12" font-weight="700" fill="#1F6E73">+ Zod Schema</text>
+      <text x="674" y="588" font-size="11" fill="#4A5D5F">Estructuración de salida</text>
+      <text x="674" y="606" font-size="11" fill="#4A5D5F">sin decisión clínica</text>
+
+      <!-- Validador determinista -->
+      <rect x="902" y="516" width="264" height="106" rx="8" fill="#85CED1" stroke="#1F6E73" stroke-width="1.5"/>
+      <text x="918" y="544" font-size="13" font-weight="700" fill="#182C2E">Validador determinista</text>
+      <text x="918" y="566" font-size="11" font-weight="700" fill="#182C2E">RNF-01: 0 confirmaciones falsas</text>
+      <text x="918" y="590" font-size="11" fill="#182C2E">Reglas puras sobre payload Zod</text>
+      <text x="918" y="608" font-size="11" fill="#182C2E">y estado clínico previo</text>
+
+      <!-- Bandeja Enfermería / Anestesia -->
+      <rect x="828" y="654" width="338" height="94" rx="8" fill="#FFF5E4" stroke="#B4690E" stroke-width="1.5"/>
+      <text x="844" y="676" font-size="13" font-weight="700" fill="#B4690E">Bandeja Enfermería / Anestesia</text>
+      <text x="844" y="698" font-size="11" fill="#182C2E">Escalamiento por alerta clínica o rechazo</text>
+      <text x="844" y="720" font-size="11" font-weight="700" fill="#1D7A42">Mantiene → Listo</text>
+      <text x="954" y="720" font-size="11" fill="#4A5D5F">|</text>
+      <text x="966" y="720" font-size="11" font-weight="700" fill="#C84343">Suspende → Cupo en riesgo</text>
+
+      <!-- Conectores internos Carril B -->
+      <path d="M 280 569 L 294 569" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#arrow-teal)"/>
+      <path d="M 463 630 L 463 650" fill="none" stroke="#B4690E" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrow-amber)"/>
+      <path d="M 632 569 L 654 569" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#arrow-teal)"/>
+      <path d="M 876 569 L 898 569" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+      <!-- Validador -> Bandeja Enfermería -->
+      <path d="M 996 622 L 996 650" fill="none" stroke="#B4690E" stroke-width="2" marker-end="url(#arrow-amber)"/>
+      <text x="1006" y="642" font-size="11" font-weight="700" fill="#B4690E">Alerta clínica / Rechazo</text>
+    </g>
+
+    <!-- Salidas de Paso 3 (Columna derecha) -->
+    <g id="phase-2-outcomes">
+      <rect x="1256" y="382" width="300" height="106" rx="10" fill="#E5F6EA" stroke="#1D7A42" stroke-width="2"/>
+      <text x="1406" y="426" font-size="15" font-weight="700" fill="#1D7A42" text-anchor="middle">Listo para pabellón</text>
+      <text x="1406" y="450" font-size="12" fill="#1D7A42" text-anchor="middle">Paciente confirmado para cirugía</text>
+
+      <rect x="1256" y="638" width="300" height="124" rx="10" fill="#FDECEC" stroke="#C84343" stroke-width="2"/>
+      <text x="1406" y="678" font-size="15" font-weight="700" fill="#C84343" text-anchor="middle">Cupo en riesgo</text>
+      <text x="1406" y="702" font-size="12" fill="#C84343" text-anchor="middle">Pabellón libre / baja confirmada</text>
+      <text x="1406" y="726" font-size="11" font-weight="700" fill="#C84343" text-anchor="middle">Activa Fase 3 (Recuperación)</text>
+    </g>
+
+    <!-- Conectores hacia Listo para pabellón y Cupo en riesgo -->
+    <!-- Carril A Checklist -> Listo (por arriba) -->
+    <path d="M 490 394 L 490 374 L 1406 374 L 1406 378" fill="none" stroke="#1D7A42" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+    <!-- Carril A Fuera de tabla -> Cupo en riesgo -->
+    <path d="M 1164 435 L 1236 435 L 1236 656 L 1252 656" fill="none" stroke="#C84343" stroke-width="2" marker-end="url(#arrow-red)"/>
+
+    <!-- Validador Confirma -> Listo para pabellón -->
+    <path d="M 1166 544 L 1212 544 L 1212 456 L 1252 456" fill="none" stroke="#1D7A42" stroke-width="2" marker-end="url(#arrow-green)"/>
+    <text x="1186" y="514" font-size="11" font-weight="700" fill="#1D7A42">Confirma</text>
+
+    <!-- Validador Posterga / Sin contacto -> Cupo en riesgo -->
+    <path d="M 1166 588 L 1200 588 L 1200 688 L 1252 688" fill="none" stroke="#C84343" stroke-width="2" marker-end="url(#arrow-red)"/>
+    <text x="1172" y="608" font-size="11" font-weight="700" fill="#C84343">Posterga /</text>
+    <text x="1172" y="622" font-size="11" font-weight="700" fill="#C84343">Sin contacto</text>
+
+    <!-- Bandeja Mantiene -> Listo para pabellón -->
+    <path d="M 1166 678 L 1224 678 L 1224 472 L 1252 472" fill="none" stroke="#1D7A42" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+    <!-- Bandeja Suspende -> Cupo en riesgo -->
+    <path d="M 1166 724 L 1252 724" fill="none" stroke="#C84343" stroke-width="2" marker-end="url(#arrow-red)"/>
+  </g>
+
+  <!-- FASE 3: RECUPERACIÓN DESDE CUPO EN RIESGO -->
+  <g id="phase-3-recovery">
+    <rect x="24" y="800" width="1552" height="190" rx="14" fill="#F3EFE6" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="42" y="822" font-size="11" font-weight="700" fill="#1F6E73" letter-spacing="0.6">FASE 3 · RECUPERACIÓN DESDE CUPO EN RIESGO</text>
+
+    <!-- Conector Cupo en riesgo -> Paso 4 -->
+    <path d="M 1406 762 L 1406 788 L 252 788 L 252 832" fill="none" stroke="#C84343" stroke-width="2" marker-end="url(#arrow-red)"/>
+
+    <!-- Paso 4: Motor de reglas puro -->
+    <g id="step-4">
+      <rect x="42" y="836" width="420" height="138" rx="10" fill="#FFFFFF" stroke="#E6E0D4" stroke-width="1.5"/>
+      <rect x="42" y="836" width="420" height="34" rx="10" fill="#85CED1"/>
+      <text x="58" y="858" font-size="13" font-weight="700" fill="#182C2E">Paso 4 · Motor de reglas puro (RF-21)</text>
+      <text x="58" y="890" font-size="11" fill="#182C2E">• Filtra compatibles: caja/set estéril, duración FONASA</text>
+      <text x="68" y="908" font-size="11" fill="#182C2E">y ventana de fármacos</text>
+      <text x="58" y="932" font-size="11" fill="#182C2E">• Compromiso único: L.E.Q. u HOSPITALIZADO en piso</text>
+      <text x="58" y="954" font-size="11" fill="#B4690E" font-weight="600">• Motivos de descarte transparentes · Sondeo cond. [D1]</text>
+    </g>
+
+    <!-- Paso 5: Aprobación humana 1 clic -->
+    <g id="step-5">
+      <rect x="502" y="836" width="410" height="138" rx="10" fill="#FFFFFF" stroke="#E6E0D4" stroke-width="1.5"/>
+      <rect x="502" y="836" width="410" height="34" rx="10" fill="#1F6E73"/>
+      <text x="518" y="858" font-size="13" font-weight="700" fill="#FFFFFF">Paso 5 · Aprobación humana 1 clic (RF-25)</text>
+      <text x="518" y="890" font-size="11" font-weight="600" fill="#182C2E">• Transacción Postgres + Drizzle ORM</text>
+      <text x="518" y="912" font-size="11" fill="#182C2E">• SELECT FOR UPDATE (bloqueo de concurrencia)</text>
+      <text x="518" y="934" font-size="11" fill="#182C2E">• Índices parciales únicos WHERE activo = true</text>
+      <text x="518" y="956" font-size="11" font-weight="600" fill="#1F6E73">• Guardia de exclusividad EXP-005</text>
+    </g>
+
+    <!-- Paso 6: Citación telefónica al reemplazo -->
+    <g id="step-6">
+      <rect x="952" y="836" width="320" height="138" rx="10" fill="#FFFFFF" stroke="#E6E0D4" stroke-width="1.5"/>
+      <rect x="952" y="836" width="320" height="34" rx="10" fill="#85CED1"/>
+      <text x="968" y="858" font-size="13" font-weight="700" fill="#182C2E">Paso 6 · Citación al reemplazo</text>
+      <text x="968" y="894" font-size="12" font-weight="600" fill="#182C2E">• Citación telefónica al reemplazo</text>
+      <text x="980" y="914" font-size="12" fill="#182C2E">aprobado por equipo clínico</text>
+      <text x="968" y="942" font-size="11" fill="#4A5D5F">• Confirmación de hora y preparación</text>
+    </g>
+
+    <!-- Tabla actualizada -->
+    <g id="updated-schedule">
+      <rect x="1312" y="854" width="244" height="102" rx="10" fill="#E5F6EA" stroke="#1D7A42" stroke-width="2"/>
+      <text x="1434" y="898" font-size="15" font-weight="700" fill="#1D7A42" text-anchor="middle">Tabla actualizada</text>
+      <text x="1434" y="924" font-size="12" fill="#1D7A42" text-anchor="middle">Cupo recuperado y pabellón lleno</text>
+    </g>
+
+    <!-- Conectores Fase 3 -->
+    <path d="M 462 905 L 498 905" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#arrow-teal)"/>
+    <path d="M 912 905 L 948 905" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#arrow-teal)"/>
+    <path d="M 1272 905 L 1308 905" fill="none" stroke="#1D7A42" stroke-width="2" marker-end="url(#arrow-green)"/>
+  </g>
+
+  <!-- Franja inferior -->
+  <g id="footer">
+    <rect x="24" y="1006" width="1552" height="44" rx="10" fill="#1F6E73"/>
+    <text x="800" y="1033" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">Bitácora append-only (Postgres · idempotency_key · RF-36 / RF-42) · UI Clínica PANTONE 14-4812 &amp; Crema · Cero decisiones clínicas autónomas</text>
+  </g>
+</svg>

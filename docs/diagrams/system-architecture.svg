@@ -1,181 +1,269 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="990" viewBox="0 0 1600 990" role="img" aria-labelledby="titulo descripcion" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-<title id="titulo">Arquitectura de Pabellón Lleno: el modelo conversa, el código decide</title>
-<desc id="descripcion">Diagrama de la arquitectura de software. A la izquierda quienes usan el sistema: paciente, telefonía, proveedor de voz, personas del hospital y auditor. En el centro la plataforma Pabellón Lleno con adaptador de voz, herramientas del agente, panel web y API, planificador de campañas, orquestador, motor de reglas, extractor, validador, verificador posterior, registro de eventos, audios y transcripciones, base de datos y servicio de respaldo. A la derecha los sistemas externos: modelo de lenguaje, mensajería, sistema del hospital y Registro Civil. El orquestador decide cada cambio; el modelo solo llena un formulario cerrado.</desc>
-<defs>
-<marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
-<style>
-rect { stroke-width: 2; }
-.titulo { font-size: 24px; font-weight: 700; fill: #111827; }
-.bajada { font-size: 14px; fill: #4B5563; }
-.fase { font-size: 12.5px; font-weight: 700; letter-spacing: 1.2px; fill: #6B7280; }
-.t { font-size: 15px; font-weight: 700; }
-.l { font-size: 13px; }
-.s { font-size: 12.5px; }
-.persona { fill: #FFF4E0; stroke: #D98200; }
-.agente { fill: #E6F0FF; stroke: #2F6FDE; }
-.codigo { fill: #F0F2F5; stroke: #7A8696; }
-.verificador { fill: #F1E9FF; stroke: #7B4FD6; }
-.ok { fill: #E5F6EA; stroke: #2E9E55; }
-.neutro { fill: #FFFFFF; stroke: #9AA5B1; }
-.linea { fill: none; stroke: #4B5563; stroke-width: 2; }
-.punteada { fill: none; stroke: #4B5563; stroke-width: 2; stroke-dasharray: 6 5; }
-</style></defs>
-<rect x="0" y="0" width="1600" height="990" fill="#FFFFFF" stroke="none"/>
-<text class="titulo" x="24" y="48">Arquitectura: el modelo conversa, el código decide</text>
-<text class="bajada" x="24" y="74">Propuesta por confirmar. Voz arrendada y lógica propia; cada proveedor queda detrás de un adaptador.</text>
-<g font-size="13" fill="#1F2933">
-<rect class="persona" x="880" y="34" width="16" height="16" rx="4"/><text x="903" y="47">Persona</text>
-<rect class="agente" x="971" y="34" width="16" height="16" rx="4"/><text x="994" y="47">Voz y agente</text>
-<rect class="codigo" x="1092" y="34" width="16" height="16" rx="4"/><text x="1115" y="47">Código propio</text>
-<rect class="verificador" x="1219" y="34" width="16" height="16" rx="4"/><text x="1242" y="47">Modelo de lenguaje</text>
-<rect class="ok" x="1380" y="34" width="16" height="16" rx="4"/><text x="1403" y="47">Datos</text>
-<rect class="neutro" x="1459" y="34" width="16" height="16" rx="4"/><text x="1482" y="47">Sistema externo</text>
-</g>
-<text class="fase" x="24" y="104">QUIÉN USA EL SISTEMA</text>
-<text class="fase" x="1398" y="104">SISTEMAS EXTERNOS</text>
-<rect x="306" y="150" width="1012" height="698" rx="14" fill="#FBFCFD" stroke="#B6BEC8" style="stroke-width:1.5"/>
-<text class="fase" x="322" y="174">PLATAFORMA PABELLÓN LLENO</text>
-<path class="linea" d="M214,724 H262 V332 H317" marker-start="url(#flecha)" marker-end="url(#flecha)"/>
-<path class="linea" d="M214,756 H317" marker-end="url(#flecha)"/>
-<text class="s" x="226" y="774" text-anchor="start" fill="#374151">herramientas</text>
-<text class="s" x="226" y="788" text-anchor="start" fill="#374151">acotadas</text>
-<path class="linea" d="M214,250 H274 V121 H1185 V198" marker-end="url(#flecha)"/>
-<path class="linea" d="M214,156 H252 V108 H1262 V198" marker-end="url(#flecha)"/>
-<text class="s" x="312" y="102" text-anchor="start" fill="#374151">solo lectura</text>
-<path class="linea" d="M488,254 H522" marker-end="url(#flecha)"/>
-<path class="linea" d="M522,414 H488" marker-end="url(#flecha)"/>
-<path class="linea" d="M693,254 H727" marker-end="url(#flecha)"/>
-<path class="linea" d="M812,310 V518" marker-end="url(#flecha)"/>
-<path class="linea" d="M1222,310 V518" marker-end="url(#flecha)"/>
-<path class="linea" d="M1017,518 V466" marker-start="url(#flecha)" marker-end="url(#flecha)"/>
-<path class="linea" d="M607,518 V466" marker-end="url(#flecha)"/>
-<path class="linea" d="M488,761 H505 V579 H522" marker-end="url(#flecha)"/>
-<path class="linea" d="M607,640 V694" marker-end="url(#flecha)"/>
-<path class="linea" d="M1017,640 V694" marker-end="url(#flecha)"/>
-<path class="linea" d="M1103,761 H1137" marker-end="url(#flecha)"/>
-<path class="linea" d="M932,761 H898" marker-end="url(#flecha)"/>
-<path class="linea" d="M402,466 V518" marker-end="url(#flecha)"/>
-<path class="linea" d="M607,198 V134 H1487 V160" marker-end="url(#flecha)"/>
-<text class="s" x="1296" y="128" text-anchor="start" fill="#374151">contexto mínimo</text>
-<path class="linea" d="M1398,296 H1308" marker-end="url(#flecha)"/>
-<text class="s" x="1326" y="273" text-anchor="start" fill="#374151">carga por</text>
-<text class="s" x="1326" y="287" text-anchor="start" fill="#374151">archivo</text>
-<path class="linea" d="M1308,540 H1398" marker-end="url(#flecha)"/>
-<text class="s" x="1326" y="518" text-anchor="start" fill="#374151">aviso</text>
-<text class="s" x="1326" y="532" text-anchor="start" fill="#374151">neutro</text>
-<path class="punteada" d="M1398,624 H1308" marker-end="url(#flecha)"/>
-<path class="linea" d="M119,550 V590" marker-start="url(#flecha)" marker-end="url(#flecha)"/>
-<path class="linea" d="M119,670 V710" marker-start="url(#flecha)" marker-end="url(#flecha)"/>
-<rect class="persona" x="24" y="124" width="190" height="64" rx="10"/>
-<text class="t" x="36" y="150" fill="#3D2A00">Auditor</text>
-<text class="l" x="36" y="172" fill="#3D2A00">Solo lectura</text>
-<rect class="persona" x="24" y="204" width="190" height="113" rx="10"/>
-<text class="t" x="36" y="230" fill="#3D2A00">Personas</text>
-<text class="t" x="36" y="249" fill="#3D2A00">del hospital</text>
-<text class="l" x="36" y="271" fill="#3D2A00">Jefaturas, enfermería,</text>
-<text class="l" x="36" y="288" fill="#3D2A00">anestesia, gestión</text>
-<text class="l" x="36" y="305" fill="#3D2A00">de lista</text>
-<rect class="persona" x="24" y="470" width="190" height="80" rx="10"/>
-<text class="t" x="36" y="496" fill="#3D2A00">Paciente</text>
-<text class="l" x="36" y="518" fill="#3D2A00">Recibe y devuelve</text>
-<text class="l" x="36" y="535" fill="#3D2A00">llamadas</text>
-<rect class="neutro" x="24" y="590" width="190" height="80" rx="10"/>
-<text class="t" x="36" y="616" fill="#1F2933">Telefonía</text>
-<text class="l" x="36" y="638" fill="#1F2933">Número oficial</text>
-<text class="l" x="36" y="655" fill="#1F2933">del hospital</text>
-<rect class="neutro" x="24" y="710" width="190" height="64" rx="10"/>
-<text class="t" x="36" y="736" fill="#1F2933">Proveedor de voz</text>
-<text class="l" x="36" y="758" fill="#1F2933">Escucha y habla</text>
-<rect class="agente" x="317" y="198" width="171" height="268" rx="10"/>
-<text class="t" x="329" y="224" fill="#0F2A5C">Adaptador de voz</text>
-<text class="l" x="329" y="246" fill="#0F2A5C">Inicia llamadas;</text>
-<text class="l" x="329" y="263" fill="#0F2A5C">entrega el contexto</text>
-<text class="l" x="329" y="280" fill="#0F2A5C">mínimo</text>
-<rect class="agente" x="317" y="694" width="171" height="134" rx="10"/>
-<text class="t" x="329" y="720" fill="#0F2A5C">Herramientas</text>
-<text class="t" x="329" y="739" fill="#0F2A5C">del agente</text>
-<text class="l" x="329" y="761" fill="#0F2A5C">7 acciones acotadas;</text>
-<text class="l" x="329" y="778" fill="#0F2A5C">ninguna suspende,</text>
-<text class="l" x="329" y="795" fill="#0F2A5C">egresa ni cambia</text>
-<text class="l" x="329" y="812" fill="#0F2A5C">la tabla</text>
-<rect class="codigo" x="1137" y="198" width="171" height="112" rx="10"/>
-<text class="t" x="1149" y="224" fill="#1F2933">Panel web y API</text>
-<text class="l" x="1149" y="246" fill="#1F2933">Bandejas, informe de</text>
-<text class="l" x="1149" y="263" fill="#1F2933">reunión, aprobaciones;</text>
-<text class="l" x="1149" y="280" fill="#1F2933">permisos por rol</text>
-<rect class="verificador" x="522" y="198" width="171" height="112" rx="10"/>
-<text class="t" x="534" y="224" fill="#2E1A5E">Extractor</text>
-<text class="l" x="534" y="246" fill="#2E1A5E">Transcripción a</text>
-<text class="l" x="534" y="263" fill="#2E1A5E">formulario cerrado,</text>
-<text class="l" x="534" y="280" fill="#2E1A5E">con cita textual</text>
-<rect class="codigo" x="727" y="198" width="171" height="112" rx="10"/>
-<text class="t" x="739" y="224" fill="#1F2933">Validador</text>
-<text class="l" x="739" y="246" fill="#1F2933">Esquema y reglas;</text>
-<text class="l" x="739" y="263" fill="#1F2933">lo ambiguo nunca</text>
-<text class="l" x="739" y="280" fill="#1F2933">confirma</text>
-<rect class="codigo" x="522" y="362" width="171" height="104" rx="10"/>
-<text class="t" x="534" y="388" fill="#1F2933">Planificador</text>
-<text class="t" x="534" y="407" fill="#1F2933">de campañas</text>
-<text class="l" x="534" y="429" fill="#1F2933">Llamadas por etapa,</text>
-<text class="l" x="534" y="446" fill="#1F2933">reintentos, horarios</text>
-<rect class="codigo" x="932" y="362" width="171" height="104" rx="10"/>
-<text class="t" x="944" y="388" fill="#1F2933">Motor de reglas</text>
-<text class="l" x="944" y="410" fill="#1F2933">Orden oficial,</text>
-<text class="l" x="944" y="427" fill="#1F2933">filtros y motivo de</text>
-<text class="l" x="944" y="444" fill="#1F2933">cada descarte</text>
-<rect class="ok" x="317" y="518" width="171" height="122" rx="10"/>
-<text class="t" x="329" y="544" fill="#0F3D22">Audios y</text>
-<text class="t" x="329" y="563" fill="#0F3D22">transcripciones</text>
-<text class="l" x="329" y="585" fill="#0F3D22">Inmutables;</text>
-<text class="l" x="329" y="602" fill="#0F3D22">5 y 15 años</text>
-<rect class="codigo" x="522" y="518" width="786" height="122" rx="10" style="stroke-width:4"/>
-<text class="t" x="534" y="570" fill="#1F2933" style="font-size:22px">Orquestador</text>
-<text class="l" x="534" y="592" fill="#1F2933" style="font-size:14px">Máquina de estados de cirugía y cupo; decide cada cambio</text>
-<rect class="ok" x="522" y="694" width="171" height="134" rx="10"/>
-<text class="t" x="534" y="720" fill="#0F3D22">Base de datos</text>
-<text class="l" x="534" y="742" fill="#0F3D22">Tablas, cupos y</text>
-<text class="l" x="534" y="759" fill="#0F3D22">candidatos; sin</text>
-<text class="l" x="534" y="776" fill="#0F3D22">asignación doble</text>
-<rect class="codigo" x="727" y="694" width="171" height="134" rx="10"/>
-<text class="t" x="739" y="720" fill="#1F2933">Servicio de</text>
-<text class="t" x="739" y="739" fill="#1F2933">respaldo</text>
-<text class="l" x="739" y="761" fill="#1F2933">Paquetes de salida</text>
-<text class="l" x="739" y="778" fill="#1F2933">de lista y de salto</text>
-<text class="l" x="739" y="795" fill="#1F2933">de orden</text>
-<rect class="ok" x="932" y="694" width="171" height="134" rx="10"/>
-<text class="t" x="944" y="720" fill="#0F3D22">Registro de</text>
-<text class="t" x="944" y="739" fill="#0F3D22">eventos</text>
-<text class="l" x="944" y="761" fill="#0F3D22">Solo agregar;</text>
-<text class="l" x="944" y="778" fill="#0F3D22">cadena de huellas</text>
-<rect class="verificador" x="1137" y="694" width="171" height="134" rx="10"/>
-<text class="t" x="1149" y="720" fill="#2E1A5E">Verificador</text>
-<text class="t" x="1149" y="739" fill="#2E1A5E">posterior</text>
-<text class="l" x="1149" y="761" fill="#2E1A5E">Segundo modelo;</text>
-<text class="l" x="1149" y="778" fill="#2E1A5E">revisa después,</text>
-<text class="l" x="1149" y="795" fill="#2E1A5E">no frena</text>
-<rect class="neutro" x="1398" y="160" width="178" height="98" rx="10"/>
-<text class="t" x="1410" y="186" fill="#1F2933">Modelo de lenguaje</text>
-<text class="l" x="1410" y="208" fill="#1F2933">Recibe solo el</text>
-<text class="l" x="1410" y="225" fill="#1F2933">contexto de una</text>
-<text class="l" x="1410" y="242" fill="#1F2933">llamada</text>
-<rect class="neutro" x="1398" y="272" width="178" height="88" rx="10"/>
-<text class="t" x="1410" y="298" fill="#1F2933">Sistema del hospital</text>
-<text class="l" x="1410" y="320" fill="#1F2933">Tabla y lista de</text>
-<text class="l" x="1410" y="337" fill="#1F2933">espera, por archivo</text>
-<rect class="neutro" x="1398" y="500" width="178" height="84" rx="10"/>
-<text class="t" x="1410" y="526" fill="#1F2933">Mensajería</text>
-<text class="l" x="1410" y="548" fill="#1F2933">Aviso neutro, sin</text>
-<text class="l" x="1410" y="565" fill="#1F2933">datos de salud</text>
-<rect class="neutro" x="1398" y="606" width="178" height="86" rx="10" style="stroke-dasharray:6 5"/>
-<text class="t" x="1410" y="632" fill="#1F2933">Registro Civil</text>
-<text class="l" x="1410" y="654" fill="#1F2933">Estado vital</text>
-<text class="l" x="1410" y="671" fill="#1F2933">(hoja de ruta)</text>
-<rect class="neutro" x="24" y="878" width="1552" height="82" rx="12"/>
-<path d="M541,892 V946 M1058,892 V946" stroke="#9AA5B1" stroke-width="1.5" fill="none"/>
-<text x="44" y="914" font-size="14" fill="#1F2933">El modelo solo llena un formulario cerrado;</text>
-<text x="44" y="936" font-size="14" fill="#1F2933">no ejecuta acciones libres.</text>
-<text x="561" y="914" font-size="14" fill="#1F2933">Cada operación lleva una clave para poder</text>
-<text x="561" y="936" font-size="14" fill="#1F2933">reintentarse sin duplicar.</text>
-<text x="1078" y="914" font-size="14" fill="#1F2933">Si cae un proveedor, se congelan las campañas</text>
-<text x="1078" y="936" font-size="14" fill="#1F2933">y enfermería recibe la lista manual.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="980" viewBox="0 0 1580 980" role="img" aria-labelledby="titulo descripcion" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title id="titulo">Pabellón Lleno — Arquitectura del Sistema (4 Capas SWE) [D0] / [D1] / [P] / [H]</title>
+  <desc id="descripcion">Arquitectura de 4 capas SWE de Pabellón Lleno: Actores y canales a la izquierda, monolito modular Next.js App Router + TypeScript strict + Zod en el centro (Presentación/API, Dominio Puro 0 I/O, Aplicación Transaccional y Adaptadores/Persistencia), y sistemas externos activos [D0] junto a módulos diferidos [P]/[H] a la derecha.</desc>
+
+  <defs>
+    <marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1F6E73"/>
+    </marker>
+    <marker id="flechaVerde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1D7A42"/>
+    </marker>
+    <marker id="flechaGris" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Fondo general -->
+  <rect x="0" y="0" width="1580" height="980" fill="#FAF8F3" stroke="none"/>
+
+  <!-- Encabezado -->
+  <text x="32" y="40" font-size="21" font-weight="700" fill="#182C2E">Pabellón Lleno — Arquitectura del Sistema (4 Capas SWE) [D0] / [D1] / [P] / [H]</text>
+  <text x="32" y="64" font-size="13" fill="#475569">Monolito modular Next.js App Router + TypeScript strict + Zod · Dominio puro (0 I/O), orquestación transaccional y adaptadores</text>
+
+  <!-- Leyenda -->
+  <g id="leyenda">
+    <rect x="1028" y="18" width="520" height="54" rx="10" fill="#F3EFE6" stroke="#E6E0D4" stroke-width="1.5"/>
+    <rect x="1044" y="33" width="36" height="24" rx="6" fill="#85CED1" stroke="#1F6E73" stroke-width="1"/>
+    <text x="1062" y="49" font-size="12" font-weight="700" fill="#182C2E" text-anchor="middle">[D0]</text>
+    <text x="1088" y="49" font-size="12" fill="#182C2E">Core activo</text>
+
+    <rect x="1164" y="33" width="36" height="24" rx="6" fill="#1F6E73"/>
+    <text x="1182" y="49" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">[D1]</text>
+    <text x="1208" y="49" font-size="12" fill="#182C2E">Extensión D1</text>
+
+    <rect x="1296" y="33" width="32" height="24" rx="6" fill="#FFF5E4" stroke="#B4690E" stroke-width="1.5"/>
+    <text x="1312" y="49" font-size="12" font-weight="700" fill="#B4690E" text-anchor="middle">[P]</text>
+    <text x="1336" y="49" font-size="12" fill="#182C2E">Piloto</text>
+
+    <rect x="1384" y="33" width="32" height="24" rx="6" fill="#F3EFE6" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="1400" y="49" font-size="12" font-weight="700" fill="#475569" text-anchor="middle">[H]</text>
+    <text x="1424" y="49" font-size="12" fill="#182C2E">Hoja de ruta</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMNA IZQUIERDA: Actores y Canales                                  -->
+  <!-- ===================================================================== -->
+  <g id="col-izquierda">
+    <rect x="32" y="96" width="276" height="784" rx="14" fill="#F3EFE6" stroke="#E6E0D4" stroke-width="1.5"/>
+    <rect x="44" y="108" width="252" height="36" rx="8" fill="#1F6E73"/>
+    <text x="170" y="131" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Actores y Canales</text>
+
+    <!-- Actor 1: Personal clínico -->
+    <rect x="44" y="160" width="252" height="178" rx="10" fill="#FFFFFF" stroke="#E6E0D4" stroke-width="1.5"/>
+    <rect x="56" y="172" width="40" height="20" rx="5" fill="#85CED1"/>
+    <text x="76" y="186" font-size="11" font-weight="700" fill="#182C2E" text-anchor="middle">[D0]</text>
+    <text x="104" y="187" font-size="14.5" font-weight="700" fill="#182C2E">Personal clínico</text>
+    <text x="56" y="212" font-size="12" fill="#475569">Enfermería, Anestesia, Jefatura</text>
+    <text x="56" y="236" font-size="12.5" fill="#182C2E">• Panel web y Constructor</text>
+    <text x="56" y="258" font-size="12.5" fill="#182C2E">• Monitor en vivo (SSE)</text>
+    <text x="56" y="280" font-size="12.5" fill="#182C2E">• Aprobación 1 clic</text>
+    <text x="56" y="302" font-size="12.5" fill="#182C2E">• Resolución de alertas</text>
+
+    <!-- Actor 2: Paciente / representante L.E.Q. -->
+    <rect x="44" y="358" width="252" height="174" rx="10" fill="#FFFFFF" stroke="#E6E0D4" stroke-width="1.5"/>
+    <rect x="56" y="370" width="40" height="20" rx="5" fill="#85CED1"/>
+    <text x="76" y="384" font-size="11" font-weight="700" fill="#182C2E" text-anchor="middle">[D0]</text>
+    <rect x="102" y="370" width="32" height="20" rx="5" fill="#FFF5E4" stroke="#B4690E" stroke-width="1"/>
+    <text x="118" y="384" font-size="11" font-weight="700" fill="#B4690E" text-anchor="middle">[P]</text>
+    <text x="56" y="410" font-size="14" font-weight="700" fill="#182C2E">Paciente / representante</text>
+    <text x="56" y="429" font-size="14" font-weight="700" fill="#182C2E">L.E.Q.</text>
+    <text x="56" y="456" font-size="12.5" fill="#1D7A42" font-weight="600">• Llamada saliente real [D0]</text>
+    <text x="56" y="478" font-size="12.5" fill="#B4690E" font-weight="600">• Devolución entrante [P]</text>
+    <text x="56" y="500" font-size="12" fill="#475569">• Contexto mínimo sin datos clínicos</text>
+
+    <!-- Actor 3: Auditor -->
+    <rect x="44" y="552" width="252" height="142" rx="10" fill="#FFFFFF" stroke="#E6E0D4" stroke-width="1.5"/>
+    <rect x="56" y="564" width="40" height="20" rx="5" fill="#85CED1"/>
+    <text x="76" y="578" font-size="11" font-weight="700" fill="#182C2E" text-anchor="middle">[D0]</text>
+    <text x="104" y="579" font-size="14.5" font-weight="700" fill="#182C2E">Auditor</text>
+    <text x="56" y="606" font-size="12.5" fill="#182C2E">• Línea de tiempo / bitácora</text>
+    <text x="56" y="628" font-size="12.5" fill="#182C2E">• Solo lectura (append-only)</text>
+    <text x="56" y="650" font-size="12.5" fill="#182C2E">• Trazabilidad de eventos</text>
+    <text x="56" y="672" font-size="12" fill="#475569">• Sin edición ni borrado</text>
+
+    <!-- Nota de gobernanza clínica -->
+    <rect x="44" y="714" width="252" height="148" rx="10" fill="#E5F6EA" stroke="#1D7A42" stroke-width="1.5"/>
+    <text x="56" y="740" font-size="13.5" font-weight="700" fill="#1D7A42">Principio de Control Humano</text>
+    <text x="56" y="766" font-size="12.5" fill="#182C2E">La persona decide en 4 puntos;</text>
+    <text x="56" y="786" font-size="12.5" fill="#182C2E">el agente ejecuta llamadas,</text>
+    <text x="56" y="806" font-size="12.5" fill="#182C2E">propone reemplazos y levanta</text>
+    <text x="56" y="826" font-size="12.5" fill="#182C2E">alertas clínicas para revisión.</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMNA CENTRAL: Plataforma Pabellón Lleno (4 Capas SWE)              -->
+  <!-- ===================================================================== -->
+  <g id="col-central">
+    <rect x="340" y="96" width="836" height="784" rx="14" fill="#F3EFE6" stroke="#85CED1" stroke-width="2"/>
+    <rect x="354" y="108" width="808" height="40" rx="8" fill="#1F6E73"/>
+    <text x="758" y="133" font-size="14.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Plataforma Pabellón Lleno — Monolito Modular Next.js App Router + TypeScript strict + Zod</text>
+
+    <!-- CAPA 1: src/app/ -->
+    <rect x="354" y="162" width="808" height="154" rx="10" fill="#FFFFFF" stroke="#85CED1" stroke-width="2"/>
+    <rect x="366" y="172" width="784" height="28" rx="6" fill="#85CED1"/>
+    <text x="380" y="191" font-size="13" font-weight="700" fill="#182C2E">Capa 1 · src/app/ — Presentación y API</text>
+
+    <rect x="366" y="210" width="462" height="94" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="380" y="232" font-size="13.5" font-weight="700" fill="#182C2E">Panel Clínico (4 vistas #85CED1 / #FAF8F3)</text>
+    <text x="380" y="255" font-size="12.5" fill="#475569">• Tabla del día · Armar tabla (RF-01d)</text>
+    <text x="380" y="276" font-size="12.5" fill="#475569">• Agente en Vivo (HU-19) · Alertas y Reemplazos</text>
+
+    <rect x="840" y="210" width="310" height="94" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="854" y="232" font-size="13.5" font-weight="700" fill="#182C2E">Route Handlers Zod + Stream</text>
+    <text x="854" y="255" font-size="12.5" fill="#475569">• Validación Zod en bordes API</text>
+    <text x="854" y="276" font-size="12.5" fill="#1F6E73" font-weight="600">• Stream en Vivo (GET /api/agente/stream)</text>
+
+    <!-- Flecha Capa 1 -> Capa 2 -->
+    <path d="M758,316 V334" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#flecha)"/>
+
+    <!-- CAPA 2: src/domain/ -->
+    <rect x="354" y="336" width="808" height="150" rx="10" fill="#FFFFFF" stroke="#1F6E73" stroke-width="2"/>
+    <rect x="366" y="346" width="784" height="28" rx="6" fill="#1F6E73"/>
+    <text x="380" y="365" font-size="13" font-weight="700" fill="#FFFFFF">Capa 2 · src/domain/ — Dominio Puro (0 I/O, sin red ni base de datos)</text>
+
+    <rect x="366" y="384" width="186" height="90" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="459" y="408" font-size="13" font-weight="700" fill="#182C2E" text-anchor="middle">Pre-flight Linter</text>
+    <text x="459" y="428" font-size="12" font-weight="600" fill="#1F6E73" text-anchor="middle">(RF-01b)</text>
+    <text x="459" y="450" font-size="11.5" fill="#475569" text-anchor="middle">Validación pre-tabla</text>
+
+    <rect x="565" y="384" width="186" height="90" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="658" y="408" font-size="13" font-weight="700" fill="#182C2E" text-anchor="middle">Ruteo por origen</text>
+    <text x="658" y="428" font-size="12" font-weight="600" fill="#1F6E73" text-anchor="middle">(RF-01c)</text>
+    <text x="658" y="450" font-size="11.5" fill="#475569" text-anchor="middle">HOSP vs LEQ</text>
+
+    <rect x="764" y="384" width="186" height="90" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="857" y="408" font-size="13" font-weight="700" fill="#182C2E" text-anchor="middle">Motor de Reglas</text>
+    <text x="857" y="428" font-size="12" font-weight="600" fill="#1F6E73" text-anchor="middle">(RF-21)</text>
+    <text x="857" y="450" font-size="11.5" fill="#475569" text-anchor="middle">Elegibilidad y orden</text>
+
+    <rect x="963" y="384" width="187" height="90" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="1056" y="408" font-size="13" font-weight="700" fill="#182C2E" text-anchor="middle">Máquinas de Estado</text>
+    <text x="1056" y="428" font-size="12" font-weight="600" fill="#1F6E73" text-anchor="middle">+ Validador (RNF-01)</text>
+    <text x="1056" y="450" font-size="11.5" fill="#475569" text-anchor="middle">Transiciones seguras</text>
+
+    <!-- Flecha Capa 2 -> Capa 3 -->
+    <path d="M758,486 V504" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#flecha)"/>
+
+    <!-- CAPA 3: src/application/ -->
+    <rect x="354" y="506" width="808" height="156" rx="10" fill="#FFFFFF" stroke="#85CED1" stroke-width="2"/>
+    <rect x="366" y="516" width="784" height="28" rx="6" fill="#85CED1"/>
+    <text x="380" y="535" font-size="13" font-weight="700" fill="#182C2E">Capa 3 · src/application/ — Aplicación Transaccional</text>
+
+    <rect x="366" y="554" width="385" height="96" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="380" y="576" font-size="13.5" font-weight="700" fill="#182C2E">Orquestador Idempotente</text>
+    <text x="380" y="599" font-size="12.5" fill="#475569">• SELECT FOR UPDATE (bloqueo de cupo)</text>
+    <text x="380" y="620" font-size="12.5" fill="#475569">• idempotency_key + eventos append-only</text>
+
+    <rect x="765" y="554" width="385" height="96" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="779" y="576" font-size="13.5" font-weight="700" fill="#182C2E">3 Herramientas Core [D0] (+4 en [D1])</text>
+    <text x="779" y="599" font-size="12.5" fill="#475569">• verificar_identidad · proponer_resultado</text>
+    <text x="779" y="620" font-size="12.5" fill="#475569">• levantar_alerta_clinica</text>
+
+    <!-- Flecha Capa 3 -> Capa 4 -->
+    <path d="M758,662 V680" fill="none" stroke="#1F6E73" stroke-width="2" marker-end="url(#flecha)"/>
+
+    <!-- CAPA 4: src/adapters/ -->
+    <rect x="354" y="682" width="808" height="184" rx="10" fill="#FFFFFF" stroke="#1F6E73" stroke-width="2"/>
+    <rect x="366" y="692" width="784" height="28" rx="6" fill="#1F6E73"/>
+    <text x="380" y="711" font-size="13" font-weight="700" fill="#FFFFFF">Capa 4 · src/adapters/ — Adaptadores y Persistencia</text>
+
+    <rect x="366" y="730" width="252" height="122" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="380" y="754" font-size="13.5" font-weight="700" fill="#182C2E">VoiceTelephonyAdapter</text>
+    <text x="380" y="778" font-size="12" fill="#1D7A42" font-weight="600">• Twilio + ElevenLabs Agents [D0]</text>
+    <text x="380" y="799" font-size="12" fill="#1F6E73" font-weight="600">• WebRTC fallback [D1]</text>
+    <text x="380" y="820" font-size="12" fill="#475569">• Webhook firmado</text>
+
+    <rect x="632" y="730" width="252" height="122" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="646" y="754" font-size="13.5" font-weight="700" fill="#182C2E">LlmExtractorAdapter</text>
+    <text x="646" y="778" font-size="12" fill="#1D7A42" font-weight="600">• DeepSeek V4.1 Flash + Zod</text>
+    <text x="646" y="799" font-size="12" fill="#475569">• Extracción estructurada</text>
+    <text x="646" y="820" font-size="12" fill="#475569">• Sin decisiones clínicas</text>
+
+    <rect x="898" y="730" width="252" height="122" rx="8" fill="#FAF8F3" stroke="#E6E0D4" stroke-width="1.5"/>
+    <text x="912" y="754" font-size="13.5" font-weight="700" fill="#182C2E">Drizzle ORM → Postgres</text>
+    <text x="912" y="778" font-size="12" fill="#475569">• 11 tablas · evento append-only</text>
+    <text x="912" y="799" font-size="12" fill="#475569">• Índices parciales únicos</text>
+    <text x="912" y="820" font-size="12" fill="#1F6E73" font-weight="600">  WHERE activo = true</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMNA DERECHA: Sistemas Externos [D0] y Módulos Diferidos [P]/[H]   -->
+  <!-- ===================================================================== -->
+  <g id="col-derecha">
+    <!-- Bloque Activo [D0] -->
+    <rect x="1208" y="96" width="340" height="328" rx="14" fill="#F3EFE6" stroke="#1D7A42" stroke-width="2"/>
+    <rect x="1222" y="108" width="312" height="36" rx="8" fill="#1D7A42"/>
+    <text x="1378" y="131" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Sistemas Externos Activos [D0]</text>
+
+    <rect x="1222" y="158" width="312" height="134" rx="10" fill="#FFFFFF" stroke="#1D7A42" stroke-width="1.5"/>
+    <text x="1236" y="182" font-size="14" font-weight="700" fill="#182C2E">Twilio + ElevenLabs Agents [D0]</text>
+    <text x="1236" y="206" font-size="12.5" fill="#475569">• Telefonía saliente real</text>
+    <text x="1236" y="227" font-size="12.5" fill="#475569">• Webhook firmado /api/voz/eventos</text>
+    <text x="1236" y="248" font-size="12.5" fill="#475569">• Contexto mínimo: sin RUN, ficha</text>
+    <text x="1236" y="268" font-size="12.5" fill="#475569">  ni diagnóstico clínico</text>
+
+    <rect x="1222" y="304" width="312" height="106" rx="10" fill="#FFFFFF" stroke="#1D7A42" stroke-width="1.5"/>
+    <text x="1236" y="328" font-size="14" font-weight="700" fill="#182C2E">DeepSeek V4.1 Flash [D0]</text>
+    <text x="1236" y="352" font-size="12.5" fill="#475569">• API OpenAI-compatible</text>
+    <text x="1236" y="373" font-size="12.5" fill="#475569">• Validación Zod (EXP-004 &lt; 1,5 s)</text>
+    <text x="1236" y="394" font-size="12.5" fill="#475569">• Extracción estructurada sin autonomía</text>
+
+    <!-- Bloque Diferido [P] / [H] -->
+    <rect x="1208" y="446" width="340" height="434" rx="14" fill="#F3EFE6" stroke="#475569" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <rect x="1222" y="458" width="312" height="36" rx="8" fill="#FFF5E4" stroke="#B4690E" stroke-width="1.5"/>
+    <text x="1378" y="481" font-size="13.5" font-weight="700" fill="#B4690E" text-anchor="middle">Diferido: Piloto [P] / Hoja de Ruta [H]</text>
+
+    <rect x="1222" y="506" width="312" height="64" rx="8" fill="#FFF5E4" stroke="#B4690E" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="1236" y="530" font-size="13" font-weight="700" fill="#B4690E">Planificador / Cron multi-día [P]</text>
+    <text x="1236" y="551" font-size="12" fill="#475569">En [D0] el disparo es manual</text>
+
+    <rect x="1222" y="580" width="312" height="64" rx="8" fill="#FFF5E4" stroke="#B4690E" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="1236" y="604" font-size="13" font-weight="700" fill="#B4690E">Verificador 2º modelo [P]</text>
+    <text x="1236" y="625" font-size="12" fill="#475569">WhatsApp / SMS sin datos clínicos [P]</text>
+
+    <rect x="1222" y="654" width="312" height="64" rx="8" fill="#FFF5E4" stroke="#B4690E" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="1236" y="678" font-size="13" font-weight="700" fill="#B4690E">Audio WORM + Hash-chain [P]</text>
+    <text x="1236" y="699" font-size="12" fill="#475569">Paquetes normativos NT 118 [P]</text>
+
+    <rect x="1222" y="728" width="312" height="64" rx="8" fill="#FFF5E4" stroke="#B4690E" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="1236" y="752" font-size="13" font-weight="700" fill="#B4690E">Clave Única / MFA / RBAC real [P]</text>
+    <text x="1236" y="773" font-size="12" fill="#475569">Autenticación institucional Minsal</text>
+
+    <rect x="1222" y="802" width="312" height="64" rx="8" fill="#F3EFE6" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="1236" y="826" font-size="13" font-weight="700" fill="#475569">Registro Civil [P] / HL7 FHIR [H]</text>
+    <text x="1236" y="847" font-size="12" fill="#475569">Respaldo offline 48h [P/H]</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- CONEXIONES ENTRE COLUMNAS                                             -->
+  <!-- ===================================================================== -->
+  <g id="conexiones">
+    <!-- Personal clínico <-> Capa 1 -->
+    <path d="M296,248 H352" fill="none" stroke="#1F6E73" stroke-width="2" marker-start="url(#flecha)" marker-end="url(#flecha)"/>
+
+    <!-- Paciente <- Capa 4 (VoiceTelephonyAdapter via canal izquierdo) -->
+    <path d="M354,790 H324 V445 H298" fill="none" stroke="#1D7A42" stroke-width="2" marker-end="url(#flechaVerde)"/>
+
+    <!-- Auditor <- Capa 4 (Drizzle / evento append-only) -->
+    <path d="M354,830 H314 V623 H298" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#flechaGris)"/>
+
+    <!-- Capa 4 (VoiceTelephonyAdapter) <-> Twilio + ElevenLabs [D0] -->
+    <path d="M1162,775 H1184 V225 H1220" fill="none" stroke="#1D7A42" stroke-width="2" marker-start="url(#flechaVerde)" marker-end="url(#flechaVerde)"/>
+
+    <!-- Capa 4 (LlmExtractorAdapter) <-> DeepSeek V4.1 Flash [D0] -->
+    <path d="M1162,810 H1196 V357 H1220" fill="none" stroke="#1D7A42" stroke-width="2" marker-start="url(#flechaVerde)" marker-end="url(#flechaVerde)"/>
+
+    <!-- Capa 3 / Plataforma -> Diferidos [P]/[H] -->
+    <path d="M1162,584 H1206" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#flechaGris)"/>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- FRANJA INFERIOR DE INVARIANTES                                        -->
+  <!-- ===================================================================== -->
+  <g id="invariantes">
+    <rect x="32" y="900" width="1516" height="58" rx="10" fill="#85CED1" stroke="#1F6E73" stroke-width="1.5"/>
+    <text x="790" y="923" font-size="13" font-weight="700" fill="#182C2E" text-anchor="middle">INVARIANTES DE ARQUITECTURA</text>
+    <text x="790" y="944" font-size="13" font-weight="600" fill="#182C2E" text-anchor="middle">Zod en todos los bordes  ·  0 datos sensibles en contexto de voz  ·  0 decisiones clínicas autónomas  ·  Transacción única sin doble asignación (EXP-005)</text>
+  </g>
 </svg>
