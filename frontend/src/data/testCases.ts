@@ -137,7 +137,7 @@ export function guiaFlujo1(c: LabCupo): Frase[] {
   const p = c.paciente
   const ayuno = horaAyuno(c.indicaciones) ?? '22:00'
   return [
-    { momento: 'Identidad', decir: `«Sí, soy ${p.nombre}. Nací el ${fechaEnPalabras(p.nacimiento)}.» Si pide el código: «${p.codigo}».` },
+    { momento: 'Saludo', decir: `«Sí, soy ${p.nombre}.»` },
     { momento: 'Ayuno', decir: `«Entendido: ayuno desde las ${ayuno} del día anterior.» (repite la indicación con tus palabras)` },
     { momento: 'Asistencia', decir: `«Sí, confirmo que voy a asistir a las ${c.hora}.»` },
     { momento: 'Medicamentos', decir: '«No tengo medicamentos pendientes de suspender.»' },
@@ -161,7 +161,7 @@ export function guiaFlujo2(c: LabCupo, cand: LabCandidato): LlamadaGuia[] {
       titulo: `Llamada a ${primerNombre(p.nombre)}`,
       telefono: telefonoVisible(p.telefonoE164),
       frases: [
-        { momento: 'Identidad', decir: `«Soy ${p.nombre}, nací el ${fechaEnPalabras(p.nacimiento)}.» Código si lo pide: «${p.codigo}».` },
+        { momento: 'Saludo', decir: `«Sí, soy ${p.nombre}.»` },
         { momento: 'Opción A · alerta', decir: '«Sigo tomando el anticoagulante, nadie me dijo que lo suspendiera.» o «Desayuné hoy y tengo fiebre.»' },
         { momento: 'Opción B · postergación', decir: '«No puedo asistir ese día, necesito postergar.»' },
       ],
@@ -173,7 +173,7 @@ export function guiaFlujo2(c: LabCupo, cand: LabCandidato): LlamadaGuia[] {
       frases: [
         {
           momento: 'Disponibilidad',
-          decir: `«Soy ${j.nombre}, nací el ${fechaEnPalabras(j.nacimiento)}, mi código es ${j.codigo}. Sí, tengo disponibilidad para asistir.»`,
+          decir: `«Sí, soy ${j.nombre}. Sí, tengo disponibilidad para asistir.»`,
         },
       ],
       esperado: 'La oferta pasa a «Disponible» y se habilita la aprobación.',
@@ -270,7 +270,7 @@ export function lineasDe(a: ContactAttempt | null): Linea[] {
 }
 
 export interface Capsula {
-  campo: 'Identidad' | 'Asistencia' | 'Ayuno' | 'Medicamentos' | 'Exámenes'
+  campo: 'Asistencia' | 'Ayuno' | 'Medicamentos' | 'Exámenes'
   valor: string
   tono: Tono
 }
@@ -281,12 +281,6 @@ export function capsulasExtraidas(a: ContactAttempt | null): Capsula[] {
   const prep = p?.reported_preparation ?? null
   const alerta = a?.conversational_outcome === 'alert' || a?.conversational_outcome === 'critical_risk'
   const sinDato = (campo: Capsula['campo']): Capsula => ({ campo, valor: 'Sin dato', tono: 'idle' })
-  const identidad: Capsula =
-    p?.identity_verified === true
-      ? { campo: 'Identidad', valor: p.answered_by_type === 'authorized_representative' ? 'Verificada (representante)' : 'Verificada', tono: 'ok' }
-      : p?.identity_verified === false
-        ? { campo: 'Identidad', valor: 'No verificada', tono: 'warn' }
-        : sinDato('Identidad')
   const asistencia: Capsula =
     prep?.attendance_confirmed === true
       ? { campo: 'Asistencia', valor: 'Confirma que asistirá', tono: 'ok' }
@@ -308,7 +302,7 @@ export function capsulasExtraidas(a: ContactAttempt | null): Capsula[] {
       : prep?.labs_ready === false
         ? { campo: 'Exámenes', valor: 'Pendientes', tono: 'warn' }
         : sinDato('Exámenes')
-  return [identidad, asistencia, ayuno, medicamentos, examenes]
+  return [asistencia, ayuno, medicamentos, examenes]
 }
 
 export function estadoCupo(status: SlotStatus, caso: CaseStatus | null | undefined): Etiqueta {

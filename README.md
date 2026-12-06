@@ -4,7 +4,7 @@ Agente de voz que confirma la tabla quirúrgica por teléfono, detecta incidenci
 
 > No buscamos solamente rellenar pabellones vacíos; buscamos evitar que queden vacíos en primer lugar.
 
-**Estado:** demo local de hackatón (track Industrias Olvidadas). La especificación y la arquitectura están escritas; **la aplicación está por implementar**. La demo modela un hospital público chileno con datos quirúrgicos sintéticos y números de prueba autorizados.
+**Estado:** demo local de hackatón (track Industrias Olvidadas), con backend y frontend implementados. La demo modela un hospital público chileno con datos quirúrgicos sintéticos y números de prueba autorizados.
 
 ## Qué muestra la demo
 
@@ -16,8 +16,6 @@ Agente de voz que confirma la tabla quirúrgica por teléfono, detecta incidenci
 6. **Aprobar y citar.** Coordinación aprueba el reemplazo y sus suplentes; el agente cita y avanza al suplente si vence el plazo.
 7. **Cerrar la jornada.** Tabla diaria actualizada e historial de intentos, alertas, decisiones y cupos reasignados.
 
-Detalle completo y criterios de aceptación en [docs/product.md](docs/product.md).
-
 ## Estructura
 
 Monorepo simple, sin herramientas de monorepo, Docker ni infraestructura cloud:
@@ -26,9 +24,37 @@ Monorepo simple, sin herramientas de monorepo, Docker ni infraestructura cloud:
 |---|---|---|
 | `frontend/` | Tablero en el navegador. Consume la API del backend. | Benja |
 | `backend/` | API en `127.0.0.1`, SQLite, reglas, reintentos e integraciones. | Jorge |
-| `docs/` | Producto, arquitectura y discovery. | Compartida |
 
-`frontend/` y `backend/` aún no existen; cada responsable elige el framework de su aplicación.
+`frontend/` usa Vite, React y TypeScript. `backend/` usa FastAPI y SQLite, con dependencias gestionadas por `uv`.
+
+## Ejecutar
+
+Requiere Python 3.12 o superior con [uv](https://docs.astral.sh/uv/) y Node 20.19 o 22.12 en adelante.
+
+**Backend** (API en `http://127.0.0.1:8000`):
+
+```bash
+cd backend
+uv sync
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+**Frontend** (tablero en `http://127.0.0.1:5173`), en otra terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+El frontend busca la API en `http://127.0.0.1:8000`. Se cambia con `VITE_API_URL`, que solo acepta `localhost` o `127.0.0.1`. Las llamadas reales necesitan las [variables de entorno del backend](#variables-de-entorno-del-backend) en `backend/.env`, que no se versiona.
+
+**Pruebas, lint y contrato del backend:**
+
+```bash
+cd backend
+uv run pytest -v && uv run ruff check app tests && uv run openapi-spec-validator openapi.yaml
+```
 
 ## Arquitectura en breve
 
@@ -40,7 +66,7 @@ Monorepo simple, sin herramientas de monorepo, Docker ni infraestructura cloud:
 | ElevenLabs + Twilio | Agente de voz y llamadas salientes. |
 | DeepSeek V4.1 Flash 1017 vía Mistral | Conversación y resultado estructurado de cada transcripción. |
 
-Sin servidor público, túnel, base administrada ni colas externas. Diagrama: [docs/diagrams/system-architecture.svg](docs/diagrams/system-architecture.svg). Detalle en [docs/architecture.md](docs/architecture.md).
+Sin servidor público, túnel, base administrada ni colas externas.
 
 ### Variables de entorno del backend
 
@@ -53,24 +79,9 @@ Sin servidor público, túnel, base administrada ni colas externas. Diagrama: [d
 
 Las claves viven solo en el entorno del backend: nunca en el frontend, en los CSV ni en el repositorio.
 
-## Documentación
-
-| Documento | Contenido |
-|---|---|
-| [docs/product.md](docs/product.md) | Especificación funcional de la demo y criterios de aceptación. **Fuente de verdad del alcance.** |
-| [docs/architecture.md](docs/architecture.md) | Estructura, ownership, flujo de voz, datos, reintentos y prueba de punta a punta. |
-| [docs/lean-canvas.md](docs/lean-canvas.md) | Tesis de negocio y segmento comercial. |
-| [docs/discovery/domain.md](docs/discovery/domain.md) | Workflow quirúrgico actual, restricciones e hipótesis (H-xxx). |
-| [docs/discovery/benchmark.md](docs/discovery/benchmark.md) | Competencia y posicionamiento. |
-| [docs/problem-research.md](docs/problem-research.md) | Investigación inicial y escenarios de impacto. |
-| [docs/discovery/evidencias.csv](docs/discovery/evidencias.csv), [experimentos.csv](docs/discovery/experimentos.csv) | Registro de evidencia (EV-xxx) y experimentos (EXP-xxx). |
-| [docs/diagrams/](docs/diagrams/) | Arquitectura local y flujo de coordinación de la demo. |
-
 ## Equipo
 
 | Persona | Responsabilidad |
 |---|---|
 | Jorge | Backend e integraciones: API, SQLite, reglas, reintentos, Twilio, ElevenLabs y Mistral desde el backend. |
 | Benja | Frontend y experiencia conversacional: UI/UX del tablero y configuración del agente en ElevenLabs (voz, personalidad y guiones). |
-
-Reparto completo en [docs/architecture.md §1](docs/architecture.md#1-monorepo-aplicaciones-y-ownership). Reglas de trabajo para personas y agentes de código en [AGENTS.md](AGENTS.md).

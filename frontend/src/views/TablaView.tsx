@@ -371,7 +371,7 @@ export function TablaView() {
             toast(`Eloísa llamará a ${plural(r.llamadas, 'paciente', 'pacientes')}, uno tras otro.`, { tone: 'ok' })
           }}
         >
-          <p>Eloísa verifica identidad y repite indicaciones. No confirma ni suspende cupos.</p>
+          <p>Eloísa repite indicaciones. No confirma ni suspende cupos.</p>
           {porLlamar.length > llamables.length && (
             <div className="banner banner--warn">
               <TriangleAlert size={18} aria-hidden />

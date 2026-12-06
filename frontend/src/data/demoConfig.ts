@@ -3,10 +3,20 @@ import type { LabCandidato, LabCupo, LabPersona } from './backendBridge'
 import { nextWorkday, today } from './format'
 import { candidatoFlujo2, cupoFlujo2 } from './testCases'
 
-/** Configuración persistente del caso demo en vivo (Escenario 2). */
+export type IntensidadOrbe = 'calma' | 'normal' | 'alta'
+export type TemaOrbe = 'aqua' | 'cristal' | 'oceano'
+
+export interface DemoVisualConfig {
+  intensidadOrbe: IntensidadOrbe
+  temaOrbe: TemaOrbe
+  mostrarSubtituloVivo: boolean
+}
+
+/** Configuración persistente del caso demo en vivo (Escenario 2) y del orbe 3D. */
 export interface DemoConfig {
   cupo: LabCupo
   candidato: LabCandidato
+  visual: DemoVisualConfig
 }
 
 const CLAVE = 'eloisa:demo-config:v1'
@@ -15,9 +25,19 @@ const RE_FECHA = /^\d{4}-\d{2}-\d{2}$/
 const esObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const str = (v: unknown, def: string) => (typeof v === 'string' ? v : def)
 const num = (v: unknown, def: number) => (typeof v === 'number' && Number.isFinite(v) ? v : def)
+const bool = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def)
+
+const INTENSIDADES = new Set<IntensidadOrbe>(['calma', 'normal', 'alta'])
+const TEMAS = new Set<TemaOrbe>(['aqua', 'cristal', 'oceano'])
+
+const VISUAL_DEF: DemoVisualConfig = {
+  intensidadOrbe: 'normal',
+  temaOrbe: 'aqua',
+  mostrarSubtituloVivo: true,
+}
 
 function inicial(): DemoConfig {
-  return { cupo: cupoFlujo2(), candidato: candidatoFlujo2() }
+  return { cupo: cupoFlujo2(), candidato: candidatoFlujo2(), visual: { ...VISUAL_DEF } }
 }
 
 function leerPersona(v: unknown, def: LabPersona): LabPersona {
@@ -30,7 +50,18 @@ function leerPersona(v: unknown, def: LabPersona): LabPersona {
   }
 }
 
-function alinearCompatibilidad(cupo: LabCupo, cand: LabCandidato): DemoConfig {
+function leerVisual(v: unknown): DemoVisualConfig {
+  if (!esObj(v)) return { ...VISUAL_DEF }
+  const intensidad = typeof v.intensidadOrbe === 'string' && INTENSIDADES.has(v.intensidadOrbe as IntensidadOrbe) ? (v.intensidadOrbe as IntensidadOrbe) : VISUAL_DEF.intensidadOrbe
+  const tema = typeof v.temaOrbe === 'string' && TEMAS.has(v.temaOrbe as TemaOrbe) ? (v.temaOrbe as TemaOrbe) : VISUAL_DEF.temaOrbe
+  return {
+    intensidadOrbe: intensidad,
+    temaOrbe: tema,
+    mostrarSubtituloVivo: bool(v.mostrarSubtituloVivo, VISUAL_DEF.mostrarSubtituloVivo),
+  }
+}
+
+function alinearCompatibilidad(cupo: LabCupo, cand: LabCandidato, visual: DemoVisualConfig): DemoConfig {
   return {
     cupo,
     candidato: {
@@ -40,6 +71,7 @@ function alinearCompatibilidad(cupo: LabCupo, cand: LabCandidato): DemoConfig {
       duracion: cupo.duracion,
       prioridad: 1,
     },
+    visual,
   }
 }
 
@@ -75,7 +107,8 @@ function cargar(): DemoConfig {
           vigenciaDias: num(candRaw.vigenciaDias, def.candidato.vigenciaDias),
         }
       : def.candidato
-    return alinearCompatibilidad(cupo, cand)
+    const visual = leerVisual(parsed.visual)
+    return alinearCompatibilidad(cupo, cand, visual)
   } catch {
     return def
   }
@@ -110,8 +143,24 @@ export function useDemoConfig(): DemoConfig {
   return useSyncExternalStore(suscribirDemoConfig, getDemoConfig)
 }
 
-export function guardarDemoConfig(next: DemoConfig): DemoConfig {
-  return persistir(alinearCompatibilidad(next.cupo, next.candidato))
+export function guardarDemoConfig(next: { cupo: LabCupo; candidato: LabCandidato; visual?: DemoVisualConfig }): DemoConfig {
+  return persistir(alinearCompatibilidad(next.cupo, next.candidato, next.visual ?? actual.visual))
+}
+
+export function actualizarVisualDemo(patch: Partial<DemoVisualConfig>): DemoConfig {
+  return persistir(alinearCompatibilidad(actual.cupo, actual.candidato, { ...actual.visual, ...patch }))
+}
+
+export function intercambiarParticipantesDemo(): DemoConfig {
+  const paciente1 = { ...actual.candidato.persona }
+  const reemplazo = { ...actual.cupo.paciente }
+  return persistir(
+    alinearCompatibilidad(
+      { ...actual.cupo, paciente: paciente1 },
+      { ...actual.candidato, persona: reemplazo },
+      actual.visual,
+    ),
+  )
 }
 
 export function restablecerDemoConfig(): DemoConfig {

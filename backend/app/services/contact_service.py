@@ -1616,6 +1616,32 @@ async def _apply_no_contact_result(
         await transaction.flush()
 
 
+async def _persist_live_transcript(
+    session: AsyncSession,
+    *,
+    attempt_id: str,
+    conversation: ConversationDetail | None,
+    previous_transcript: str | None,
+    now: datetime,
+) -> None:
+    if (
+        conversation is None
+        or not conversation.transcript_text
+        or conversation.transcript_text == previous_transcript
+    ):
+        return
+    async with write_transaction(session) as transaction:
+        attempt_row = await transaction.get(ContactAttemptORM, attempt_id)
+        if attempt_row is None or attempt_row.technical_status not in {
+            AttemptTechnicalStatus.IN_PROGRESS.value,
+            AttemptTechnicalStatus.INITIATED.value,
+        }:
+            return
+        attempt_row.transcript = conversation.transcript_text
+        attempt_row.updated_at = now
+        await transaction.flush()
+
+
 async def _poll_attempt(
     session: AsyncSession,
     *,
@@ -1732,6 +1758,13 @@ async def _poll_attempt(
         and conversation.status.strip().lower() in PENDING_CONVERSATION_STATUSES
         and now < ensure_santiago(attempt.cutoff_at)
     ):
+        await _persist_live_transcript(
+            session,
+            attempt_id=attempt_id,
+            conversation=conversation,
+            previous_transcript=attempt.transcript,
+            now=now,
+        )
         return
 
     if telephony_status is None and attempt.twilio_call_sid is not None:
@@ -1754,6 +1787,13 @@ async def _poll_attempt(
         and telephony_status.status.strip().lower() in PENDING_TELEPHONY_STATUSES
         and now < ensure_santiago(attempt.cutoff_at)
     ):
+        await _persist_live_transcript(
+            session,
+            attempt_id=attempt_id,
+            conversation=conversation,
+            previous_transcript=attempt.transcript,
+            now=now,
+        )
         return
     if (
         telephony_status is None
@@ -1762,6 +1802,13 @@ async def _poll_attempt(
         not in {"done", "failed", "error", "completed"}
         and now < ensure_santiago(attempt.cutoff_at)
     ):
+        await _persist_live_transcript(
+            session,
+            attempt_id=attempt_id,
+            conversation=conversation,
+            previous_transcript=attempt.transcript,
+            now=now,
+        )
         return
 
     technical_status = _map_telephony_status(telephony_status)

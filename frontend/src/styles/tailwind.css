@@ -102,17 +102,38 @@
    el orbe, las ondas, los bordes vivos y el tinte suave.
    ========================================================== */
 
+/* Ritmo vertical: todos los huecos del escenario escalan con el alto de la
+   ventana (clamp + vh). Holgado en 1440×900, compacto en 1280×800 y en
+   laptops bajos; el orbe baja de tamaño por saltos (ver Tamaños). */
 .stage {
   container: stage / inline-size;
   display: flex;
   flex-direction: column;
-  gap: clamp(16px, 2.4vh, 28px);
+  gap: clamp(8px, 1.2vh, 14px);
   height: 100%;
   min-height: 0;
   overflow-y: auto;
-  padding: clamp(16px, 2.4vh, 24px) clamp(20px, 3vw, 40px) clamp(16px, 2.4vh, 24px);
+  overscroll-behavior: contain;
+  /* Con barras clásicas, el canal reservado a ambos lados mantiene el orbe
+     centrado y evita que el ancho (y la consulta de contenedor) salte. */
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+  scrollbar-color: var(--eloisa-border-strong) transparent;
+  padding: clamp(12px, 1.6vh, 20px) clamp(20px, 3vw, 40px) clamp(12px, 1.6vh, 18px);
   background: var(--eloisa-bg-surface);
   color: var(--eloisa-text-primary);
+}
+
+/* Sin preflight, una lista directa del escenario (la etapa de Eloísa) traería
+   el margen de 1em y la sangría de 40px del navegador. En @layer base para que
+   cualquier utilidad del .tsx siga ganando. */
+@layer base {
+  .stage > ol,
+  .stage > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 }
 
 /* ---------- Encabezado clínico ---------- */
@@ -123,7 +144,7 @@
   align-items: center;
   column-gap: var(--eloisa-space-4);
   row-gap: 2px;
-  padding-bottom: 14px;
+  padding-bottom: clamp(10px, 1.4vh, 14px);
   border-bottom: 1px solid var(--eloisa-border-subtle);
 }
 
@@ -196,13 +217,17 @@
 
 /* ---------- Centro: orbe, estado y acción ---------- */
 
+/* Absorbe el alto sobrante y centra el orbe entre la etapa y las cápsulas.
+   `safe`: si el contenido no cabe, se alinea arriba en vez de recortar el
+   orbe por encima (la línea anterior es el respaldo sin soporte de `safe`). */
 .stage__center {
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(14px, 2.2vh, 22px);
+  justify-content: safe center;
+  gap: clamp(8px, 1.2vh, 14px);
   min-height: 0;
 }
 
@@ -210,35 +235,38 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: clamp(6px, 1vh, 10px);
   width: 100%;
   max-width: 460px;
 }
 
 .orb-stage {
-  --orb-size: 208px;
+  --orb-size: 276px;
   position: relative;
   isolation: isolate;
+  flex: none;
   width: var(--orb-size);
   height: var(--orb-size);
-  margin-bottom: 6px;
 }
 
-/* Halo respiratorio: quieto en reposo, respira solo durante la llamada. */
+/* Aura iridiscente: un velo cian-aqua muy translúcido que se funde en el
+   blanco del escenario. Sin anillo ni borde alrededor: el orbe de vidrio flota
+   en su propia luz. Quieta en reposo, respira solo mientras Eloísa habla. */
 .orb-stage::before {
   content: '';
   position: absolute;
-  inset: -18%;
+  inset: -20%;
   z-index: -1;
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    rgba(133, 206, 209, 0.3),
-    rgba(133, 206, 209, 0.12) 58%,
+    rgba(108, 240, 244, 0.22),
+    rgba(133, 206, 209, 0.08) 56%,
+    rgba(133, 206, 209, 0.025) 80%,
     rgba(133, 206, 209, 0) 100%
   );
-  opacity: 0.45;
-  transform: scale(0.94);
+  opacity: 0.62;
+  transform: scale(0.96);
   transition:
     opacity 700ms var(--eloisa-ease),
     transform 700ms var(--eloisa-ease),
@@ -246,40 +274,34 @@
   pointer-events: none;
 }
 
-/* La intensidad del halo cuenta quién tiene la palabra. Solo cambia la opacidad
+/* La intensidad del aura cuenta quién tiene la palabra. Solo cambia la opacidad
    (con transición), y la respiración anima `scale` aparte: así pasar de
    Marcando a Hablando nunca da un salto, tampoco al empezar el loop. */
-.orb-stage[data-activo='true']::before {
-  opacity: 0.7;
-  transform: scale(1);
-  animation: eloisa-halo 4.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+.orb-stage[data-voz='listo']::before {
+  opacity: 0.88;
+}
+
+.orb-stage[data-voz='marcando']::before {
+  opacity: 0.72;
 }
 
 .orb-stage[data-voz='pensando']::before {
-  opacity: 0.8;
+  opacity: 0.82;
 }
 
 .orb-stage[data-voz='escuchando']::before {
   opacity: 0.9;
 }
 
-.orb-stage[data-voz='hablando']::before {
+.orb-stage[data-activo='true']::before {
   opacity: 1;
+  transform: scale(1);
+  animation: eloisa-halo 4.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
-/* Bisel fino: gris en reposo, aqua cuando la llamada está viva. */
-.orb-stage::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--eloisa-border-subtle);
-  border-radius: 50%;
-  transition: border-color 400ms var(--eloisa-ease);
-  pointer-events: none;
-}
-
-.orb-stage[data-activo='true']::after {
-  border-color: rgba(133, 206, 209, 0.6);
+.orb-stage[data-voz='hablando']::before,
+.orb-stage[data-voz='en_llamada']::before {
+  opacity: 1;
 }
 
 .orb-stage__canvas,
@@ -409,6 +431,11 @@
   gap: 10px;
 }
 
+/* En llamada sin acciones, la fila vacía no debe cobrar un hueco más. */
+.stage__actions:empty {
+  display: none;
+}
+
 .stage-btn {
   display: inline-flex;
   align-items: center;
@@ -531,7 +558,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  min-height: 74px;
+  min-height: 68px;
   padding: 12px 14px;
   border: 1px solid var(--eloisa-border-subtle);
   border-radius: var(--eloisa-radius-large);
@@ -646,14 +673,14 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 14px;
+  padding-top: clamp(10px, 1.4vh, 14px);
   border-top: 1px solid var(--eloisa-border-subtle);
 }
 
 .stream__list {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 4px;
   min-height: calc(4 * 1.5em + 12px);
   margin: 0;
@@ -803,7 +830,7 @@
 
 @container stage (max-width: 440px) {
   .orb-stage {
-    --orb-size: 176px;
+    --orb-size: 224px;
   }
 
   .stage__actions {
@@ -812,15 +839,27 @@
   }
 }
 
+/* Alto de laptop: el orbe baja por saltos y las cápsulas se compactan, para
+   que cabecera, etapa, orbe, cápsulas y chat convivan en la misma vista. */
 @media (max-height: 820px) {
   .orb-stage {
-    --orb-size: 184px;
+    --orb-size: 200px;
+  }
+
+  .capsule {
+    gap: 4px;
+    min-height: 62px;
+    padding: 10px 12px;
   }
 }
 
 @media (max-height: 700px) {
   .orb-stage {
-    --orb-size: 160px;
+    --orb-size: 188px;
+  }
+
+  .orb-wrap {
+    gap: 6px;
   }
 }
 

@@ -3,28 +3,31 @@ import { useReducedMotion } from 'motion/react'
 import type { AgentState } from '@/components/ui/orb'
 import { LiveWaveform } from '@/components/ui/live-waveform'
 import { ShimmeringText } from '@/components/ui/shimmering-text'
+import { useDemoConfig } from '@/data/demoConfig'
 
-// three.js, R3F y drei pesan cientos de kB: el orbe WebGL va en su propio chunk y
-// solo se descarga si se va a mostrar (hay WebGL y no se pidió movimiento reducido).
-// Mientras carga, el SVG de abajo ya ocupa su lugar.
 const Orb = lazy(() => import('@/components/ui/orb').then((m) => ({ default: m.Orb })))
 
-export type EstadoVoz = 'marcando' | 'escuchando' | 'pensando' | 'hablando' | null
+export type EstadoVoz = 'marcando' | 'en_llamada' | 'escuchando' | 'pensando' | 'hablando' | null
 
 export interface OrbWrapperProps {
   estadoVoz: EstadoVoz
   activo: boolean
+  listo?: boolean
   accionActual?: string | null
   /** Si se entrega, la píldora muestra el cronómetro de la llamada. */
   duracionSeg?: number
 }
 
-// Referencia estable: Orb reinicia sus colores objetivo cada vez que cambia el arreglo.
-const COLORES: [string, string] = ['#85CED1', '#D8F1F2']
-const SEMILLA = 1866 // año de nacimiento de Eloísa Díaz: el orbe se ve igual en cada carga
+const COLORES_POR_TEMA = {
+  aqua: ['#4AF0F5', '#148E94'] as [string, string],
+  cristal: ['#7AE7EC', '#1F9196'] as [string, string],
+  oceano: ['#35D5DF', '#116469'] as [string, string],
+}
+const SEMILLA = 1866
 
 const AGENTE: Record<NonNullable<EstadoVoz>, AgentState> = {
   marcando: null,
+  en_llamada: 'talking',
   escuchando: 'listening',
   pensando: 'thinking',
   hablando: 'talking',
@@ -32,9 +35,10 @@ const AGENTE: Record<NonNullable<EstadoVoz>, AgentState> = {
 
 const ETIQUETA: Record<NonNullable<EstadoVoz>, string> = {
   marcando: 'Marcando',
+  en_llamada: 'En llamada',
   escuchando: 'Escuchando',
   pensando: 'Pensando',
-  hablando: 'Hablando',
+  hablando: 'Eloísa hablando',
 }
 
 const mmss = (seg: number) => {
@@ -46,8 +50,7 @@ const mmss = (seg: number) => {
 
 let webglDisponible: boolean | null = null
 
-/** Se prueba una sola vez, sin dejar contextos abiertos. Sin WebGL no se monta el Canvas
- *  y así three.js no escribe errores en consola (navegadores headless, GPU bloqueada). */
+/** Se prueba una sola vez, sin dejar contextos abiertos. Sin WebGL no se monta el Canvas. */
 function hayWebGL(): boolean {
   if (webglDisponible !== null) return webglDisponible
   try {
@@ -61,7 +64,6 @@ function hayWebGL(): boolean {
   return webglDisponible
 }
 
-/** Si el orbe falla al montar (chunk o textura que no carga, contexto perdido), queda el respaldo. */
 class OrbBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { fallo: boolean }> {
   state = { fallo: false }
 
@@ -76,42 +78,68 @@ class OrbBoundary extends Component<{ fallback: ReactNode; children: ReactNode }
 
 // ---------- Respaldos estáticos ----------
 
-// El círculo del orbe WebGL mide 7 unidades en una vista de 7,67 (cámara por defecto
-// de R3F): ocupa el 91% de la caja. El SVG usa el mismo radio para quedar justo debajo.
-const R = 91
+const R = 68
 
-/** Orbe en SVG: mismo par de aquas, sin WebGL. Con `girar`, rota muy lento durante la llamada. */
 function OrbEstatico({ girar = false }: { girar?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   return (
     <svg className="orb-stage__static" data-girar={girar} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
       <defs>
-        <radialGradient id={`${id}-cuerpo`} cx="50%" cy="44%" r="62%">
-          <stop offset="0" stopColor="#F4FBFB" />
-          <stop offset="0.55" stopColor="#D8F1F2" />
-          <stop offset="1" stopColor="#85CED1" />
+        <radialGradient id={`${id}-halo`} cx="50%" cy="50%" r="50%">
+          <stop offset="0.56" stopColor="#72F1F6" stopOpacity="0" />
+          <stop offset="0.72" stopColor="#72F1F6" stopOpacity="0.58" />
+          <stop offset="0.88" stopColor="#A6F7F9" stopOpacity="0.24" />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}-cuerpo`} cx="48%" cy="46%" r="58%">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="0.48" stopColor="#E6FAFA" />
+          <stop offset="0.82" stopColor="#7BEBF0" />
+          <stop offset="1" stopColor="#B8E7FF" />
+        </radialGradient>
+        <radialGradient id={`${id}-centro`} cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.96" />
+          <stop offset="0.65" stopColor="#F5FCFC" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </radialGradient>
         <clipPath id={`${id}-recorte`}>
           <circle cx="100" cy="100" r={R} />
         </clipPath>
-        <filter id={`${id}-difuso`} x="-30%" y="-30%" width="160%" height="160%">
+        <filter id={`${id}-difuso`} x="-35%" y="-35%" width="170%" height="170%">
           <feGaussianBlur stdDeviation="11" />
         </filter>
       </defs>
+      <circle cx="100" cy="100" r="96" fill={`url(#${id}-halo)`} />
       <g clipPath={`url(#${id}-recorte)`}>
         <circle cx="100" cy="100" r={R} fill={`url(#${id}-cuerpo)`} />
         <g className="orb-stage__swirl" filter={`url(#${id}-difuso)`}>
-          <ellipse cx="66" cy="128" rx="58" ry="23" transform="rotate(-28 66 128)" fill="#85CED1" opacity="0.7" />
-          <ellipse cx="138" cy="70" rx="52" ry="19" transform="rotate(-28 138 70)" fill="#85CED1" opacity="0.5" />
-          <ellipse cx="98" cy="95" rx="42" ry="29" fill="#FFFFFF" opacity="0.85" />
+          <ellipse cx="64" cy="86" rx="44" ry="22" transform="rotate(-38 64 86)" fill="#489CFF" opacity="0.62" />
+          <ellipse cx="134" cy="112" rx="46" ry="20" transform="rotate(-32 134 112)" fill="#4AF0F5" opacity="0.72" />
+          <ellipse cx="110" cy="52" rx="38" ry="16" transform="rotate(14 110 52)" fill="#D99EFF" opacity="0.46" />
+          <ellipse cx="112" cy="144" rx="34" ry="15" transform="rotate(-18 112 144)" fill="#D99EFF" opacity="0.42" />
         </g>
+        <circle cx="100" cy="100" r="34" fill={`url(#${id}-centro)`} />
+        <path
+          d="M 72 118 C 78 90, 96 74, 118 70"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          opacity="0.78"
+        />
+        <path
+          d="M 88 134 C 110 128, 128 110, 134 86"
+          fill="none"
+          stroke="#BDF7FA"
+          strokeWidth="2"
+          strokeLinecap="round"
+          opacity="0.82"
+        />
       </g>
-      <circle cx="100" cy="100" r={R - 0.5} fill="none" stroke="#FFFFFF" strokeOpacity="0.75" />
     </svg>
   )
 }
 
-/** Onda quieta para movimiento reducido: silueta de barras a media altura, o la línea de reposo. */
 function OndaQuieta({ activo }: { activo: boolean }) {
   const barras = 35
   return (
@@ -129,62 +157,74 @@ function OndaQuieta({ activo }: { activo: boolean }) {
   )
 }
 
-// ---------- Orbe ----------
+// ---------- Orbe 3D (reacciona exclusivamente a la voz de Eloísa) ----------
 
-export function OrbWrapper({ estadoVoz, activo, accionActual, duracionSeg }: OrbWrapperProps) {
+export function OrbWrapper({ estadoVoz, activo, listo = false, accionActual, duracionSeg }: OrbWrapperProps) {
   const reducirMovimiento = useReducedMotion() ?? false
   const [webgl] = useState(hayWebGL)
+  const { visual } = useDemoConfig()
+
   const enLlamada = activo && estadoVoz !== null
-  const etiqueta = enLlamada && estadoVoz ? ETIQUETA[estadoVoz] : 'En reposo'
-  const texto = accionActual?.trim() || (enLlamada ? 'Eloísa está en la llamada' : 'Eloísa espera la próxima llamada')
-  // Con movimiento reducido el orbe queda quieto: el Canvas anima en cada cuadro.
+  const eloisaHablando = enLlamada && (estadoVoz === 'hablando' || estadoVoz === 'en_llamada')
+  const pillActiva = enLlamada || listo
+  const etiqueta = enLlamada && estadoVoz ? ETIQUETA[estadoVoz] : listo ? 'Listo para iniciar' : 'En reposo'
+  const texto = accionActual?.trim() || (enLlamada ? 'Eloísa está en la llamada' : listo ? 'Pacientes cargados · Listo para iniciar la demo' : 'Eloísa espera la próxima llamada')
   const usarWebGL = webgl && !reducirMovimiento
-  const voz = enLlamada ? estadoVoz : 'reposo'
+  const voz = enLlamada ? estadoVoz : listo ? 'listo' : 'reposo'
+  const colores = COLORES_POR_TEMA[visual.temaOrbe]
 
   return (
     <div className="orb-wrap">
-      <div className="orb-stage" data-activo={enLlamada} data-voz={voz}>
-        {/* El SVG siempre está debajo: cubre la carga de la textura y el fundido de entrada del Canvas. */}
-        <OrbEstatico girar={!usarWebGL} />
-        {usarWebGL && (
-          <OrbBoundary fallback={<OrbEstatico girar />}>
-            <Suspense fallback={null}>
-              <Orb className="orb-stage__canvas" colors={COLORES} seed={SEMILLA} agentState={estadoVoz ? AGENTE[estadoVoz] : null} />
+      <div className="orb-stage" data-activo={eloisaHablando} data-voz={voz}>
+        {usarWebGL ? (
+          <OrbBoundary fallback={<OrbEstatico girar={eloisaHablando} />}>
+            <Suspense fallback={<OrbEstatico girar={false} />}>
+              <Orb
+                className="orb-stage__canvas"
+                colors={colores}
+                seed={SEMILLA}
+                agentState={estadoVoz ? AGENTE[estadoVoz] : null}
+                ready={listo && !enLlamada}
+                theme={visual.temaOrbe}
+                intensity={visual.intensidadOrbe}
+                interactive
+              />
             </Suspense>
           </OrbBoundary>
+        ) : (
+          <OrbEstatico girar={false} />
         )}
       </div>
 
-      <div className="voice-pill" data-activo={enLlamada}>
+      <div className="voice-pill" data-activo={pillActiva}>
         <span className="voice-pill__dot" aria-hidden="true" />
         <span className="voice-pill__label">{etiqueta}</span>
         {enLlamada && typeof duracionSeg === 'number' && <span className="voice-pill__time">{mmss(duracionSeg)}</span>}
       </div>
 
-      {/* La onda es sintética: el audio de la llamada viaja por el backend, no por este navegador.
-          Por eso nunca se activa el micrófono (active=false); `processing` la anima durante la llamada. */}
-      <div className="orb-wave" data-voz={voz} aria-hidden="true">
-        {reducirMovimiento ? (
-          <OndaQuieta activo={enLlamada} />
-        ) : (
-          <LiveWaveform
-            aria-hidden="true"
-            active={false}
-            processing={enLlamada}
-            mode="static"
-            barColor="#85CED1"
-            barWidth={3}
-            barGap={2}
-            barRadius={1.5}
-            height={36}
-            fadeEdges
-            fadeWidth={28}
-          />
-        )}
-      </div>
+      {/* Onda reactiva exclusivamente cuando Eloísa está hablando (nunca activa el micrófono ni ensucia el reposo). */}
+      {enLlamada && (
+        <div className="orb-wave" data-voz={voz} aria-hidden="true">
+          {reducirMovimiento ? (
+            <OndaQuieta activo={eloisaHablando} />
+          ) : (
+            <LiveWaveform
+              aria-hidden="true"
+              active={false}
+              processing={eloisaHablando}
+              mode="static"
+              barColor="#85CED1"
+              barWidth={3}
+              barGap={2}
+              barRadius={1.5}
+              height={36}
+              fadeEdges
+              fadeWidth={28}
+            />
+          )}
+        </div>
+      )}
 
-      {/* Estado en vivo de Eloísa para lectores de pantalla. La píldora (Hablando,
-          Escuchando…) cambia con cada línea y no se anuncia; esta frase sí. */}
       <p className="orb-accion" aria-live="polite" aria-atomic="true">
         {reducirMovimiento ? (
           texto

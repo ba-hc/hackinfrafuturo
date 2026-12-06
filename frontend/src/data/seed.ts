@@ -70,7 +70,7 @@ export function crearEscenario(): Estado {
   // Día principal en orden de hora y sin cruces dentro de cada pabellón.
   // El último dígito del teléfono decide la respuesta simulada: 7 posterga,
   // 8 anticoagulante, 9 duda, 0 riesgo grave, 6 no contesta, 5 ocupado al
-  // primer intento. Sin comuna, la identidad no se comprueba y pasa a revisión.
+  // primer intento.
   const filas: Base[] = [
     { fecha: dia, hora: '08:00', pabellon: 'Pabellón 1', especialidad: 'Cirugía general', duracion: 90, paciente: 'Carolina Muñoz Reyes', nacimiento: '14-03-1968', comuna: 'Puente Alto', telefono: '+56 9 0000 0101', indicaciones: `${AYUNO} Traer exámenes de sangre.` },
     { fecha: dia, hora: '08:00', pabellon: 'Pabellón 2', especialidad: 'Traumatología', duracion: 90, paciente: 'Luis Araya Gutiérrez', nacimiento: '09-01-1962', comuna: 'Maipú', telefono: '+56 9 0000 0135', indicaciones: `${AYUNO} Traer radiografías.` },
