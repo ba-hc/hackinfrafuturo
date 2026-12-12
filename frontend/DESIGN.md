@@ -33,6 +33,11 @@ colors:
   sondeo: "#3B5CCC"
   sondeo-fondo: "#EEF1FB"
 typography:
+  editorial:
+    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontSize: "clamp(46px, 7.3vw, 110px)"
+    fontWeight: 450
+    lineHeight: 0.98
   title:
     fontFamily: "Outfit, system-ui, sans-serif"
     fontSize: "24px"
@@ -158,7 +163,7 @@ Quedan fuera a propósito:
 - Un solo acento cálido (`alba`) y un color de acción más profundo (`terracota`).
 - Lienzo casi neutro y superficies blancas con borde de 1 px.
 - Estados con su propio color, ícono y palabra, nunca en naranjo.
-- Eloísa se presenta como un sol entero y cálido, nunca como un personaje.
+- Una onda de voz identifica a Eloísa.
 
 **Referencias visuales** (`frontend/referencias/`):
 - `identidad-alba-salud.png`: logo, ícono de app, favicons, avatar de Eloísa, paleta, estados y tipografía.
@@ -173,8 +178,8 @@ Quedan fuera a propósito:
 Un naranjo de amanecer sobre papel casi neutro, con tinta cálida y estados que nunca se confunden con la marca.
 
 ### Primary
-- **Alba** (#D97757): el color de marca. Se usa en el sol del logo, el orbe de Eloísa, las ondas de audio, los bordes de lo que está pasando ahora y las barras de progreso. Nunca como texto sobre blanco (3,1:1).
-- **Alba claro** (#E89B7A) y **Alba hondo** (#C4613F): degradados del sol y profundidad del orbe.
+- **Alba** (#D97757): el color de marca. Se usa en el sol del logo, las ondas de audio, los bordes de lo que está pasando ahora y las barras de progreso. Nunca como texto sobre blanco (3,1:1).
+- **Alba claro** (#E89B7A) y **Alba hondo** (#C4613F): variantes del acento de marca.
 - **Terracota** (#B0502C): acción. Se usa en botones primarios, enlaces, foco, selección y la fila activa. Tiene 5,2:1 sobre blanco. El texto encima va en **Crema de acción** (#FFFBF7, 5,1:1).
 - **Terracota hondo** (#8F3F21): hover y presionado (7,0:1 con crema).
 - **Durazno** (#FBEDE4) y **Durazno suave** (#F6DCCD): tinte de selección, evidencia de Eloísa y superficies de algo en curso.
@@ -267,14 +272,9 @@ El símbolo es medio sol que asoma sobre el horizonte, con tres líneas de refle
 
 ### Eloísa
 
-Eloísa es el sol entero: un orbe con degradado radial cálido, de #FDE6D8 al centro, pasando por #E89B7A y #D97757, hasta #C4613F en el borde.
+El panel de voz muestra el estado de la llamada en palabras sobre fondo oscuro. La onda naranja es una señal de actividad, sin medición de volumen. Se mantiene fija en reposo y cuando se solicita movimiento reducido.
 
-En la app es el orbe 3D, con tres temas:
-- **Amanecer:** el tema por defecto.
-- **Durazno:** más suave.
-- **Arcilla:** más profundo.
-
-Bajo el orbe, el estado ("Escuchando", "Eloísa hablando") va en un chip con punto. El texto que dice qué está haciendo respira con un cambio suave de opacidad en un solo color; con movimiento reducido queda fijo.
+La portada combina una fotografía editorial de coordinación con titulares en Newsreader. La cursiva terracota destaca la llamada. Las pantallas operativas usan Outfit e IBM Plex Mono.
 
 ### Botones
 

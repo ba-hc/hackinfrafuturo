@@ -1,7 +1,7 @@
 /* Alba Salud · tokens de diseño, modo claro (data-theme="light").
    Paleta "amanecer": lienzo casi neutro #F7F6F4 (el calor lo pone el naranjo), superficies blancas con borde
    #ECE5DD, tinta cálida #221C18 / #5E544C, acción terracota #B0502C.
-   El naranjo de marca #D97757 (sol, orbe de Eloísa, bordes vivos) nunca va
+   El naranjo de marca #D97757 (sol, bordes vivos) nunca va
    como texto sobre blanco (3,1:1). Confirmado va en salvia, riesgo en ocre
    y riesgo grave en carmín: ningún estado se confunde con la marca.
    Los nombres --eloisa-* se mantienen: Eloísa es la asistente de Alba Salud.
@@ -69,10 +69,10 @@
   --eloisa-text-faint: #9a8f85; /* solo placeholders y decoración */
 
   /* ---------- Marca y acción ---------- */
-  /* Alba #D97757: el sol del logo, el orbe, las ondas de audio, los bordes
+  /* Alba #D97757: el sol del logo, las ondas de audio, los bordes
      vivos y el shimmer. Nunca como color de texto sobre blanco. */
   --eloisa-glow: #d97757;
-  --eloisa-glow-soft: #f6dccd; /* segundo tono del orbe */
+  --eloisa-glow-soft: #f6dccd; /* tono suave */
   --eloisa-aqua: var(--eloisa-glow); /* alias heredado */
   --eloisa-aqua-soft: var(--eloisa-glow-soft); /* alias heredado */
   --eloisa-action: #b0502c; /* terracota con AA real: 5,2:1 sobre blanco */

@@ -3,16 +3,12 @@ import type { LabCandidato, LabCupo, LabPersona } from './backendBridge'
 import { nextWorkday, today } from './format'
 import { candidatoFlujo2, cupoFlujo2 } from './testCases'
 
-export type IntensidadOrbe = 'calma' | 'normal' | 'alta'
-export type TemaOrbe = 'amanecer' | 'durazno' | 'arcilla'
 
 export interface DemoVisualConfig {
-  intensidadOrbe: IntensidadOrbe
-  temaOrbe: TemaOrbe
   mostrarSubtituloVivo: boolean
 }
 
-/** Configuración persistente del caso demo en vivo (Escenario 2) y del orbe 3D. */
+/** Configuración persistente del caso demo en vivo (Escenario 2). */
 export interface DemoConfig {
   cupo: LabCupo
   candidato: LabCandidato
@@ -27,12 +23,8 @@ const str = (v: unknown, def: string) => (typeof v === 'string' ? v : def)
 const num = (v: unknown, def: number) => (typeof v === 'number' && Number.isFinite(v) ? v : def)
 const bool = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def)
 
-const INTENSIDADES = new Set<IntensidadOrbe>(['calma', 'normal', 'alta'])
-const TEMAS = new Set<TemaOrbe>(['amanecer', 'durazno', 'arcilla'])
 
 const VISUAL_DEF: DemoVisualConfig = {
-  intensidadOrbe: 'normal',
-  temaOrbe: 'amanecer',
   mostrarSubtituloVivo: true,
 }
 
@@ -52,11 +44,7 @@ function leerPersona(v: unknown, def: LabPersona): LabPersona {
 
 function leerVisual(v: unknown): DemoVisualConfig {
   if (!esObj(v)) return { ...VISUAL_DEF }
-  const intensidad = typeof v.intensidadOrbe === 'string' && INTENSIDADES.has(v.intensidadOrbe as IntensidadOrbe) ? (v.intensidadOrbe as IntensidadOrbe) : VISUAL_DEF.intensidadOrbe
-  const tema = typeof v.temaOrbe === 'string' && TEMAS.has(v.temaOrbe as TemaOrbe) ? (v.temaOrbe as TemaOrbe) : VISUAL_DEF.temaOrbe
   return {
-    intensidadOrbe: intensidad,
-    temaOrbe: tema,
     mostrarSubtituloVivo: bool(v.mostrarSubtituloVivo, VISUAL_DEF.mostrarSubtituloVivo),
   }
 }

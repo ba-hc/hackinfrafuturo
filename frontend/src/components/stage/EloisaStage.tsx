@@ -6,7 +6,7 @@ import { useStore } from '@/data/store'
 import type { EstadoContacto, Evento, Fila, Intento, Reemplazo } from '@/data/types'
 import { AutonomousStream } from './AutonomousStream'
 import { ExtractionCapsules } from './ExtractionCapsules'
-import { OrbWrapper, type EstadoVoz } from './OrbWrapper'
+import { VoiceStatus, type EstadoVoz } from './VoiceStatus'
 
 export interface EloisaStageProps {
   filaEnFoco: Fila | null
@@ -399,7 +399,7 @@ export function EloisaStage({
       {fila && <Avance pasos={pasosFlujo(fila, intento, reemplazo)} impacto={mostrarImpacto ? impactoDe(fila, intento, reemplazo) : null} />}
 
       <div className="stage__center">
-        <OrbWrapper estadoVoz={estadoVoz} activo={enLinea} listo={listoParaDemo} accionActual={accion} />
+        <VoiceStatus estadoVoz={estadoVoz} activo={enLinea} listo={listoParaDemo} accionActual={accion} />
 
         {vacio ? (
           onAbrirDemo && (
@@ -430,7 +430,7 @@ export function EloisaStage({
                   {puedeLlamar && fila && (
                     <button type="button" className="stage-btn stage-btn--primary" onClick={() => onLlamarFila(fila.id)}>
                       <Phone aria-hidden="true" />
-                      Iniciar demo en vivo
+                      Iniciar llamada de demo
                     </button>
                   )}
                   {pendientesCount > 1 && (

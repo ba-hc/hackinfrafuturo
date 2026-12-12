@@ -5,7 +5,7 @@ import { Dialog } from '@/components/ui'
 import { Conversation, ConversationContent } from '@/components/ui/conversation'
 import { horaDe, horaSegDe, nombreCorto } from '@/data/format'
 import type { Evento, Intento } from '@/data/types'
-import type { EstadoVoz } from './OrbWrapper'
+import type { EstadoVoz } from './VoiceStatus'
 
 export interface AutonomousStreamProps {
   eventos: Evento[]

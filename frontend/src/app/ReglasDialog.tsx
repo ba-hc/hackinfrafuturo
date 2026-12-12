@@ -5,14 +5,11 @@ import { actualizarConfig } from '../data/actions'
 import { bloqueDesdePabellon, normalizarTelefonoE164 } from '../data/apiMapper'
 import { apiGuardarVelocidadVoz, apiObtenerVelocidadVoz, type LabCandidato, type LabCupo } from '../data/backendBridge'
 import {
-  actualizarVisualDemo,
   guardarDemoConfig,
   intercambiarParticipantesDemo,
   restablecerDemoConfig,
   useDemoConfig,
   type DemoVisualConfig,
-  type IntensidadOrbe,
-  type TemaOrbe,
 } from '../data/demoConfig'
 import { PABELLONES } from '../data/format'
 import { useStore, resetDemo } from '../data/store'
@@ -34,18 +31,6 @@ const PLAZOS = [
   { v: 5, label: '5 minutos' },
   { v: 30, label: '30 minutos' },
   { v: 120, label: '2 horas' },
-]
-
-const TEMAS_ORBE: { v: TemaOrbe; label: string }[] = [
-  { v: 'amanecer', label: 'Amanecer' },
-  { v: 'durazno', label: 'Durazno suave' },
-  { v: 'arcilla', label: 'Arcilla profunda' },
-]
-
-const INTENSIDADES_ORBE: { v: IntensidadOrbe; label: string }[] = [
-  { v: 'calma', label: 'Calma' },
-  { v: 'normal', label: 'Normal' },
-  { v: 'alta', label: 'Alta' },
 ]
 
 const PRESETS_VELOCIDAD: { v: number; label: string }[] = [
@@ -120,11 +105,6 @@ export function ReglasDialog() {
   const cambiarReemplazo = (patch: Partial<LabCandidato['persona']>) => {
     setCand((prev) => ({ ...prev, persona: { ...prev.persona, ...patch } }))
     if (errorDemo) setErrorDemo(null)
-  }
-
-  const cambiarVisual = (patch: Partial<DemoVisualConfig>) => {
-    setVisual((prev) => ({ ...prev, ...patch }))
-    actualizarVisualDemo(patch)
   }
 
   const guardarDemo = async (e?: FormEvent) => {
@@ -232,7 +212,7 @@ export function ReglasDialog() {
   return (
     <Dialog
       title="Configuración"
-      sub={pestana === 'demo' ? 'Edita el escenario en vivo, la visualización del orbe 3D o las reglas de llamadas.' : 'Se aplican desde el próximo intento.'}
+      sub={pestana === 'demo' ? 'Edita el escenario en vivo, la voz de Eloísa o las reglas de llamadas.' : 'Se aplican desde el próximo intento.'}
       onClose={close}
       width={680}
       foot={
@@ -411,33 +391,11 @@ export function ReglasDialog() {
           <section className="flex flex-col gap-3 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3.5" aria-labelledby="demo-p3">
             <div>
               <h3 id="demo-p3" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
-                3 · Orbe 3D y voz de Eloísa
+                3 · Voz de Eloísa
               </h3>
               <p className="m-0 mt-0.5 text-[12px] text-[#6B6158]">
-                Ajusta el escenario en tiempo real y el ritmo con que Eloísa habla en las llamadas.
+                Ajusta el ritmo con que Eloísa habla en las llamadas.
               </p>
-            </div>
-            <div className="form-grid">
-              <label className="field">
-                <span className="field__label">Paleta del orbe 3D</span>
-                <select className="select" value={visual.temaOrbe} onChange={(e) => cambiarVisual({ temaOrbe: e.target.value as TemaOrbe })}>
-                  {TEMAS_ORBE.map((t) => (
-                    <option key={t.v} value={t.v}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span className="field__label">Intensidad 3D</span>
-                <select className="select" value={visual.intensidadOrbe} onChange={(e) => cambiarVisual({ intensidadOrbe: e.target.value as IntensidadOrbe })}>
-                  {INTENSIDADES_ORBE.map((i) => (
-                    <option key={i.v} value={i.v}>
-                      {i.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
             </div>
 
             <div className="flex flex-col gap-2 border-0 border-t border-[#ECE5DD] pt-3">

@@ -6,6 +6,7 @@ import './styles/components.css'
 import './styles/grid.css'
 import './styles/views.css'
 import './styles/landing.css'
+import './styles/workspace.css'
 import Landing from './Landing'
 
 const Dashboard = lazy(async () => {

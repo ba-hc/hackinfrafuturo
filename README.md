@@ -1,10 +1,32 @@
-# Coordinación quirúrgica
+# Alba Salud · Coordinación quirúrgica
 
 Agente de voz que confirma la tabla quirúrgica por teléfono, detecta incidencias a tiempo y ayuda a recuperar un cupo cuando una cirugía se cae. Una persona de coordinación decide siempre: el agente pregunta, registra y deriva; no suspende ni asigna por su cuenta.
 
 > No buscamos solamente rellenar pabellones vacíos; buscamos evitar que queden vacíos en primer lugar.
 
 **Estado:** demo local de hackatón (track Industrias Olvidadas), con backend y frontend implementados. La demo modela un hospital público chileno con datos quirúrgicos sintéticos y números de prueba autorizados.
+
+## Alba Salud en imágenes
+
+![Portada de Alba Salud con acceso a la demo](docs/capturas/alba-1440.png)
+
+En el tablero, elige una cirugía para ver la etapa de la llamada, las respuestas y el registro de actividad.
+
+![Tablero de coordinación con la agenda de pabellones y el estado de Eloísa](docs/capturas/tablero-1440.png)
+
+<details>
+<summary>Ver un ejemplo de alerta y las pantallas móviles</summary>
+
+![Una consulta sobre medicamentos queda pendiente de revisión por el equipo](docs/capturas/ejemplo.png)
+
+<p>
+  <img src="docs/capturas/alba-390.png" alt="Portada móvil de Alba Salud" width="310">
+  <img src="docs/capturas/tablero-390.png" alt="Ficha de cirugía y controles de llamada en móvil" width="310">
+</p>
+
+</details>
+
+Las capturas usan pacientes ficticios. La fotografía de portada se generó con IA.
 
 ## Qué muestra la demo
 

@@ -63,4 +63,4 @@ src/
 
 ### Portada de Alba Salud
 
-La raíz abre la presentación de Eloísa. En `/#ejemplo` se pueden alternar tres conversaciones ficticias sin iniciar el simulador. El acceso directo al tablero es `/#/tablero`. La portada usa títulos fluidos de 32 a 82 px y subtítulos de 34 a 54 px. El tablero conserva la escala operativa de DESIGN.md.
+La raíz abre la presentación de Eloísa. En `/#ejemplo` se pueden alternar tres conversaciones ficticias sin iniciar el simulador. El acceso directo al tablero es `/#/tablero`. La portada combina Newsreader para titulares y Outfit para la navegación. El tablero conserva la escala operativa de DESIGN.md.

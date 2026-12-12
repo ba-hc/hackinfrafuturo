@@ -223,7 +223,7 @@ export function AutopilotView({ onAbrirDemo }: { onAbrirDemo?: () => void }) {
   const cerrarDialogo = useCallback(() => setDialogo(null), [])
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain min-[961px]:grid min-[961px]:h-full min-[961px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[961px]:grid-rows-[minmax(0,1fr)] min-[961px]:overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain min-[961px]:grid min-[961px]:h-full min-[961px]:grid-cols-[minmax(350px,34%)_minmax(0,1fr)] min-[961px]:grid-rows-[minmax(0,1fr)] min-[961px]:overflow-hidden">
       <h1 className="sr-only">Escenario en vivo</h1>
 
       {/* Plano principal. En escritorio, el escenario reserva el espacio inferior de la
@@ -243,7 +243,7 @@ export function AutopilotView({ onAbrirDemo }: { onAbrirDemo?: () => void }) {
       </div>
 
       {/* Plano secundario. El relleno inferior reserva el lugar de la isla solo si hay decisión pendiente. */}
-      <div className={`flex min-w-0 flex-none flex-col border-t border-[#ECE5DD] bg-[#F7F6F4] min-[961px]:h-full min-[961px]:min-h-0 min-[961px]:border-t-0 min-[961px]:border-l ${conDecision ? 'pb-[152px] min-[961px]:pb-[96px]' : 'pb-4'}`}>
+      <div className={`flex min-w-0 flex-none flex-col border-t border-[#ECE5DD] bg-[#F7F6F4] min-[961px]:h-full min-[961px]:min-h-0 min-[961px]:border-t-0 min-[961px]:border-r min-[961px]:order-first ${conDecision ? 'pb-[152px] min-[961px]:pb-[96px]' : 'pb-4'}`}>
         <PabellonesStrip
           className="min-h-0 flex-1 max-[961px]:h-auto"
           fecha={fecha}

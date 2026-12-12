@@ -1,0 +1,95 @@
+.stage {
+  padding: clamp(18px, 3vw, 54px);
+  gap: 24px;
+  max-width: 1140px;
+  margin-inline: auto;
+  width: 100%;
+}
+.stage .stage__paciente {
+  font-size: clamp(26px, 2.6vw, 40px);
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.stage__head {
+  gap: 10px;
+}
+.stage__center {
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 18px;
+}
+.stage__actions {
+  justify-content: start;
+}
+.call-status {
+  background: #241e1b;
+  color: #fffbf7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 32px;
+  border-radius: 12px;
+  gap: 16px;
+}
+.call-status span {
+  color: #ffaf89;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 16px;
+}
+.call-status h3 {
+  font-size: 26px;
+  font-weight: 500;
+  margin-top: 8px;
+}
+.call-status p {
+  color: #e9ded6;
+  margin-top: 5px;
+}
+.call-wave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 39%;
+  flex: none;
+}
+.call-wave i {
+  width: 1.2%;
+  background: #fa936b;
+  border-radius: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .call-wave[data-active='true'] i {
+    animation: speak 0.68s ease-in-out infinite alternate;
+  }
+  @keyframes speak {
+    from {
+      transform: scaleY(0.22);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+}
+@media (max-width: 650px) {
+  .stage {
+    padding: 16px 12px;
+    gap: 18px;
+  }
+  .call-status {
+    padding: 16px;
+  }
+  .call-status h3 {
+    font-size: 20px;
+  }
+  .call-wave {
+    width: 30%;
+  }
+  .call-wave i:nth-child(even) {
+    display: none;
+  }
+  .call-wave i {
+    width: 2%;
+  }
+}

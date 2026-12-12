@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowRight,
-  ArrowDown,
+  ArrowUpRight,
+  AudioLines,
   Phone,
   CircleCheck,
   TriangleAlert,
   Users,
 } from 'lucide-react'
 import { AlbaLogo } from './components/brand/AlbaLogo'
+import '@fontsource-variable/newsreader'
+import '@fontsource-variable/newsreader/wght-italic.css'
 
 const scenes = [
   {
@@ -41,118 +44,106 @@ const scenes = [
   },
 ]
 
-function Amanecer() {
-  return (
-    <svg className="amanecer" viewBox="0 0 600 510" aria-hidden="true">
-      <image
-        href="/brand/eloisa/eloisa-avatar.svg"
-        x="112"
-        y="0"
-        width="376"
-        height="376"
-      />
-      {Array.from({ length: 21 }, (_, i) => {
-        const y = 377 + i * 5.8
-        const radius = (155 - i * 6) * (0.85 + Math.sin(i * 12.8) * 0.2)
-        const x = 300 + Math.cos(i * 8) * i * 1.4
-        return (
-          <g key={i} strokeLinecap="round" strokeWidth={3.5 - i * 0.11}>
-            <path
-              stroke="#D97757"
-              opacity={0.84 - i * 0.038}
-              d={`M${x - radius} ${y}h${2 * radius}`}
-            />
-            <path
-              stroke="#D6CCC1"
-              opacity=".65"
-              d={`M${x - radius - 16} ${y}h-${30 + ((i * 43) % 99)} M${x + radius + 16} ${y}h${25 + ((i * 61) % 104)}`}
-            />
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
-
 export default function Landing() {
-  const [index, select] = useState(0)
+  const [index, choose] = useState(0)
+  const sample = scenes[index]
   useEffect(() => {
     if (location.hash === '#ejemplo')
       document.getElementById('ejemplo')?.scrollIntoView()
   }, [])
-  const scene = scenes[index]
   return (
-    <div className="alba-home" id="inicio">
+    <div className="portada" id="inicio">
       <header>
-        <AlbaLogo width={164} />
-        <a href="#/tablero">
-          Abrir tablero <ArrowRight size={18} />
+        <AlbaLogo width={160} />
+        <nav>
+          <a href="#ejemplo">Cómo funciona</a>
+          <a href="#/tabla">Tabla quirúrgica</a>
+        </nav>
+        <a className="access" href="#/tablero">
+          Abrir tablero <ArrowUpRight />
         </a>
       </header>
       <main>
-        <section className="alba-intro">
-          <div>
-            <p className="alba-caption">Coordinación quirúrgica</p>
+        <section className="cover">
+          <div className="intro">
+            <strong>
+              <AudioLines /> Coordinación quirúrgica
+            </strong>
             <h1>
-              Eloísa confirma.
+              Cada cirugía
               <br />
-              <span>Tu equipo decide.</span>
+              empieza con
+              <br />
+              <em>una llamada.</em>
             </h1>
-            <p className="alba-lead">
-              Eloísa llama a cada paciente antes de su cirugía. Si alguien tiene
-              dudas o no puede asistir, tu equipo recibe el aviso a tiempo para
-              actuar.
+            <p>
+              Eloísa llama a tus pacientes para confirmar su asistencia. Si
+              surge un problema, tu equipo tiene tiempo para resolverlo o
+              reasignar el cupo.
             </p>
-            <div className="alba-links">
-              <a className="alba-primary" href="#/tablero">
-                Probar la demo <ArrowRight size={19} />
+            <div>
+              <a className="launch" href="#/tablero">
+                Probar la demo <ArrowRight />
               </a>
-              <a href="#ejemplo">
-                Ver ejemplos <ArrowDown size={17} />
-              </a>
+              <a href="#ejemplo">Ver una llamada</a>
             </div>
           </div>
-          <Amanecer />
+          <figure>
+            <img
+              src="/coordinacion.png"
+              alt="Coordinadora de pabellón atendiendo una llamada"
+              fetchPriority="high"
+            />
+            <a href="#ejemplo">
+              <Phone /> «Sí, mañana puedo asistir». <ArrowUpRight />
+            </a>
+          </figure>
         </section>
-        <section id="ejemplo" aria-labelledby="casos">
+        <section id="ejemplo">
           <div>
-            <h2 id="casos">Una llamada antes de entrar a pabellón</h2>
-            <p>
-              Explora tres conversaciones ficticias y mira qué queda registrado
-              en el tablero.
-            </p>
-            <div className="alba-choices">
+            <h2>
+              Al otro lado
+              <br />
+              de la línea
+            </h2>
+            <p>Elige una situación para ver cómo responde el equipo.</p>
+            <div className="options">
               {scenes.map(({ label, icon: Icon }, i) => (
                 <button
                   key={label}
                   aria-pressed={index === i}
-                  onClick={() => select(i)}
+                  onClick={() => choose(i)}
                 >
-                  <Icon size={19} />
+                  <Icon />
                   {label}
+                  <ArrowRight />
                 </button>
               ))}
             </div>
           </div>
           <article aria-live="polite" aria-atomic="true">
-            <h3>
-              <Phone size={17} /> Eloísa
-            </h3>
-            <p>{scene.question}</p>
-            <h3>Paciente</h3>
-            <p>{scene.answer}</p>
-            <h3 className={scene.tone}>
-              <scene.icon size={19} />
-              {scene.result}
-            </h3>
-            <p>{scene.note}</p>
+            <strong>
+              <AudioLines /> Eloísa
+            </strong>
+            <p>{sample.question}</p>
+            <strong>
+              <Phone /> Paciente
+            </strong>
+            <p>{sample.answer}</p>
+            <aside>
+              <h3 className={sample.tone}>
+                <sample.icon />
+                {sample.result}
+              </h3>
+              <p>{sample.note}</p>
+            </aside>
           </article>
         </section>
       </main>
       <footer>
-        <p>Demo con datos ficticios. Usa solo números de prueba autorizados.</p>
-        <a href="#/tabla">
-          Ver tabla quirúrgica <ArrowRight size={18} />
+        Demo con datos ficticios. Usa solo números de prueba autorizados.
+        <a href="#/tablero">
+          Abrir tablero <ArrowUpRight />
         </a>
       </footer>
     </div>
