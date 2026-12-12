@@ -35,15 +35,15 @@ colors:
 typography:
   display:
     fontFamily: "Outfit, system-ui, sans-serif"
-    fontSize: "clamp(46px, min(6.05vw, 9.5vh), 94px)"
+    fontSize: "clamp(50px, 5.45vw, 88px)"
     fontWeight: 550
-    lineHeight: 1.04
+    lineHeight: 1.01
     letterSpacing: "-0.04em"
   display-mobile:
     fontFamily: "Outfit, system-ui, sans-serif"
-    fontSize: "clamp(34px, 9.95vw, 52px)"
+    fontSize: "clamp(35px, 10.1vw, 52px)"
     fontWeight: 550
-    lineHeight: 1.07
+    lineHeight: 1.01
     letterSpacing: "-0.04em"
   section:
     fontFamily: "Outfit, system-ui, sans-serif"
@@ -53,7 +53,7 @@ typography:
     letterSpacing: "-0.035em"
   page:
     fontFamily: "Outfit, system-ui, sans-serif"
-    fontSize: "28px"
+    fontSize: "clamp(26px, 2.2vw, 36px)"
     fontWeight: 570
     lineHeight: 1.15
     letterSpacing: "-0.03em"
@@ -141,11 +141,11 @@ spacing:
   "16": "64px"
 components:
   navigation-current:
-    backgroundColor: "{colors.durazno}"
+    backgroundColor: "{colors.superficie}"
     textColor: "{colors.terracota}"
     rounded: "{rounded.medium}"
-    height: "38px"
-    padding: "0 13px"
+    height: "44px"
+    padding: "0 14px"
   input:
     backgroundColor: "{colors.superficie}"
     textColor: "{colors.tinta}"
@@ -233,7 +233,7 @@ El naranjo Alba (#D97757) aparece en el sol del logotipo, el paisaje, las ondas 
 
 ### Neutral
 
-Sobre el lienzo de la aplicación (#F7F6F4), cada superficie blanca se distingue con un borde cálido. La tinta principal identifica al paciente, la secundaria acompaña los datos y la tenue se reserva para información auxiliar. El fondo durazno señala la fila activa. La portada utiliza blanco continuo para integrar el cielo de la ilustración.
+La agenda se lee sobre blanco. La barra lateral y la ficha de llamada se distinguen por su fondo gris cálido (#F7F6F4). La tinta principal identifica al paciente, la secundaria acompaña los datos y la tenue se reserva para información auxiliar. El fondo durazno señala la fila activa. La portada utiliza blanco continuo para integrar el cielo de la ilustración.
 
 ### Estados
 
@@ -245,13 +245,13 @@ Outfit variable y las dos variantes de IBM Plex Mono se sirven desde `public/bra
 
 ### Hierarchy
 
-El titular de portada se ajusta al ancho y al alto disponibles. Por debajo de 540 px, la segunda frase puede ocupar dos líneas. En el tablero, los nombres tienen más peso que la especialidad. La hora conserva su alineación al cambiar de paciente. Los controles de planilla usan la escala compacta para dejar espacio a los datos.
+El titular de portada se ajusta al ancho disponible. Por debajo de 540 px, la segunda frase puede ocupar dos líneas. En el tablero, los nombres tienen más peso que la especialidad. La hora conserva su alineación al cambiar de paciente. Los controles de planilla usan la escala compacta para dejar espacio a los datos.
 
 ## Layout
 
-La portada centra el texto y extiende el paisaje de borde a borde. El caso y las preguntas pasan de dos columnas a una a los 760 px. En pantallas pequeñas, el encuadre mantiene el hospital a la izquierda y el amanecer cerca del horizonte.
+La portada sitúa el problema a la izquierda y el ejemplo de la agenda a la derecha. El paisaje se extiende de borde a borde. El caso y las preguntas pasan de dos columnas a una a los 760 px. En pantallas pequeñas, el encuadre mantiene el hospital a la izquierda y el amanecer cerca del horizonte.
 
-La agenda y el detalle comparten el ancho en una proporción de 1,25 a 1. Hasta 900 px, la selección abre la ficha y «Volver a la agenda» devuelve el foco a la fila. La barra de decisiones ocupa espacio propio. La planilla y la consola de Eloísa se alternan hasta 860 px. La planilla mantiene el desplazamiento horizontal dentro del área de datos.
+La navegación se sitúa a la izquierda en escritorio, se compacta hasta 1260 px y pasa al pie de la pantalla hasta 900 px. La agenda y el detalle comparten el ancho en una proporción de 1,45 a 1. Hasta 900 px, la selección abre la ficha y «Volver a la agenda» devuelve el foco a la fila. La barra de decisiones ocupa espacio propio. La planilla y la consola de Eloísa se alternan hasta 860 px. La planilla mantiene el desplazamiento horizontal dentro del área de datos.
 
 ## Elevation & Depth
 
@@ -259,7 +259,7 @@ Las superficies se separan con bordes de 1 px. La sombra cálida `0 16px 40px -2
 
 ## Shapes
 
-La grilla parte de 4 px. Las esquinas de 2 y 6 px se usan en selecciones de planilla y controles compactos. Los botones y campos usan 8 px, los paneles 12 px. El redondeo completo se reserva para estados breves y puntos de actividad.
+La grilla parte de 4 px. Las esquinas de 2 y 6 px se usan en selecciones de planilla y controles compactos. Los botones y campos usan 8 px, los paneles 12 o 16 px. El redondeo completo se reserva para estados breves y puntos de actividad.
 
 ## Components
 
@@ -289,15 +289,19 @@ El espacio libre alrededor es igual al alto del medio sol. El logo horizontal mi
 
 ### Eloísa
 
-`VoiceLine` dibuja curvas SVG. En reposo la onda permanece quieta. Durante una llamada, el texto indica si Eloísa marca, habla o escucha. La onda representa actividad y no mide la amplitud del audio. El cronómetro, la transcripción y las respuestas registradas siguen disponibles con movimiento reducido.
+`VoiceLine` dibuja barras SVG con GSAP. En reposo la onda permanece quieta. Durante una llamada, el texto indica si Eloísa marca, habla o escucha. La onda representa actividad y no mide la amplitud del audio. El cronómetro, la transcripción y las respuestas registradas siguen disponibles con movimiento reducido.
 
 ### Agenda
 
-Cada fila agrupa hora y pabellón, paciente y especialidad, estado y acceso al detalle. La búsqueda admite nombres, pabellones, horas y especialidades. Los posibles reemplazos aparecen junto al cupo en riesgo. La decisión se presenta con el nombre de la persona y las acciones disponibles.
+La semana permite cambiar de día sin abrir un calendario. Un punto marca los días con cirugías y el nombre accesible incluye la cantidad. Cada fila agrupa hora y pabellón, paciente y especialidad, estado y acceso al detalle. La búsqueda admite nombres, pabellones, horas y especialidades. Los posibles reemplazos aparecen junto al cupo en riesgo. La decisión se presenta con el nombre de la persona y las acciones disponibles.
 
 ### Navegación y acciones
 
 La barra ofrece Tablero, Tabla, Preparados y Jornada. El modo de conexión se muestra junto a la configuración y la preparación de la demo. El botón terracota identifica la acción principal. Una acción secundaria usa fondo blanco y borde neutro. Una acción destructiva usa carmín. El foco de teclado se marca con un contorno terracota de 2 px.
+
+### Movimiento
+
+La entrada del titular y los horarios usa una secuencia GSAP. ScrollTrigger enlaza el horizonte y el ejemplo al desplazamiento nativo. En la aplicación, el cambio de vista dura 220 ms y la selección de un paciente 180 ms. Las barras de voz se mueven durante la llamada. Con movimiento reducido todas las vistas conservan su contenido y sus estados.
 
 ### Campos y planillas
 

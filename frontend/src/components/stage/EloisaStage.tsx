@@ -1,3 +1,4 @@
+import { gsap, useMotion } from '../../motion'
 import {
   CalendarCheck,
   Check,
@@ -378,6 +379,15 @@ export function EloisaStage({
 }: EloisaStageProps) {
   const reemplazos = useStore((s) => s.reemplazos)
 
+  const detail = useMotion<HTMLElement>(fila?.id ?? '', (el) => {
+    gsap.from(el.querySelectorAll('.stage__head,.voice-readout,.call-script'), {
+      opacity: 0.25,
+      x: 6,
+      duration: 0.18,
+      ease: 'power3.out',
+      clearProps: 'opacity,transform',
+    })
+  })
   const enLinea = EN_LINEA(intento)
   const vacio = !fila && !enLinea
   const estadoVoz = estadoVozDe(intento)
@@ -393,8 +403,19 @@ export function EloisaStage({
   const mostrarLlamadas = !cerrada && !enLinea && (puedeLlamar || hayRonda)
 
   return (
-    <section className="stage" aria-label="Eloísa" data-en-llamada={enLinea}>
+    <section ref={detail} className="stage" aria-label="Eloísa" data-en-llamada={enLinea}>
       <header className="stage__head">
+        {fila && (
+          <span className="initials" aria-hidden="true">
+            {fila.paciente
+              .trim()
+              .split(/ +/)
+              .slice(0, 2)
+              .map((n) => n[0])
+              .join('')
+              .toUpperCase()}
+          </span>
+        )}
         <div className="stage__slot">
           {fila && (
             <>
@@ -427,7 +448,12 @@ export function EloisaStage({
           : (mostrarCancelar || mostrarLlamadas) && (
               <div className="stage__actions">
                 {mostrarCancelar && (
-                  <button type="button" disabled={cancelandoDemo} onClick={() => onCancelarDemo?.(fila?.id ?? null)} className="btn btn--danger">
+                  <button
+                    type="button"
+                    disabled={cancelandoDemo}
+                    onClick={() => onCancelarDemo?.(fila?.id ?? null)}
+                    className="btn btn--danger"
+                  >
                     <XCircle size={16} aria-hidden="true" />
                     {cancelandoDemo ? 'Cancelando demo…' : 'Cancelar demo'}
                   </button>

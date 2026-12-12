@@ -6,7 +6,7 @@ import { useHistory, useStore, undo, redo } from '../data/store'
 import { agregarCandidatos, editarCandidatos, eliminarCandidatos } from '../data/actions'
 import { nuevoCandidato } from '../data/seed'
 import { validarCandidato } from '../data/validation'
-import { ESPECIALIDADES, normalizar, plural, today } from '../data/format'
+import { ESPECIALIDADES, normalizar, today } from '../data/format'
 import type { Candidato } from '../data/types'
 import { columnasPreparados } from './columns'
 import { ImportDialog } from './ImportDialog'
@@ -17,6 +17,7 @@ export function PreparadosView() {
   const toast = useToast()
   const [importar, setImportar] = useState(false)
   const [esp, setEsp] = useState<string>('todas')
+  const [group, setGroup] = useState('Todos')
   const [q, setQ] = useState('')
   const columns = useMemo(() => columnasPreparados(), [])
   const problemas = useMemo(() => new Map(candidatos.map((c) => [c.id, validarCandidato(c)])), [candidatos])
@@ -24,9 +25,15 @@ export function PreparadosView() {
   const visibles = useMemo(() => {
     const nq = normalizar(q)
     return candidatos.filter(
-      (c) => (esp === 'todas' || c.especialidad === esp) && (!nq || normalizar(`${c.nombre} ${c.telefono} ${c.comuna}`).includes(nq)),
+      (c) =>
+        (group === 'Todos' ||
+          (group === 'Reserva' && c.reserva) ||
+          (group === 'Con cupo' && c.compromiso) ||
+          (group === 'Vencidos' && c.preparacionHasta && c.preparacionHasta < today())) &&
+        (esp === 'todas' || c.especialidad === esp) &&
+        (!nq || normalizar(`${c.nombre} ${c.telefono} ${c.comuna}`).includes(nq)),
     )
-  }, [candidatos, esp, q])
+  }, [candidatos, esp, q, group])
 
   const porEsp = (e: string) => candidatos.filter((c) => c.especialidad === e).length
   const vencidas = candidatos.filter((c) => c.preparacionHasta && c.preparacionHasta < today()).length
@@ -38,11 +45,6 @@ export function PreparadosView() {
       <header className="page-head">
         <div className="page-head__title">
           <h1>Pacientes preparados</h1>
-          <p className="page-head__meta tnum">
-            {plural(candidatos.length, 'persona', 'personas')} · {reserva} de reserva
-            {vencidas ? ` · ${plural(vencidas, 'vencida', 'vencidas')}` : ''}
-            {comprometidos ? ` · ${comprometidos} con cupo` : ''}
-          </p>
         </div>
         <div className="page-head__actions">
           <button className="btn btn--primary" onClick={() => setImportar(true)}>
@@ -51,6 +53,13 @@ export function PreparadosView() {
         </div>
       </header>
 
+      <div className="list-scopes" role="group" aria-label="Estado de preparación">
+        {Object.entries({ Todos: candidatos.length, Reserva: reserva, 'Con cupo': comprometidos, Vencidos: vencidas }).map(([name, count]) => (
+          <button key={name} onClick={() => setGroup(name)} aria-pressed={name === group}>
+            {name} <span>{count}</span>
+          </button>
+        ))}
+      </div>
       <div className="toolbar">
         <select className="select specialty" aria-label="Filtrar por especialidad" value={esp} onChange={(e) => setEsp(e.target.value)}>
           <option value="todas">Todas las especialidades ({candidatos.length})</option>
@@ -76,7 +85,13 @@ export function PreparadosView() {
           <button className="btn btn--icon" onClick={() => undo()} disabled={!hist.canUndo} aria-label="Deshacer" title={`Deshacer (${MOD}+Z)`}>
             <Undo2 size={17} />
           </button>
-          <button className="btn btn--icon" onClick={() => redo()} disabled={!hist.canRedo} aria-label="Rehacer" title={`Rehacer (${MOD}+Shift+Z)`}>
+          <button
+            className="btn btn--icon"
+            onClick={() => redo()}
+            disabled={!hist.canRedo}
+            aria-label="Rehacer"
+            title={`Rehacer (${MOD}+Shift+Z)`}
+          >
             <Redo2 size={17} />
           </button>
         </div>

@@ -65,6 +65,7 @@ export function TablaView() {
   const [q, setQ] = useState('')
   const [mostrarMas, setMostrarMas] = useState(() => localStorage.getItem('cq:mas') === 'si')
   const [importar, setImportar] = useState(false)
+  const [wide, setWide] = useState(false)
   const [tools, setTools] = useState(false)
   const [atajos, setAtajos] = useState(false)
   const [nueva, setNueva] = useState(false)
@@ -122,6 +123,7 @@ export function TablaView() {
 
   /** Lleva la fila al panel de Eloísa (en móvil, cambia a esa columna). */
   const verEnPanel = (id: string) => {
+    setWide(false)
     seleccionarFila(id)
     setPanelTab('vivo')
     setMovilVista('panel')
@@ -162,7 +164,9 @@ export function TablaView() {
 
   const mover = (n: number) => setFecha(addDays(fecha, semana ? n * 7 : n))
   const rel = relativoDia(fecha)
-  const etiqueta = semana ? `${fromIso(lunes).getDate()}–${fechaCompacta(addDays(lunes, 4)).split(' ').slice(1).join(' ')}` : fechaCompacta(fecha)
+  const etiqueta = semana
+    ? `${fromIso(lunes).getDate()}–${fechaCompacta(addDays(lunes, 4)).split(' ').slice(1).join(' ')}`
+    : fechaCompacta(fecha)
 
   const onCreate = (patches: Partial<Fila>[], index?: number) => {
     let globalIndex: number | undefined
@@ -178,7 +182,10 @@ export function TablaView() {
 
   const onDelete = (ids: string[]) => {
     eliminarFilas(ids)
-    toast(ids.length === 1 ? 'Fila eliminada.' : `${ids.length} filas eliminadas.`, { tone: 'ok', action: { label: 'Deshacer', run: () => undo() } })
+    toast(ids.length === 1 ? 'Fila eliminada.' : `${ids.length} filas eliminadas.`, {
+      tone: 'ok',
+      action: { label: 'Deshacer', run: () => undo() },
+    })
   }
 
   const setModoP = (m: 'dia' | 'semana') => {
@@ -205,7 +212,7 @@ export function TablaView() {
   )
 
   return (
-    <div className="workspace" data-movil={movilVista}>
+    <div className="workspace" data-wide={wide} data-movil={movilVista}>
       <div className="workspace__switch">
         <div className="seg" role="group" aria-label="Vista en móvil">
           <button aria-pressed={movilVista === 'tabla'} onClick={() => setMovilVista('tabla')}>
@@ -220,8 +227,16 @@ export function TablaView() {
       <section className="workspace__table" aria-label="Tabla quirúrgica">
         <div className="sheet-title">
           <h1>Tabla quirúrgica</h1>
-          <button className="btn btn--sm sheet-tools-toggle" onClick={() => setTools(!tools)} aria-expanded={tools} aria-controls="sheet-options">
+          <button
+            className="btn btn--sm sheet-tools-toggle"
+            onClick={() => setTools(!tools)}
+            aria-expanded={tools}
+            aria-controls="sheet-options"
+          >
             Herramientas
+          </button>
+          <button className="btn btn--sm expand-table" aria-pressed={wide} onClick={() => setWide(!wide)}>
+            {wide ? 'Mostrar ficha' : 'Ampliar tabla'}
           </button>
           <div className="sheet-create">
             <button className="btn btn--sm" onClick={() => setImportar(true)} title="Importar CSV">
@@ -442,6 +457,7 @@ export function TablaView() {
             const primera = llamables[0]
             const r = llamarVarias(llamables.map((f) => f.id))
             if (primera) {
+              setWide(false)
               seleccionarFila(primera.id)
               setPanelTab('vivo')
               setMovilVista('panel')

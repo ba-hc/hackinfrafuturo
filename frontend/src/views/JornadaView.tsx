@@ -134,7 +134,9 @@ export function JornadaView() {
           {datos.pendientes > 0 && (
             <div className="banner banner--warn">
               <TriangleAlert size={18} aria-hidden />
-              <span className="banner__text">Quedan {plural(datos.pendientes, 'tarea pendiente', 'tareas pendientes')}. Puedes reabrir después.</span>
+              <span className="banner__text">
+                Quedan {plural(datos.pendientes, 'tarea pendiente', 'tareas pendientes')}. Puedes reabrir después.
+              </span>
             </div>
           )}
         </Confirm>
@@ -153,7 +155,9 @@ function useCierre(fecha: string) {
   return useMemo(() => {
     const delDia = filas
       .filter((f) => f.fecha === fecha)
-      .sort((a, b) => (a.pabellon === b.pabellon ? minutos(a.hora || '00:00') - minutos(b.hora || '00:00') : a.pabellon.localeCompare(b.pabellon)))
+      .sort((a, b) =>
+        a.pabellon === b.pabellon ? minutos(a.hora || '00:00') - minutos(b.hora || '00:00') : a.pabellon.localeCompare(b.pabellon),
+      )
     const ids = new Set(delDia.map((f) => f.id))
     const confirmadas = delDia.filter((f) => f.estadoContacto === 'confirmada' && f.estadoCirugia !== 'suspendida').length
     const noConfirmadas = delDia.filter((f) => f.estadoContacto === 'no_confirmada').length
@@ -167,7 +171,9 @@ function useCierre(fecha: string) {
     const sinResultado = delDia.filter((f) => f.estadoCirugia === 'programada')
     const reagendar = [
       ...delDia.filter((f) => f.original).map((f) => ({ nombre: f.original!.paciente, motivo: `Cupo de las ${f.hora} reasignado` })),
-      ...delDia.filter((f) => f.estadoCirugia === 'suspendida').map((f) => ({ nombre: f.paciente, motivo: `Suspendida (${f.hora}, ${f.pabellon})` })),
+      ...delDia
+        .filter((f) => f.estadoCirugia === 'suspendida')
+        .map((f) => ({ nombre: f.paciente, motivo: `Suspendida (${f.hora}, ${f.pabellon})` })),
     ]
     const resumen = `${plural(confirmadas, 'confirmada', 'confirmadas')}, ${plural(alertasDia.length, 'alerta', 'alertas')}, ${plural(noConfirmadas, 'no confirmada', 'no confirmadas')}, ${plural(reasignadas, 'cupo reasignado', 'cupos reasignados')}, ${plural(realizadas, 'realizada', 'realizadas')} y ${plural(suspendidas, 'suspendida', 'suspendidas')}.`
     const pendientes = avisos.length + alertasAbiertas.length + enRiesgo.length + sinResultado.length
@@ -194,6 +200,8 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
   const { ir } = useNav()
   const toast = useToast()
 
+  const [pending, setPending] = useState(false)
+  const completed = d.delDia.length - d.sinResultado.length
   return (
     <>
       {cerrada && (
@@ -205,6 +213,15 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
         </div>
       )}
 
+      <div className="closure-track">
+        <div>
+          <strong>Resultados registrados</strong>
+          <span>
+            {completed} de {d.delDia.length}
+          </span>
+        </div>
+        <progress aria-label="Resultados registrados" max={d.delDia.length || 1} value={completed} />
+      </div>
       <div className="shift-summary" role="group" aria-label="Resumen de la jornada">
         <span>
           <strong>
@@ -233,6 +250,10 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
         <section className="panel" aria-labelledby="cierre-resultados">
           <div className="panel__head">
             <h2 id="cierre-resultados">Resultados</h2>
+            <label className="only-pending">
+              <input type="checkbox" checked={pending} onChange={(e) => setPending(e.target.checked)} />
+              Solo pendientes
+            </label>
             <span className="muted" style={{ fontSize: 'var(--t-small)' }}>
               {d.sinResultado.length ? (
                 <>
@@ -255,7 +276,8 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
             </div>
           ) : (
             <ul className="outcomes">
-              {d.delDia.map((f) => (
+              {pending && !d.sinResultado.length && <li className="empty">Todos los resultados están registrados.</li>}
+              {(pending ? d.sinResultado : d.delDia).map((f) => (
                 <li key={f.id} className="outcome">
                   <span className="outcome__time tnum">
                     <strong>{f.hora}</strong>
@@ -337,7 +359,9 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
                 {d.alertasAbiertas.length ? <BellRing size={18} aria-hidden /> : <CheckCircle2 size={18} aria-hidden />}
                 <span>
                   <strong>
-                    {d.alertasAbiertas.length ? plural(d.alertasAbiertas.length, 'alerta sin resolver', 'alertas sin resolver') : 'Alertas resueltas'}
+                    {d.alertasAbiertas.length
+                      ? plural(d.alertasAbiertas.length, 'alerta sin resolver', 'alertas sin resolver')
+                      : 'Alertas resueltas'}
                   </strong>
                 </span>
                 {d.alertasAbiertas.length > 0 && (
@@ -361,7 +385,9 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
                 {d.sinResultado.length ? <ClipboardCheck size={18} aria-hidden /> : <CheckCircle2 size={18} aria-hidden />}
                 <span>
                   <strong>
-                    {d.sinResultado.length ? plural(d.sinResultado.length, 'cirugía sin resultado', 'cirugías sin resultado') : 'Resultados marcados'}
+                    {d.sinResultado.length
+                      ? plural(d.sinResultado.length, 'cirugía sin resultado', 'cirugías sin resultado')
+                      : 'Resultados marcados'}
                   </strong>
                 </span>
               </li>

@@ -21,7 +21,7 @@ La [portada](http://127.0.0.1:5173/) da acceso a las cuatro vistas, sin login.
 | Preparados | `#/preparados` | Pacientes candidatos, filtro por especialidad, vigencia e importación. |
 | Jornada | `#/jornada` | Resultados, tareas pendientes, cierre, historial y exportación CSV. |
 
-En el tablero móvil, toca un paciente para abrir su ficha. En Tabla, alterna entre **Planilla** y **Eloísa**. **Herramientas** reúne las opciones de edición en pantallas estrechas.
+Elige un día de la semana en el tablero. Los puntos indican los días con cirugías. En móvil, toca un paciente para abrir su ficha. En Tabla, alterna entre **Planilla** y **Eloísa**. **Herramientas** reúne las opciones de edición en pantallas estrechas. En escritorio, **Ampliar tabla** oculta la ficha. Preparados permite filtrar por reserva, asignación y vencimiento. En Jornada, **Solo pendientes** muestra las cirugías sin resultado.
 
 **Preparar demo** carga el caso de prueba. **Llamar ahora** inicia la llamada. El menú del estado de conexión permite reconectar o reiniciar la demo con confirmación. **Configuración** reúne los participantes, la velocidad de voz cuando el proveedor está disponible y las reglas de llamadas.
 
@@ -33,7 +33,7 @@ npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
-El build comprueba los tipos y genera `dist/`. Las pruebas abren la versión compilada en un puerto local y bloquean toda solicitud a la API. Cubren la portada, la navegación, la validación de una cirugía y la transcripción simulada en 1440 × 900 y 390 × 844.
+El build comprueba los tipos y genera `dist/`. Las pruebas abren la versión compilada en un puerto local y bloquean toda solicitud a la API. Cubren la portada, la navegación, la validación de una cirugía y la transcripción simulada, la semana y los filtros de cierre en 1440 × 900 y 390 × 844.
 
 ## Datos y llamadas: backend o simulador
 
@@ -56,6 +56,17 @@ Los nombres y las fechas son sintéticos, y los teléfonos son números de prueb
 
 ## Diseño
 
-La [guía](DESIGN.md) conserva el logo, los colores y las fuentes locales de Alba Salud. `src/styles/tokens.css` define los colores y la tipografía. `landing.css` y `desk.css` contienen los estilos de la portada y las vistas de trabajo. `VoiceLine.tsx` dibuja el indicador de actividad SVG, sin WebGL.
+La [guía](DESIGN.md) conserva el logo, los colores y las fuentes locales de Alba Salud. `src/styles/tokens.css` define los colores y la tipografía. `landing.css`, `desk.css` y `studio.css` contienen los estilos de la portada y las vistas de trabajo. `VoiceLine.tsx` dibuja el indicador de actividad SVG, sin WebGL.
 
 El material de marca proviene de la rama `identidad-alba-salud-completa` del proyecto. El [panorama](public/santiago.webp) se generó con GPT Image y se convirtió a WebP. Su [descripción original](public/santiago.webp.json) está junto al archivo. Las capturas vigentes son [portada](referencias/portada-2d.png) y [agenda](referencias/agenda-2d.png).
+
+## Movimiento e interacción
+
+La portada toma como referencia las secciones narrativas de [Scrolltide](https://www.scrolltide.co/sections). La implementación propia utiliza GSAP, ScrollTrigger y `@gsap/react`. El módulo `src/motion.ts` gestiona el ciclo de vida de las animaciones y respeta la preferencia de movimiento reducido. Los botones responden al presionarlos y las transiciones de navegación son breves.
+
+Durante el diseño se usaron [Emil Kowalski Skills](https://github.com/emilkowalski/skills) y [GSAP Skills](https://github.com/greensock/gsap-skills). Se pueden instalar desde la raíz para trabajar con Codex.
+
+```bash
+npx skills@latest add emilkowalski/skills --agent codex
+npx skills@latest add greensock/gsap-skills --agent codex
+```

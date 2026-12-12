@@ -1,3 +1,4 @@
+import { Week } from '../Week'
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useReducedMotion } from 'motion/react'
 import { AlertTriangle, Megaphone, PhoneForwarded, Search, CalendarDays } from 'lucide-react'
@@ -174,6 +175,7 @@ export function PabellonesStrip({ fecha, filaActiva = null, onSelectFila }: Pabe
   return (
     <section aria-labelledby={tituloId} className="schedule">
       <header>
+        <Week/>
         <div className="schedule-title">
           <h2 id={tituloId}>{plural(filas.length, 'cirugía', 'cirugías')}</h2>
           <MetricaDia r={resumen} />

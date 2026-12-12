@@ -349,7 +349,7 @@ export function AgendaRow({ fila: f, estado: s, activa = false, onSelect }: Agen
       <button type="button" onClick={() => onSelect(f.id)} aria-current={activa ? 'true' : undefined} className="slot-main">
         <span className="slot-time">
           <time>{f.hora || '--:--'}</time>
-          {pabCorto(f.pabellon)}
+          <span>{pabCorto(f.pabellon)}</span>
         </span>
         <span className="slot-patient">
           <strong>{f.paciente || 'Paciente sin nombre'}</strong>

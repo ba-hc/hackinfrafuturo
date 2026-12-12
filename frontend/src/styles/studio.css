@@ -1,0 +1,651 @@
+/* Navegación y superficies de trabajo */
+.app {
+  background: white;
+}
+.rail-art,
+.settings span {
+  display: none;
+}
+.app button:not(:disabled) {
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    scale 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.app button:active:not(:disabled) {
+  scale: 0.975;
+}
+.appbar .prepare-demo {
+  background: var(--action);
+}
+.appbar .prepare-demo:hover {
+  background: var(--action-hover);
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 22px;
+}
+.week button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  padding: 10px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  text-transform: capitalize;
+}
+.week b {
+  font-size: 21px;
+  line-height: 1.25;
+  color: var(--ink);
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+}
+.week i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  margin-top: 3px;
+}
+.week i[data-busy='true'] {
+  background: var(--eloisa-glow);
+}
+.week button:hover {
+  background: var(--g-alt);
+}
+.week [aria-pressed='true'],
+.week [aria-pressed='true']:hover {
+  background: var(--action);
+  color: white;
+}
+.week [aria-pressed='true'] b {
+  color: white;
+}
+.week [aria-pressed='true'] i[data-busy='true'] {
+  background: white;
+}
+.initials {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--eloisa-brand-tint);
+  color: var(--action);
+  font-size: 20px;
+  font-weight: 550;
+  margin-bottom: 20px;
+}
+.stage[data-en-llamada='true'] .initials {
+  display: none;
+}
+.stage__head {
+  display: flex;
+  flex-direction: column;
+}
+.stage__head .stage__slot {
+  order: 1;
+  margin: 10px 0 0;
+}
+.stage .patient-number {
+  margin-top: 6px;
+}
+.stage .voice-readout h3 {
+  font-size: 21px;
+}
+.stage .voice-status .voice-line {
+  height: 72px;
+}
+.stage[data-en-llamada='true'] .voice-status .voice-line {
+  height: 32px;
+}
+.stage .voice-status {
+  min-width: 0;
+}
+.stage .call-script p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.schedule {
+  border: none;
+  border-radius: 0;
+}
+.schedule > header {
+  padding: 0 0 16px;
+}
+.schedule-filters .input,
+.schedule-filters .select {
+  background: var(--g-alt);
+  border-color: transparent;
+}
+.schedule-filters .input:focus,
+.schedule-filters .select:focus {
+  border-color: var(--action);
+}
+.schedule-list .slot-main {
+  padding: 14px 12px;
+  border-radius: 10px;
+}
+.schedule-list li + li {
+  border: 0;
+}
+.slot-time > span {
+  font-size: 12px;
+}
+.schedule-title h2 {
+  font-size: 22px;
+}
+.slot-patient strong {
+  font-weight: 550;
+}
+.desk-head .datenav {
+  background: transparent;
+  border: 0;
+}
+.desk-head .datenav__label {
+  border: 0;
+  font-size: 14px;
+}
+.desk-head .datenav button {
+  border-radius: 8px;
+}
+.desk-tools .btn:not(.btn--primary) {
+  border-color: var(--line);
+}
+.desk-body {
+  gap: 28px;
+}
+.call-column,
+.eloisa-panel {
+  background: var(--g-alt);
+  border: none;
+  border-radius: 16px;
+}
+.call-column .stage {
+  padding: 26px;
+}
+.sheet-wrap {
+  border-radius: 10px;
+}
+.sheet-wrap .fbar {
+  background: var(--g-alt);
+}
+.sheet-wrap .scell--head:not(.is-sel) {
+  background: var(--g-alt);
+  font-weight: 550;
+}
+.page .panel {
+  border-radius: 12px;
+}
+.page .panel__head {
+  background: var(--g-alt);
+}
+.page .shift-summary {
+  border-block: 1px solid var(--line);
+  padding-block: 18px;
+}
+.app .btn {
+  font-weight: 510;
+}
+.app .btn--primary {
+  font-weight: 560;
+}
+.app .page-head,
+.app .sheet-title {
+  margin-bottom: 6px;
+}
+@media (min-width: 901px) {
+  .app {
+    display: grid;
+    grid-template-columns: clamp(194px, 16vw, 250px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .appbar {
+    padding: 30px 16px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 32px;
+    background: var(--g-alt);
+    border: 0;
+    border-right: 1px solid var(--line);
+    min-height: 0;
+    overflow: auto;
+    overflow-x: hidden;
+  }
+  .appbar > a {
+    margin: 4px 10px 14px;
+  }
+  .appbar nav,
+  .app-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .appbar nav svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+  }
+  .appbar nav button,
+  .appbar .settings,
+  .appbar .connection {
+    justify-content: flex-start;
+    text-align: left;
+    padding: 0 14px;
+    gap: 12px;
+    height: 44px;
+    font-size: 15px;
+  }
+  .appbar nav [aria-current='page'] {
+    background: white;
+    color: var(--action);
+    box-shadow:
+      0 1px 3px #221c1810,
+      0 0 0 1px #221c1808;
+  }
+  .app-controls {
+    margin: auto 0 0;
+  }
+  .appbar .prepare-demo {
+    order: -2;
+    margin: 0 0 12px;
+    height: 42px;
+  }
+  .appbar .settings {
+    order: -1;
+    width: auto;
+  }
+  .settings span {
+    display: inline;
+  }
+  .appbar .connection {
+    font-size: 13px;
+    gap: 10px;
+  }
+  .connection svg {
+    margin-left: auto;
+  }
+  .rail-art {
+    display: block;
+    order: 3;
+    overflow: hidden;
+    height: clamp(96px, 19vh, 200px);
+    margin: -20px -16px 0;
+    flex: none;
+    mix-blend-mode: multiply;
+  }
+  .rail-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 9% 100%;
+  }
+  .app .desk,
+  .app .page {
+    padding: 32px clamp(24px, 2.65vw, 56px);
+    gap: 26px;
+  }
+  .desk-head {
+    gap: 14px;
+  }
+  .desk-head h1,
+  .app .page h1,
+  .app .workspace__table h1 {
+    font-size: clamp(26px, 2.2vw, 36px);
+    font-weight: 550;
+  }
+  .desk-head .datenav {
+    margin-left: auto;
+  }
+  .desk-tools {
+    margin-left: 0;
+  }
+  .desk-body {
+    grid-template-columns: minmax(0, 1.45fr) minmax(350px, 1fr);
+  }
+  .workspace {
+    padding: 24px;
+    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) min(35%, 390px);
+  }
+  .workspace .workspace__table {
+    padding: 0;
+  }
+  .workspace .eloisa-panel {
+    border: 1px solid var(--line);
+  }
+  .eloisa-panel .panel-scroll {
+    background: var(--g-alt);
+  }
+  .cierre {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 30%);
+  }
+}
+@media (min-width: 901px) and (max-width: 1260px) {
+  .app {
+    grid-template-columns: 86px minmax(0, 1fr);
+  }
+  .appbar {
+    padding-inline: 9px;
+    gap: 20px;
+  }
+  .appbar > a {
+    width: 44px;
+    height: 40px;
+    margin: 0 auto;
+    overflow: hidden;
+  }
+  .appbar > a img {
+    width: 188px;
+    max-width: none !important;
+  }
+  .appbar nav button,
+  .appbar .settings,
+  .appbar .connection,
+  .appbar .prepare-demo {
+    padding: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    font-size: 11px;
+    height: 54px;
+  }
+  .appbar .connection {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .appbar .connection svg,
+  .appbar .prepare-demo span,
+  .rail-art {
+    display: none;
+  }
+  .prepare-demo svg {
+    margin: 0;
+  }
+  .appbar .prepare-demo {
+    text-transform: capitalize;
+  }
+  .app .desk {
+    padding: 24px 18px;
+    gap: 20px;
+  }
+  .desk-body {
+    gap: 16px;
+  }
+  .desk-head .btn {
+    padding-inline: 10px;
+  }
+  .desk-head .datenav button {
+    width: 25px;
+  }
+  .workspace {
+    padding: 14px;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+@media (max-width: 1180px) {
+  .cierre {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .app {
+    flex-direction: column-reverse;
+  }
+  .appbar {
+    display: contents;
+  }
+  .appbar > a,
+  .app-controls {
+    position: absolute;
+    top: 8px;
+    z-index: 3;
+  }
+  .appbar > a {
+    left: 16px;
+    top: 17px;
+  }
+  .app-controls {
+    right: 10px;
+  }
+  .app .main {
+    margin-top: 54px;
+    border-top: 1px solid var(--line);
+  }
+  .appbar nav {
+    align-self: stretch;
+    flex: none;
+    border-top: 1px solid var(--line);
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    background: white;
+  }
+  .appbar nav button {
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    height: 48px;
+  }
+  .appbar nav button svg {
+    display: block;
+  }
+  .call-column {
+    background: white;
+  }
+  .call-column .stage {
+    padding: 16px;
+  }
+  .week {
+    gap: 3px;
+    margin-bottom: 12px;
+  }
+  .week button {
+    padding: 6px 0;
+    gap: 1px;
+    font-size: 12px;
+  }
+  .week b {
+    font-size: 18px;
+  }
+  .desk-head .datenav {
+    border: 1px solid var(--line);
+  }
+  .desk-body {
+    gap: 0;
+  }
+  .schedule-filters {
+    margin-top: 10px;
+  }
+  .schedule-title h2 {
+    font-size: 18px;
+  }
+  .schedule > header {
+    padding-bottom: 10px;
+  }
+  .schedule-list .slot-main {
+    padding: 12px 6px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .app .desk[data-detail='false'] {
+    overflow: auto;
+  }
+  .desk[data-detail='false'] .desk-body {
+    min-height: 340px;
+  }
+  .desk-head h1 {
+    font-size: 24px;
+  }
+  .app .eloisa-panel {
+    background: white;
+  }
+}
+@media (max-height: 700px) and (min-width: 901px) {
+  .rail-art {
+    display: none;
+  }
+  .appbar {
+    padding-bottom: 12px;
+  }
+  .week button {
+    padding: 4px 0;
+  }
+}
+
+.list-scopes {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.list-scopes button {
+  background: none;
+  color: var(--muted);
+  padding: 6px 0 14px;
+  white-space: nowrap;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+}
+.list-scopes button[aria-pressed='true'] {
+  color: var(--action);
+  border-color: currentColor;
+}
+.list-scopes button:hover {
+  color: var(--ink);
+}
+.list-scopes button:focus-visible {
+  outline-offset: -2px;
+}
+.list-scopes span {
+  font-size: 13px;
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.closure-track {
+  display: grid;
+  gap: 12px;
+  flex: none;
+}
+.closure-track > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.closure-track strong {
+  font-weight: 550;
+}
+.closure-track progress {
+  background: var(--line);
+  height: 7px;
+  appearance: none;
+  overflow: hidden;
+  border: none;
+  border-radius: 5px;
+  width: 100%;
+  accent-color: var(--action);
+}
+.closure-track progress::-webkit-progress-bar {
+  background: var(--g-sunk);
+}
+.closure-track progress::-webkit-progress-value {
+  background: var(--eloisa-glow);
+  transition: width 0.25s ease-out;
+}
+.only-pending {
+  margin-left: auto;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  accent-color: var(--action);
+  cursor: pointer;
+}
+.cierre .panel__head {
+  flex-wrap: wrap;
+  border-radius: 12px 12px 0 0;
+}
+.app .shift-summary {
+  border-top: 0;
+  padding-top: 0;
+}
+.app .workspace .eloisa-panel {
+  overflow: hidden;
+}
+@media (min-width: 861px) {
+  .workspace[data-wide='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace[data-wide='true'] .eloisa-panel {
+    display: none;
+  }
+  .sheet-create {
+    margin-left: auto;
+  }
+}
+@media (max-width: 860px) {
+  .expand-table {
+    display: none;
+  }
+  .list-scopes {
+    gap: 16px;
+    font-size: 14px;
+  }
+  .only-pending + span {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .stage .stage__timer {
+    bottom: auto;
+    top: 0;
+  }
+}
+
+.stage[data-en-llamada='true'] .stage__head {
+  padding-right: 54px;
+}
+.stage[data-en-llamada='true'] .stage__timer {
+  top: 3px;
+  bottom: auto;
+}
+@container sheet (min-width:710px) and (max-width:872px) {
+  .sheet-title .sheet-tools-toggle {
+    display: none;
+  }
+  .workspace__bar .sheet-options[data-open='false'],
+  .workspace__bar .sheet-options {
+    display: flex;
+    flex-basis: auto;
+    margin-left: auto;
+    gap: 4px;
+  }
+  .workspace__bar .sheet-options .btn {
+    padding-inline: 7px;
+  }
+  .sheet-title .expand-table {
+    margin-left: auto;
+  }
+  .sheet-title .sheet-create {
+    order: 0;
+    margin-left: 0;
+  }
+  .sheet-title {
+    gap: 8px;
+  }
+  .sheet-title .btn {
+    padding-inline: 9px;
+  }
+  .sheet-title h1 {
+    font-size: 25px;
+  }
+}

@@ -3,6 +3,8 @@ import './styles/components.css'
 import './styles/grid.css'
 import './styles/views.css'
 import './styles/desk.css'
+import './styles/studio.css'
+import { gsap, useMotion } from './motion'
 import { NavProvider, useNav, type Vista } from './app/nav'
 import { ReglasDialog } from './app/ReglasDialog'
 import { MinimalHeader } from './components/header/MinimalHeader'
@@ -23,6 +25,9 @@ const titulos: Record<Vista, string> = {
 
 function Shell() {
   const { vista, ir, reglas, setReglas, fecha, setFecha, filaActiva } = useNav()
+  const content = useMotion<HTMLElement>(vista, (el) => {
+    gsap.from(el.children, { opacity: 0.5, y: 6, duration: 0.22, ease: 'power3.out', clearProps: 'opacity,transform' })
+  })
   const [demoAbierto, setDemoAbierto] = useState(false)
 
   useEffect(() => {
@@ -62,7 +67,7 @@ function Shell() {
         onDemoOpenChange={setDemoAbierto}
         onJuradoCalled={onJuradoCalled}
       />
-      <main className="main" id="contenido" tabIndex={-1} data-vista={vista}>
+      <main ref={content} className="main" id="contenido" tabIndex={-1} data-vista={vista}>
         {vista === 'tablero' && <AutopilotView onAbrirDemo={() => setDemoAbierto(true)} />}
         {vista === 'tabla_completa' && <TablaView />}
         {vista === 'preparados' && <PreparadosView />}

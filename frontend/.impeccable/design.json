@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-12T04:38:55Z",
+  "generatedAt": "2026-12-12T04:53:43Z",
   "title": "Alba Salud",
   "extensions": {
     "colorMeta": {
@@ -485,6 +485,16 @@
         "name": "ease",
         "value": "cubic-bezier(0.22, 1, 0.36, 1)",
         "purpose": "Transiciones cortas de la interfaz"
+      },
+      {
+        "name": "view",
+        "value": "220ms",
+        "purpose": "Cambio de vista con GSAP"
+      },
+      {
+        "name": "patient",
+        "value": "180ms",
+        "purpose": "Selección de paciente"
       }
     ],
     "breakpoints": [
@@ -537,7 +547,7 @@
       "refersTo": "navigation-current",
       "description": "Sección de navegación seleccionada.",
       "html": "<button class=\"ds-navigation-current\">Tablero</button>",
-      "css": ".ds-navigation-current{font:500 15px Outfit,sans-serif;background:#FBEDE4;color:#B0502C;border:1px solid transparent;border-radius:8px;padding:0 16px;height:40px;cursor:pointer}.ds-navigation-current:hover{background:#F6DCCD}.ds-navigation-current:focus-visible{outline:2px solid #B0502C;outline-offset:2px}.ds-navigation-current:active{transform:translateY(1px)}"
+      "css": ".ds-navigation-current{font:500 15px Outfit,sans-serif;background:#FFFFFF;color:#B0502C;border:1px solid transparent;border-radius:8px;padding:0 14px;height:44px;cursor:pointer}.ds-navigation-current:hover{background:#F6DCCD}.ds-navigation-current:focus-visible{outline:2px solid #B0502C;outline-offset:2px}.ds-navigation-current:active{transform:translateY(1px)}"
     },
     {
       "name": "Buscador",

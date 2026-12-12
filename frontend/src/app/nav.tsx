@@ -1,5 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { nextWorkday } from '../data/format'
 import { getState } from '../data/store'
 
@@ -90,13 +89,6 @@ function primeraFila(fecha: string): string | null {
   return delDia.reduce((a, b) => (orden(b) < orden(a) ? b : a)).id
 }
 
-function conTransicion(aplicar: () => void) {
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
-  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (typeof doc.startViewTransition === 'function' && !reducido) doc.startViewTransition(() => flushSync(aplicar))
-  else aplicar()
-}
-
 export function NavProvider({ children }: { children: ReactNode }) {
   const [inicio] = useState(leerHash)
   const [vista, setVista] = useState<Vista>(inicio.vista)
@@ -107,21 +99,18 @@ export function NavProvider({ children }: { children: ReactNode }) {
   const [reglas, setReglas] = useState(false)
   const [movilVista, setMovilVista] = useState<MovilVista>(inicio.panelTab ? 'panel' : 'tabla')
 
-  const vistaRef = useRef(vista)
-  useEffect(() => {
-    vistaRef.current = vista
-  }, [vista])
-
   // Atrás/adelante del navegador y enlaces antiguos.
   useEffect(() => {
     const on = () => {
       const h = leerHash()
       const aplicar = () => {
-        if (h.panelTab) {setPanelTab(h.panelTab);setMovilVista('panel')}
+        if (h.panelTab) {
+          setPanelTab(h.panelTab)
+          setMovilVista('panel')
+        }
         setVista(h.vista)
       }
-      if (h.vista !== vistaRef.current) conTransicion(aplicar)
-      else aplicar()
+      aplicar()
     }
     window.addEventListener('popstate', on)
     window.addEventListener('hashchange', on)
@@ -143,8 +132,7 @@ export function NavProvider({ children }: { children: ReactNode }) {
     }
     // pushState no dispara hashchange: el estado lo aplica esta función.
     if (location.hash !== RUTA[v]) history.pushState(null, '', RUTA[v])
-    if (v !== vistaRef.current) conTransicion(aplicar)
-    else aplicar()
+    aplicar()
   }, [])
 
   const setFecha = useCallback((f: string) => {

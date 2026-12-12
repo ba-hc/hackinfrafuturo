@@ -69,48 +69,103 @@ html:not(.in-app) body {
   background: var(--ink);
 }
 .problem {
-  text-align: center;
   overflow: hidden;
 }
-.intro {
+.opening {
+  display: grid;
+  grid-template-columns: 1.24fr 1fr;
+  align-items: center;
+  gap: 6%;
+  padding-top: clamp(68px, 10vh, 126px);
   position: relative;
   z-index: 1;
-  padding: clamp(60px, 10vh, 120px) 18px 0;
 }
 .intro h1 {
+  font-size: clamp(50px, 5.45vw, 88px);
   font-weight: 550;
-  font-size: clamp(46px, min(6.05vw, 9.5vh), 94px);
-  line-height: 1.04;
+  line-height: 1.01;
   letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 .intro h1 span {
   color: var(--eloisa-glow);
 }
 .intro p {
-  margin: 24px auto 0;
-  max-width: 560px;
+  max-width: 490px;
+  font-size: 20px;
+  margin: 24px 0;
   color: var(--ink-2);
-  font-size: clamp(18px, 1.5vw, 21px);
-  line-height: 1.48;
-  text-wrap: balance;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 .intro-actions {
-  justify-content: center;
-  margin: 32px auto 0;
-  gap: 26px;
+  gap: 24px;
+  margin-top: 30px;
   font-weight: 500;
 }
-.demo-link {
-  min-height: 46px;
-}
-.skyline {
-  margin-top: clamp(-260px, calc(18vh - 24vw), -88px);
-  pointer-events: none;
-}
-.skyline img {
+.scene-art {
   display: block;
   width: 100%;
   height: auto;
+  margin-top: -8vw;
+}
+.day-sheet {
+  margin: 0;
+  padding: 32px 36px;
+  background: var(--g-alt);
+  border-radius: 20px;
+}
+.day-sheet figcaption,
+.day-sheet div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.day-sheet figcaption {
+  font-size: 20px;
+  font-weight: 550;
+  margin-bottom: 28px;
+}
+.day-sheet small {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.day-sheet div {
+  height: 74px;
+  padding: 0 18px;
+  background: white;
+  border-radius: 10px;
+  margin-top: 10px;
+  font-size: 17px;
+}
+.day-sheet time {
+  font: 500 16px var(--mono);
+  margin-right: 12px;
+}
+.day-sheet div svg {
+  margin-left: auto;
+  color: var(--ok-ink);
+}
+.day-sheet .lost {
+  background: var(--eloisa-brand-tint);
+  border: 1px dashed var(--eloisa-glow);
+  color: var(--action);
+  font-weight: 550;
+}
+.day-sheet .lost svg {
+  color: currentColor;
+}
+.site-button:active,
+.case-next:active {
+  scale: 0.97;
+}
+.site-button,
+.case-next {
+  transition:
+    scale 0.15s cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 0.16s;
 }
 .example,
 .faq {
@@ -192,25 +247,8 @@ html:not(.in-app) body {
   color: var(--eloisa-glow);
   overflow: visible;
 }
-.voice-line polyline {
-  transform-origin: center;
-}
-.voice-line[data-active='true'] polyline {
-  animation: voice 1.3s ease-in-out infinite alternate;
-}
 .case-script .voice-line {
   margin: 16px 0;
-}
-.case-script .voice-line polyline {
-  animation: voice 0.85s var(--ease) both;
-}
-@keyframes voice {
-  from {
-    transform: scaleY(0.18);
-  }
-  to {
-    transform: scaleY(1);
-  }
 }
 .case-script p {
   margin: 16px 0;
@@ -282,12 +320,31 @@ html:not(.in-app) body {
   color: var(--eloisa-brand-tint);
   text-decoration: underline;
 }
-@media (max-width: 900px) {
-  .masthead nav {
-    gap: 20px;
+@media (max-width: 1050px) {
+  .day-sheet {
+    padding: 22px;
   }
-  .intro h1 {
-    font-size: 6.7vw;
+  .day-sheet div {
+    font-size: 15px;
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .day-sheet figcaption {
+    font-size: 17px;
+    gap: 8px;
+  }
+  .intro p {
+    font-size: 18px;
+  }
+  .opening {
+    gap: 4%;
+  }
+  .intro-actions {
+    font-size: 14px;
+    gap: 15px;
+  }
+  .masthead nav {
+    gap: 16px;
   }
   .example,
   .faq {
@@ -311,18 +368,38 @@ html:not(.in-app) body {
     font-size: 14px;
     padding: 0 13px;
   }
-  .intro {
-    padding: 64px 18px 0;
+  .opening {
+    display: block;
+    padding-top: 44px;
   }
   .intro h1 {
-    font-size: 7.2vw;
+    font-size: clamp(40px, 9.2vw, 62px);
   }
   .intro p {
-    font-size: 18px;
-    max-width: 480px;
+    margin: 18px 0;
   }
-  .skyline {
-    margin-top: -9vw;
+  .intro-actions {
+    justify-content: flex-start;
+    margin-top: 20px;
+  }
+  .day-sheet {
+    margin-top: 34px;
+    padding: 16px;
+  }
+  .day-sheet div {
+    height: 50px;
+    font-size: 14px;
+  }
+  .day-sheet time {
+    font-size: 14px;
+  }
+  .day-sheet figcaption {
+    margin-bottom: 12px;
+  }
+  .scene-art {
+    width: 160%;
+    margin-left: -10%;
+    margin-top: -4vw;
   }
   .example,
   .faq {
@@ -349,40 +426,23 @@ html:not(.in-app) body {
 }
 @media (max-width: 540px) {
   .intro h1 {
-    font-size: clamp(34px, 9.95vw, 52px);
-    line-height: 1.07;
-  }
-  .intro h1 span {
-    display: block;
-    max-width: 13ch;
-    margin: auto;
-    text-wrap: balance;
-  }
-  .intro p {
-    margin-top: 20px;
-    font-size: 18px;
-    max-width: 360px;
-  }
-  .intro-actions {
-    gap: 16px;
-    font-size: 14px;
-    margin-top: 24px;
+    font-size: clamp(35px, 10.1vw, 52px);
   }
   .intro-actions .site-button {
-    padding: 0 14px;
-    min-height: 46px;
+    padding: 0 12px;
+    min-height: 44px;
+  }
+  .intro-actions {
+    gap: 14px;
   }
   .intro-actions a {
-    gap: 7px;
+    gap: 6px;
   }
-  .skyline {
-    margin-top: -12px;
-    overflow: hidden;
+  .intro p {
+    font-size: 16px;
   }
-  .skyline img {
-    width: 180%;
-    max-width: none;
-    margin-left: -9%;
+  .day-sheet small {
+    font-size: 12px;
   }
   .case-heading {
     font-size: 13px;

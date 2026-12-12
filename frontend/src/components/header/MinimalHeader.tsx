@@ -63,9 +63,10 @@ export function MinimalHeader({ fecha, vista, onNavigate, onOpenReglas, filaActi
             </button>
           ))}
         </nav>
+        <div className="rail-art" aria-hidden="true"><img src="/santiago.webp" alt=""/></div>
         <div className="app-controls">
           <DropdownMenu.Root>
-            <DropdownMenu.Trigger className="connection">
+            <DropdownMenu.Trigger className="connection" title="Conexión y reinicio de la demo">
               <span className="connection-dot" data-live={real} aria-hidden />
               {connecting ? 'Conectando' : real ? 'Llamadas reales' : 'Simulación'}
               <ChevronDown size={14} aria-hidden />
@@ -87,7 +88,7 @@ export function MinimalHeader({ fecha, vista, onNavigate, onOpenReglas, filaActi
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
           <button className="settings" aria-label="Configuración" title="Configuración" onClick={onOpenReglas}>
-            <Settings2 size={20} aria-hidden />
+            <Settings2 size={18} aria-hidden /><span>Configuración</span>
           </button>
           <JuryCallPopover open={demoAbierto} onOpenChange={onDemoOpenChange} onCalled={onJuradoCalled}>
             <button className="prepare-demo">
