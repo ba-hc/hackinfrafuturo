@@ -1,10 +1,28 @@
-# Coordinación quirúrgica
+# Alba Salud
 
-Agente de voz que confirma la tabla quirúrgica por teléfono, detecta incidencias a tiempo y ayuda a recuperar un cupo cuando una cirugía se cae. Una persona de coordinación decide siempre: el agente pregunta, registra y deriva; no suspende ni asigna por su cuenta.
+Si el hospital se entera tarde de una cancelación, puede perder el cupo mientras otra persona sigue esperando. **Eloísa**, la asistente de voz de Alba Salud, llama antes de la cirugía y registra las respuestas. El equipo de coordinación revisa las alertas y decide si libera el cupo y a quién citar.
 
-> No buscamos solamente rellenar pabellones vacíos; buscamos evitar que queden vacíos en primer lugar.
+![Portada de Alba Salud con un hospital de Santiago al amanecer](frontend/referencias/portada-2d.png)
 
 **Estado:** demo local de hackatón (track Industrias Olvidadas), con backend y frontend implementados. La demo modela un hospital público chileno con datos quirúrgicos sintéticos y números de prueba autorizados.
+
+## Probar la demo sin credenciales
+
+Desde la raíz del repositorio, con Node 22.12 o posterior, ejecuta lo siguiente.
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Abre la [portada](http://127.0.0.1:5173/) y selecciona **Cómo ayuda Alba** para recorrer el caso de un cupo liberado. El ejemplo funciona sin iniciar el simulador. Para probar el flujo interactivo, entra al [tablero](http://127.0.0.1:5173/#/tablero) sin iniciar el backend y comprueba que la barra indique **Simulación**.
+
+Selecciona a Carolina Muñoz y pulsa **Llamar ahora** para ver una confirmación. Para probar el reemplazo con los datos iniciales, elige a Héctor Valdés. Cuando haya una persona disponible, revisa la propuesta y usa **Aprobar y citar**. Con el backend conectado las llamadas pueden ser reales. Usa únicamente números de prueba autorizados.
+
+![Agenda de pabellones y ficha de la llamada seleccionada](frontend/referencias/agenda-2d.png)
+
+Consulta las [vistas y pruebas del frontend](frontend/README.md) y la [guía de diseño de Alba Salud](frontend/DESIGN.md).
 
 ## Qué muestra la demo
 
@@ -22,7 +40,7 @@ Monorepo simple, sin herramientas de monorepo, Docker ni infraestructura cloud:
 
 | Carpeta | Contenido | Responsable |
 |---|---|---|
-| `frontend/` | Tablero en el navegador. Consume la API del backend. | Benja |
+| `frontend/` | Portada, tablero, simulador y conexión a la API. | Benja |
 | `backend/` | API en `127.0.0.1`, SQLite, reglas, reintentos e integraciones. | Jorge |
 
 `frontend/` usa Vite, React y TypeScript. `backend/` usa FastAPI y SQLite, con dependencias gestionadas por `uv`.
@@ -39,11 +57,11 @@ uv sync
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-**Frontend** (tablero en `http://127.0.0.1:5173`), en otra terminal:
+**Frontend** (portada en `http://127.0.0.1:5173`), en otra terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 

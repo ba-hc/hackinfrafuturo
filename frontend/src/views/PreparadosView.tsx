@@ -23,7 +23,9 @@ export function PreparadosView() {
 
   const visibles = useMemo(() => {
     const nq = normalizar(q)
-    return candidatos.filter((c) => (esp === 'todas' || c.especialidad === esp) && (!nq || normalizar(`${c.nombre} ${c.telefono} ${c.comuna}`).includes(nq)))
+    return candidatos.filter(
+      (c) => (esp === 'todas' || c.especialidad === esp) && (!nq || normalizar(`${c.nombre} ${c.telefono} ${c.comuna}`).includes(nq)),
+    )
   }, [candidatos, esp, q])
 
   const porEsp = (e: string) => candidatos.filter((c) => c.especialidad === e).length
@@ -32,7 +34,7 @@ export function PreparadosView() {
   const comprometidos = candidatos.filter((c) => c.compromiso).length
 
   return (
-    <div className="page page--fill">
+    <div className="page page--fill ready-list">
       <header className="page-head">
         <div className="page-head__title">
           <h1>Pacientes preparados</h1>
@@ -50,21 +52,26 @@ export function PreparadosView() {
       </header>
 
       <div className="toolbar">
-        <div className="filters" role="group" aria-label="Filtrar por especialidad">
-          <button className="filter" aria-pressed={esp === 'todas'} onClick={() => setEsp('todas')}>
-            Todas <span className="filter__n">{candidatos.length}</span>
-          </button>
-          {ESPECIALIDADES.filter((e) => porEsp(e) > 0).map((e) => (
-            <button key={e} className="filter" aria-pressed={esp === e} onClick={() => setEsp(esp === e ? 'todas' : e)}>
-              {e} <span className="filter__n">{porEsp(e)}</span>
-            </button>
+        <select className="select specialty" aria-label="Filtrar por especialidad" value={esp} onChange={(e) => setEsp(e.target.value)}>
+          <option value="todas">Todas las especialidades ({candidatos.length})</option>
+          {ESPECIALIDADES.filter((e) => porEsp(e) > 0 || e === esp).map((e) => (
+            <option key={e} value={e}>
+              {e} ({porEsp(e)})
+            </option>
           ))}
-        </div>
-        <span className="toolbar__spacer" />
+        </select>
         <div className="search">
           <Search size={16} aria-hidden />
-          <input className="input" type="search" placeholder="Nombre o teléfono" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar preparados" />
+          <input
+            className="input"
+            type="search"
+            placeholder="Nombre o teléfono"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Buscar preparados"
+          />
         </div>
+        <span className="toolbar__spacer" />
         <div className="btn-group">
           <button className="btn btn--icon" onClick={() => undo()} disabled={!hist.canUndo} aria-label="Deshacer" title={`Deshacer (${MOD}+Z)`}>
             <Undo2 size={17} />
@@ -96,7 +103,10 @@ export function PreparadosView() {
         }}
         onDelete={(ids) => {
           eliminarCandidatos(ids)
-          toast(ids.length === 1 ? 'Preparado eliminado.' : `${ids.length} preparados eliminados.`, { tone: 'ok', action: { label: 'Deshacer', run: () => undo() } })
+          toast(ids.length === 1 ? 'Preparado eliminado.' : `${ids.length} preparados eliminados.`, {
+            tone: 'ok',
+            action: { label: 'Deshacer', run: () => undo() },
+          })
         }}
         newRow={() => nuevoCandidato(esp !== 'todas' ? { especialidad: esp } : {})}
         newRowLabel="Agregar persona preparada"

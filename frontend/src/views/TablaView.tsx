@@ -1,5 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Ban, CalendarPlus, CheckCheck, ChevronLeft, ChevronRight, Columns3, FileUp, PanelRightOpen, Phone, PhoneCall, Redo2, Search, TriangleAlert, Undo2 } from 'lucide-react'
+import {
+  Ban,
+  CalendarPlus,
+  CheckCheck,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+  FileUp,
+  Keyboard,
+  PanelRightOpen,
+  Phone,
+  PhoneCall,
+  Redo2,
+  Search,
+  TriangleAlert,
+  Undo2,
+} from 'lucide-react'
 import { Grid } from '../components/Grid'
 import { Confirm, Dialog, Kbd, MOD, useToast } from '../components/ui'
 import { useNav } from '../app/nav'
@@ -32,9 +48,7 @@ const rowId = (f: Fila) => f.id
 
 /** "lun 7 dic": la fecha cabe en la barra sin envolver. */
 function fechaCompacta(iso: string): string {
-  return fromIso(iso)
-    .toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })
-    .replace(/[.,]/g, '')
+  return fromIso(iso).toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]/g, '')
 }
 
 export function TablaView() {
@@ -51,6 +65,7 @@ export function TablaView() {
   const [q, setQ] = useState('')
   const [mostrarMas, setMostrarMas] = useState(() => localStorage.getItem('cq:mas') === 'si')
   const [importar, setImportar] = useState(false)
+  const [tools, setTools] = useState(false)
   const [atajos, setAtajos] = useState(false)
   const [nueva, setNueva] = useState(false)
   const [confirmLlamar, setConfirmLlamar] = useState(false)
@@ -85,7 +100,9 @@ export function TablaView() {
   const visibles = useMemo(() => {
     const test = TEST[filtro]
     const nq = normalizar(q)
-    return delPeriodo.filter((f) => test(f) && (!nq || normalizar(`${f.paciente} ${f.especialidad} ${f.pabellon} ${f.telefono} ${f.comuna}`).includes(nq)))
+    return delPeriodo.filter(
+      (f) => test(f) && (!nq || normalizar(`${f.paciente} ${f.especialidad} ${f.pabellon} ${f.telefono} ${f.comuna}`).includes(nq)),
+    )
   }, [delPeriodo, filtro, q])
 
   const conteo = (k: Filtro) => delPeriodo.filter(TEST[k]).length
@@ -136,9 +153,12 @@ export function TablaView() {
     [semana, config.maxIntentos, mostrarMas],
   )
 
-  const onActiveRowChange = useCallback((f: Fila | null) => {
-    if (f) seleccionarFila(f.id)
-  }, [seleccionarFila])
+  const onActiveRowChange = useCallback(
+    (f: Fila | null) => {
+      if (f) seleccionarFila(f.id)
+    },
+    [seleccionarFila],
+  )
 
   const mover = (n: number) => setFecha(addDays(fecha, semana ? n * 7 : n))
   const rel = relativoDia(fecha)
@@ -174,7 +194,11 @@ export function TablaView() {
   const alternar = (k: Filtro) => setFiltro(filtro === k ? 'todas' : k)
 
   const pill = (k: Filtro, label: string, n: number, tono?: 'ok' | 'warn' | 'info', dot?: React.ReactNode) => (
-    <button className={`metric-pill${tono ? ` metric-pill--${tono}` : ''}`} aria-pressed={filtro === k} onClick={() => (k === 'todas' ? setFiltro('todas') : alternar(k))}>
+    <button
+      className={`metric-pill${tono ? ` metric-pill--${tono}` : ''}`}
+      aria-pressed={filtro === k}
+      onClick={() => (k === 'todas' ? setFiltro('todas') : alternar(k))}
+    >
       {dot ?? (tono && <span className="metric-pill__dot" aria-hidden="true" />)}
       {label} <span className="metric-pill__n">{n}</span>
     </button>
@@ -183,17 +207,34 @@ export function TablaView() {
   return (
     <div className="workspace" data-movil={movilVista}>
       <div className="workspace__switch">
-        <div className="seg" role="tablist" aria-label="Vista en móvil">
-          <button role="tab" aria-selected={movilVista === 'tabla'} aria-pressed={movilVista === 'tabla'} onClick={() => setMovilVista('tabla')}>
-            Tabla
+        <div className="seg" role="group" aria-label="Vista en móvil">
+          <button aria-pressed={movilVista === 'tabla'} onClick={() => setMovilVista('tabla')}>
+            Planilla
           </button>
-          <button role="tab" aria-selected={movilVista === 'panel'} aria-pressed={movilVista === 'panel'} onClick={() => setMovilVista('panel')}>
+          <button aria-pressed={movilVista === 'panel'} onClick={() => setMovilVista('panel')}>
             Eloísa
           </button>
         </div>
       </div>
 
       <section className="workspace__table" aria-label="Tabla quirúrgica">
+        <div className="sheet-title">
+          <h1>Tabla quirúrgica</h1>
+          <button className="btn btn--sm sheet-tools-toggle" onClick={() => setTools(!tools)} aria-expanded={tools} aria-controls="sheet-options">
+            Herramientas
+          </button>
+          <div className="sheet-create">
+            <button className="btn btn--sm" onClick={() => setImportar(true)} title="Importar CSV">
+              <FileUp size={15} aria-hidden /> Importar CSV
+            </button>
+            <button className="btn btn--sm" onClick={() => setNueva(true)} title="Nueva tabla">
+              <CalendarPlus size={15} aria-hidden /> Nueva tabla
+            </button>
+            <button className="btn btn--sm btn--primary" disabled={!llamables.length || cerrada} onClick={() => setConfirmLlamar(true)}>
+              <PhoneCall size={15} aria-hidden /> {llamables.length ? `Llamar (${llamables.length})` : 'Sin pendientes'}
+            </button>
+          </div>
+        </div>
         <div className="workspace__bar">
           <div className="datenav" role="group" aria-label="Elegir fecha">
             <button onClick={() => mover(-1)} aria-label={semana ? 'Semana anterior' : 'Día anterior'}>
@@ -221,59 +262,86 @@ export function TablaView() {
               Semana
             </button>
           </div>
-          <div className="search" style={{ flex: '0 1 160px', minWidth: 120 }}>
+          <div className="search">
             <Search size={16} aria-hidden />
-            <input className="input" type="search" placeholder="Buscar..." value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar en la tabla" />
+            <input
+              className="input"
+              type="search"
+              placeholder="Buscar"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label="Buscar en la tabla"
+            />
           </div>
-          <span className="toolbar__spacer" />
-          <button className="btn btn--sm" onClick={() => setImportar(true)} title="Importar CSV">
-            <FileUp size={15} aria-hidden /> Importar
-          </button>
-          <button className="btn btn--sm" onClick={() => setNueva(true)} title="Nueva tabla">
-            <CalendarPlus size={15} aria-hidden /> Nueva
-          </button>
-          <button className="btn btn--sm" aria-pressed={mostrarMas} onClick={toggleMas} title={mostrarMas ? 'Ocultar duración, indicaciones, nacimiento y comuna' : 'Mostrar duración, indicaciones, nacimiento y comuna'}>
-            <Columns3 size={15} aria-hidden /> {mostrarMas ? 'Menos' : 'Más'}
-          </button>
-          <div className="btn-group">
-            <button className="btn btn--sm btn--icon" onClick={() => undo()} disabled={!hist.canUndo} aria-label="Deshacer" title={hist.undoLabel ? `Deshacer: ${hist.undoLabel} (${MOD}+Z)` : 'Deshacer'}>
-              <Undo2 size={16} />
+
+          <div className="sheet-options" id="sheet-options" data-open={tools}>
+            <button
+              className="btn btn--sm"
+              aria-pressed={mostrarMas}
+              onClick={toggleMas}
+              title={mostrarMas ? 'Ocultar duración, indicaciones, nacimiento y comuna' : 'Mostrar duración, indicaciones, nacimiento y comuna'}
+            >
+              <Columns3 size={15} aria-hidden /> {mostrarMas ? 'Menos' : 'Más'}
             </button>
-            <button className="btn btn--sm btn--icon" onClick={() => redo()} disabled={!hist.canRedo} aria-label="Rehacer" title={hist.redoLabel ? `Rehacer: ${hist.redoLabel}` : 'Rehacer'}>
-              <Redo2 size={16} />
+            <div className="btn-group">
+              <button
+                className="btn btn--sm btn--icon"
+                onClick={() => undo()}
+                disabled={!hist.canUndo}
+                aria-label="Deshacer"
+                title={hist.undoLabel ? `Deshacer: ${hist.undoLabel} (${MOD}+Z)` : 'Deshacer'}
+              >
+                <Undo2 size={16} />
+              </button>
+              <button
+                className="btn btn--sm btn--icon"
+                onClick={() => redo()}
+                disabled={!hist.canRedo}
+                aria-label="Rehacer"
+                title={hist.redoLabel ? `Rehacer: ${hist.redoLabel}` : 'Rehacer'}
+              >
+                <Redo2 size={16} />
+              </button>
+            </div>
+            <button className="btn btn--sm btn--icon" onClick={() => setAtajos(true)} aria-label="Atajos de teclado" title="Atajos de teclado">
+              <Keyboard size={17} aria-hidden />
             </button>
-          </div>
-          <button className="btn btn--sm btn--icon mono" onClick={() => setAtajos(true)} aria-label="Atajos de teclado" title="Atajos de teclado">
-            ?
-          </button>
-          {cerrada ? (
-            <span className="chip chip--bad" title="Jornada cerrada: Eloísa no hace más llamadas">
-              <Ban size={14} aria-hidden /> Cerrada
-            </span>
-          ) : (
-            !semana &&
-            (revision && !cambiosTrasRevision ? (
-              <span className="chip chip--ok" title={`Revisada a las ${horaDe(revision.at)}`}>
-                <CheckCheck size={14} aria-hidden /> Revisada {horaDe(revision.at)}
+            {cerrada ? (
+              <span className="chip chip--bad" title="Jornada cerrada: Eloísa no hace más llamadas">
+                <Ban size={14} aria-hidden /> Cerrada
               </span>
             ) : (
-              <button className="btn btn--sm" disabled={!delPeriodo.length || conError > 0} title={conError ? 'Corrige las filas con error primero' : 'Guardar esta versión como revisada'} onClick={() => (marcarRevisada(fecha, delPeriodo.length), toast('Tabla revisada.', { tone: 'ok' }))}>
-                <CheckCheck size={15} aria-hidden /> Revisada
-              </button>
-            ))
-          )}
-          <button className="btn btn--sm btn--primary" disabled={!llamables.length || cerrada} onClick={() => setConfirmLlamar(true)}>
-            <PhoneCall size={15} aria-hidden /> {llamables.length ? `Llamar (${llamables.length})` : 'Sin pendientes'}
-          </button>
+              !semana &&
+              (revision && !cambiosTrasRevision ? (
+                <span className="chip chip--ok" title={`Revisada a las ${horaDe(revision.at)}`}>
+                  <CheckCheck size={14} aria-hidden /> Revisada {horaDe(revision.at)}
+                </span>
+              ) : (
+                <button
+                  className="btn btn--sm"
+                  disabled={!delPeriodo.length || conError > 0}
+                  title={conError ? 'Corrige las filas con error primero' : 'Guardar esta versión como revisada'}
+                  onClick={() => (marcarRevisada(fecha, delPeriodo.length), toast('Tabla revisada.', { tone: 'ok' }))}
+                >
+                  <CheckCheck size={15} aria-hidden /> Revisada
+                </button>
+              ))
+            )}
+          </div>
         </div>
-
         <div className="metric-bar" role="group" aria-label="Filtrar por estado">
           {pill('todas', 'Todas', delPeriodo.length)}
           <span className="metric-bar__sep" aria-hidden="true" />
           {pill('por_llamar', 'Por llamar', porLlamar.length)}
           {pill('confirmadas', 'Confirmadas', confirmadas, 'ok')}
           {pill('riesgo_revision', 'En riesgo', enRiesgo, enRiesgo > 0 ? 'warn' : undefined)}
-          {pill('en_curso', 'En llamada', enCurso, 'info', <span className="eloisa-presence-dot" data-active={enLlamadaActiva > 0} aria-hidden="true" />)}
+          {pill(
+            'en_curso',
+            'En llamada',
+            enCurso,
+            'info',
+            <span className="eloisa-presence-dot" data-active={enLlamadaActiva > 0} aria-hidden="true" />,
+          )}
           {pill('recuperados', 'Recuperados', recuperados, 'ok')}
           {(suspendidas > 0 || filtro === 'suspendidas') && pill('suspendidas', 'Suspendidas', suspendidas)}
         </div>
@@ -310,8 +378,18 @@ export function TablaView() {
           }}
           rowMenu={(f) => [
             { label: 'Ver en el panel', icon: <PanelRightOpen size={16} />, onSelect: () => verEnPanel(f.id) },
-            { label: f.intentos ? 'Llamar de nuevo' : 'Llamar ahora', icon: <Phone size={16} />, onSelect: () => onLlamar(f), disabled: f.estadoCirugia !== 'programada' || f.estadoContacto === 'llamando' },
-            { label: 'Marcar cupo en riesgo', icon: <TriangleAlert size={16} />, onSelect: () => marcarEnRiesgo(f.id), disabled: f.estadoCupo !== 'asignado' || f.estadoCirugia !== 'programada' },
+            {
+              label: f.intentos ? 'Llamar de nuevo' : 'Llamar ahora',
+              icon: <Phone size={16} />,
+              onSelect: () => onLlamar(f),
+              disabled: f.estadoCirugia !== 'programada' || f.estadoContacto === 'llamando',
+            },
+            {
+              label: 'Marcar cupo en riesgo',
+              icon: <TriangleAlert size={16} />,
+              onSelect: () => marcarEnRiesgo(f.id),
+              disabled: f.estadoCupo !== 'asignado' || f.estadoCirugia !== 'programada',
+            },
           ]}
           sumLabel={(k, t) => (k === 'duracion' ? `${t} min (${Math.floor(t / 60)} h ${t % 60} min)` : null)}
           footer={
@@ -375,17 +453,23 @@ export function TablaView() {
           {porLlamar.length > llamables.length && (
             <div className="banner banner--warn">
               <TriangleAlert size={18} aria-hidden />
-              <span className="banner__text">{plural(porLlamar.length - llamables.length, 'fila con error no se llamará', 'filas con error no se llamarán')} hasta corregirla{porLlamar.length - llamables.length === 1 ? '' : 's'}.</span>
+              <span className="banner__text">
+                {plural(porLlamar.length - llamables.length, 'fila con error no se llamará', 'filas con error no se llamarán')} hasta corregirla
+                {porLlamar.length - llamables.length === 1 ? '' : 's'}.
+              </span>
             </div>
           )}
           <p className="muted" style={{ fontSize: 'var(--t-small)' }}>
-            Sin respuesta: reintenta cada {config.intervaloMin < 1 ? `${config.intervaloMin * 60} s` : `${config.intervaloMin} min`}, hasta {config.maxIntentos} intentos o el corte ({config.corte}).
+            Sin respuesta: reintenta cada {config.intervaloMin < 1 ? `${config.intervaloMin * 60} s` : `${config.intervaloMin} min`}, hasta{' '}
+            {config.maxIntentos} intentos o el corte ({config.corte}).
           </p>
         </Confirm>
       )}
 
       {atajos && <AtajosDialog onClose={() => setAtajos(false)} />}
-      {nueva && <NuevaTablaDialog onClose={() => setNueva(false)} onCrear={(d, m) => (setFecha(d), setModoP(m), setFiltro('todas'), setNueva(false))} />}
+      {nueva && (
+        <NuevaTablaDialog onClose={() => setNueva(false)} onCrear={(d, m) => (setFecha(d), setModoP(m), setFiltro('todas'), setNueva(false))} />
+      )}
     </div>
   )
 }
@@ -394,15 +478,45 @@ function AtajosDialog({ onClose }: { onClose: () => void }) {
   const filas: [React.ReactNode, string][] = [
     [<>Escribir</>, 'Reemplaza el contenido de la celda'],
     [<Kbd>Enter</Kbd>, 'Editar la celda; al terminar, baja a la siguiente'],
-    [<><Kbd>F2</Kbd> o doble clic</>, 'Editar sin borrar lo que hay'],
+    [
+      <>
+        <Kbd>F2</Kbd> o doble clic
+      </>,
+      'Editar sin borrar lo que hay',
+    ],
     [<Kbd>Tab</Kbd>, 'Guardar y pasar a la derecha'],
     [<Kbd>Esc</Kbd>, 'Cancelar la edición'],
     [<>Flechas</>, 'Moverse entre celdas'],
-    [<><Kbd>Shift</Kbd> + flechas o arrastrar</>, 'Seleccionar varias celdas'],
-    [<><Kbd>{MOD}</Kbd> + <Kbd>C</Kbd> / <Kbd>V</Kbd></>, 'Copiar y pegar, también desde y hacia Excel'],
-    [<><Kbd>{MOD}</Kbd> + <Kbd>Z</Kbd></>, 'Deshacer el último cambio'],
-    [<><Kbd>{MOD}</Kbd> + <Kbd>D</Kbd> o el cuadradito</>, 'Rellenar hacia abajo'],
-    [<><Kbd>Supr</Kbd></>, 'Borrar el contenido de las celdas'],
+    [
+      <>
+        <Kbd>Shift</Kbd> + flechas o arrastrar
+      </>,
+      'Seleccionar varias celdas',
+    ],
+    [
+      <>
+        <Kbd>{MOD}</Kbd> + <Kbd>C</Kbd> / <Kbd>V</Kbd>
+      </>,
+      'Copiar y pegar, también desde y hacia Excel',
+    ],
+    [
+      <>
+        <Kbd>{MOD}</Kbd> + <Kbd>Z</Kbd>
+      </>,
+      'Deshacer el último cambio',
+    ],
+    [
+      <>
+        <Kbd>{MOD}</Kbd> + <Kbd>D</Kbd> o el cuadradito
+      </>,
+      'Rellenar hacia abajo',
+    ],
+    [
+      <>
+        <Kbd>Supr</Kbd>
+      </>,
+      'Borrar el contenido de las celdas',
+    ],
     [<>Clic derecho</>, 'Insertar, duplicar o eliminar filas'],
   ]
   return (

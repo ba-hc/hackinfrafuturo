@@ -684,11 +684,11 @@ function FichaFila({ f }: { f: Fila }) {
           <h2 className="panel-subject__name" style={{ overflowWrap: 'anywhere' }}>
             {f.paciente || 'Sin paciente'}
           </h2>
-          <p className="panel-subject__meta mono tnum">
-            {f.hora || '--:--'} · {f.pabellon || 'Sin pabellón'} · {f.duracion ? `${f.duracion} min` : '—'} · {f.especialidad || '—'} · {f.telefono || 'Sin teléfono'}
+          <p className="panel-subject__meta tnum">
+            {f.hora || '--:--'} · {f.pabellon || 'Sin pabellón'} · {f.duracion ? `${f.duracion} min` : '—'} · {f.especialidad || '—'}<br/><span className="mono">{f.telefono || 'Sin teléfono'}</span>
           </p>
           {f.indicaciones && (
-            <p className="panel-subject__meta" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={f.indicaciones}>
+            <p className="panel-subject__meta">
               Indicaciones: {f.indicaciones}
             </p>
           )}
@@ -745,9 +745,9 @@ function FichaFila({ f }: { f: Fila }) {
       )}
 
       {!alerta && !caso && (
-        <div className="decision-box__actions">
+        <div className="decision-box__actions subject-actions">
           <button
-            className="btn btn--primary"
+            className="btn btn--sm btn--primary"
             disabled={!!activo || (f.avisoCambio !== 'pendiente' && (!!incierto || cerrada || conErrores))}
             title={conErrores ? 'Corrige los datos con error en la tabla' : undefined}
             onClick={onLlamar}
@@ -756,12 +756,12 @@ function FichaFila({ f }: { f: Fila }) {
             {f.avisoCambio === 'pendiente' ? 'Avisar cambio' : f.intentos > 0 ? 'Llamar de nuevo' : 'Llamar ahora'}
           </button>
           {puedeRiesgo && (
-            <button className="btn btn--quiet" onClick={() => marcarEnRiesgo(f.id)}>
+            <button className="btn btn--sm btn--quiet" onClick={() => marcarEnRiesgo(f.id)}>
               <TriangleAlert size={16} aria-hidden /> En riesgo
             </button>
           )}
           {!cerrada && (
-            <button className="btn btn--quiet" onClick={() => setConfirmSusp(true)}>
+            <button className="btn btn--sm btn--danger" onClick={() => setConfirmSusp(true)}>
               <Ban size={16} aria-hidden /> Suspender
             </button>
           )}

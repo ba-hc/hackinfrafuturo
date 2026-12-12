@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import './styles/components.css'
+import './styles/grid.css'
+import './styles/views.css'
+import './styles/desk.css'
 import { NavProvider, useNav, type Vista } from './app/nav'
 import { ReglasDialog } from './app/ReglasDialog'
 import { MinimalHeader } from './components/header/MinimalHeader'
@@ -12,27 +15,10 @@ import { PreparadosView } from './views/PreparadosView'
 import { JornadaView } from './views/JornadaView'
 
 const titulos: Record<Vista, string> = {
-  tablero: 'En vivo',
+  tablero: 'Agenda de pabellones',
   tabla_completa: 'Tabla quirúrgica',
   preparados: 'Pacientes preparados',
   jornada: 'Jornada',
-}
-
-/** Barra discreta de las herramientas secundarias: una sola salida, de vuelta al escenario. */
-function VolverAlEscenario() {
-  const { ir } = useNav()
-  return (
-    <div className="flex shrink-0 items-center border-b border-[#E3ECEC] bg-[rgba(255,255,255,0.6)] px-2 py-1.5 min-[560px]:px-4">
-      <button
-        type="button"
-        onClick={() => ir('tablero')}
-        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border-0 bg-transparent px-2 text-[13px] font-medium text-[#116469] transition-[background-color] duration-150 hover:bg-[#E6F6F7] active:translate-y-px"
-      >
-        <ArrowLeft size={16} aria-hidden />
-        Volver al escenario en vivo
-      </button>
-    </div>
-  )
 }
 
 function Shell() {
@@ -40,7 +26,7 @@ function Shell() {
   const [demoAbierto, setDemoAbierto] = useState(false)
 
   useEffect(() => {
-    document.title = `${titulos[vista]} · eloisa`
+    document.title = `${titulos[vista]} · Alba Salud`
   }, [vista])
 
   // Desde cualquier vista, la llamada de demo vuelve al escenario con su cupo en foco.
@@ -68,7 +54,7 @@ function Shell() {
       </a>
       <MinimalHeader
         fecha={fecha}
-        onChangeFecha={setFecha}
+        vista={vista}
         onNavigate={ir}
         onOpenReglas={() => setReglas(true)}
         filaActiva={filaActiva}
@@ -77,16 +63,10 @@ function Shell() {
         onJuradoCalled={onJuradoCalled}
       />
       <main className="main" id="contenido" tabIndex={-1} data-vista={vista}>
-        {vista === 'tablero' ? (
-          <AutopilotView onAbrirDemo={() => setDemoAbierto(true)} />
-        ) : (
-          <>
-            <VolverAlEscenario />
-            {vista === 'tabla_completa' && <TablaView />}
-            {vista === 'preparados' && <PreparadosView />}
-            {vista === 'jornada' && <JornadaView />}
-          </>
-        )}
+        {vista === 'tablero' && <AutopilotView onAbrirDemo={() => setDemoAbierto(true)} />}
+        {vista === 'tabla_completa' && <TablaView />}
+        {vista === 'preparados' && <PreparadosView />}
+        {vista === 'jornada' && <JornadaView />}
       </main>
       {reglas && <ReglasDialog />}
     </div>

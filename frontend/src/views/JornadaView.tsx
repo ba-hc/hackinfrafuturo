@@ -1,5 +1,20 @@
 import { useCallback, useMemo, useState } from 'react'
-import { BellRing, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck, Download, Lock, Megaphone, Search, TriangleAlert, Unlock } from 'lucide-react'
+import {
+  BellRing,
+  CalendarClock,
+  CalendarDays,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  ClipboardCheck,
+  Download,
+  Lock,
+  Megaphone,
+  Search,
+  TriangleAlert,
+  Unlock,
+} from 'lucide-react'
 import { useNav } from '../app/nav'
 import { useStore } from '../data/store'
 import { EstadoFila } from '../components/Estado'
@@ -57,7 +72,7 @@ export function JornadaView() {
   const rel = relativoDia(fecha)
 
   return (
-    <div className={modo === 'historial' ? 'page page--fill' : 'page'}>
+    <div data-shift={modo} className={modo === 'historial' ? 'page page--fill' : 'page'}>
       <header className="page-head">
         <div className="page-head__title">
           <h1>Jornada</h1>
@@ -156,7 +171,22 @@ function useCierre(fecha: string) {
     ]
     const resumen = `${plural(confirmadas, 'confirmada', 'confirmadas')}, ${plural(alertasDia.length, 'alerta', 'alertas')}, ${plural(noConfirmadas, 'no confirmada', 'no confirmadas')}, ${plural(reasignadas, 'cupo reasignado', 'cupos reasignados')}, ${plural(realizadas, 'realizada', 'realizadas')} y ${plural(suspendidas, 'suspendida', 'suspendidas')}.`
     const pendientes = avisos.length + alertasAbiertas.length + enRiesgo.length + sinResultado.length
-    return { delDia, confirmadas, noConfirmadas, reasignadas, suspendidas, realizadas, alertasDia, alertasAbiertas, avisos, enRiesgo, sinResultado, reagendar, resumen, pendientes }
+    return {
+      delDia,
+      confirmadas,
+      noConfirmadas,
+      reasignadas,
+      suspendidas,
+      realizadas,
+      alertasDia,
+      alertasAbiertas,
+      avisos,
+      enRiesgo,
+      sinResultado,
+      reagendar,
+      resumen,
+      pendientes,
+    }
   }, [filas, alertas, reemplazos, fecha])
 }
 
@@ -175,33 +205,28 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
         </div>
       )}
 
-      <div className="kpi-strip" role="group" aria-label="Resumen de la jornada">
-        <div className="kpi">
-          <span className="kpi__label">Confirmadas</span>
-          <span className="kpi__value">{d.confirmadas}</span>
-          <span className="kpi__sub">
-            de <span className="tnum">{d.delDia.length}</span>
-          </span>
-        </div>
-        <div className="kpi">
-          <span className="kpi__label">Alertas</span>
-          <span className="kpi__value">{d.alertasDia.length}</span>
-          <span className="kpi__sub">{d.alertasAbiertas.length ? `${d.alertasAbiertas.length} abiertas` : 'resueltas'}</span>
-        </div>
-        <div className="kpi">
-          <span className="kpi__label">No confirmadas</span>
-          <span className="kpi__value">{d.noConfirmadas}</span>
-        </div>
-        <div className="kpi">
-          <span className="kpi__label">Recuperados</span>
-          <span className="kpi__value">{d.reasignadas}</span>
-          {d.enRiesgo.length > 0 && <span className="kpi__sub">{d.enRiesgo.length} en riesgo</span>}
-        </div>
-        <div className="kpi">
-          <span className="kpi__label">Suspendidas</span>
-          <span className="kpi__value">{d.suspendidas}</span>
-          <span className="kpi__sub">{plural(d.realizadas, 'realizada', 'realizadas')}</span>
-        </div>
+      <div className="shift-summary" role="group" aria-label="Resumen de la jornada">
+        <span>
+          <strong>
+            {d.confirmadas} de {d.delDia.length}
+          </strong>{' '}
+          confirmadas
+        </span>
+        <span>
+          <strong>{d.alertasDia.length}</strong> alertas ({d.alertasAbiertas.length} abiertas)
+        </span>
+        <span>
+          <strong>{d.noConfirmadas}</strong> sin confirmar
+        </span>
+        <span>
+          <strong>{d.reasignadas}</strong> recuperadas
+        </span>
+        <span>
+          <strong>{d.suspendidas}</strong> suspendidas
+        </span>
+        <span>
+          <strong>{d.realizadas}</strong> realizadas
+        </span>
       </div>
 
       <div className="cierre">
@@ -245,13 +270,28 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
                   </button>
                   <EstadoFila f={f} />
                   <div className="seg seg--sm" role="radiogroup" aria-label={`Resultado de ${f.paciente}`}>
-                    <button role="radio" aria-checked={f.estadoCirugia === 'programada'} disabled={cerrada} onClick={() => marcarResultadoCirugia(f.id, 'programada')}>
+                    <button
+                      role="radio"
+                      aria-checked={f.estadoCirugia === 'programada'}
+                      disabled={cerrada}
+                      onClick={() => marcarResultadoCirugia(f.id, 'programada')}
+                    >
                       Pendiente
                     </button>
-                    <button role="radio" aria-checked={f.estadoCirugia === 'realizada'} disabled={cerrada} onClick={() => marcarResultadoCirugia(f.id, 'realizada')}>
+                    <button
+                      role="radio"
+                      aria-checked={f.estadoCirugia === 'realizada'}
+                      disabled={cerrada}
+                      onClick={() => marcarResultadoCirugia(f.id, 'realizada')}
+                    >
                       Realizada
                     </button>
-                    <button role="radio" aria-checked={f.estadoCirugia === 'suspendida'} disabled={cerrada} onClick={() => marcarResultadoCirugia(f.id, 'suspendida')}>
+                    <button
+                      role="radio"
+                      aria-checked={f.estadoCirugia === 'suspendida'}
+                      disabled={cerrada}
+                      onClick={() => marcarResultadoCirugia(f.id, 'suspendida')}
+                    >
                       Suspendida
                     </button>
                   </div>
@@ -275,7 +315,11 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
               <li className={d.avisos.length ? '' : 'is-done'}>
                 {d.avisos.length ? <Megaphone size={18} aria-hidden /> : <CheckCircle2 size={18} aria-hidden />}
                 <span>
-                  <strong>{d.avisos.length ? plural(d.avisos.length, 'aviso de cambio pendiente', 'avisos de cambio pendientes') : 'Avisos de cambio hechos'}</strong>
+                  <strong>
+                    {d.avisos.length
+                      ? plural(d.avisos.length, 'aviso de cambio pendiente', 'avisos de cambio pendientes')
+                      : 'Avisos de cambio hechos'}
+                  </strong>
                 </span>
                 {d.avisos.length > 0 && (
                   <button
@@ -292,10 +336,12 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
               <li className={d.alertasAbiertas.length ? '' : 'is-done'}>
                 {d.alertasAbiertas.length ? <BellRing size={18} aria-hidden /> : <CheckCircle2 size={18} aria-hidden />}
                 <span>
-                  <strong>{d.alertasAbiertas.length ? plural(d.alertasAbiertas.length, 'alerta sin resolver', 'alertas sin resolver') : 'Alertas resueltas'}</strong>
+                  <strong>
+                    {d.alertasAbiertas.length ? plural(d.alertasAbiertas.length, 'alerta sin resolver', 'alertas sin resolver') : 'Alertas resueltas'}
+                  </strong>
                 </span>
                 {d.alertasAbiertas.length > 0 && (
-                  <button className="btn btn--sm" onClick={() => ir('tablero', { panelTab: 'decisiones' })}>
+                  <button className="btn btn--sm" onClick={() => ir('tabla_completa', { panelTab: 'decisiones' })}>
                     Revisar
                   </button>
                 )}
@@ -314,7 +360,9 @@ function Cierre({ datos: d, cerrada, abrirFila }: { datos: ReturnType<typeof use
               <li className={d.sinResultado.length ? '' : 'is-done'}>
                 {d.sinResultado.length ? <ClipboardCheck size={18} aria-hidden /> : <CheckCircle2 size={18} aria-hidden />}
                 <span>
-                  <strong>{d.sinResultado.length ? plural(d.sinResultado.length, 'cirugía sin resultado', 'cirugías sin resultado') : 'Resultados marcados'}</strong>
+                  <strong>
+                    {d.sinResultado.length ? plural(d.sinResultado.length, 'cirugía sin resultado', 'cirugías sin resultado') : 'Resultados marcados'}
+                  </strong>
                 </span>
               </li>
             </ul>
@@ -360,7 +408,14 @@ function useHistorial() {
   const exportar = () => {
     const rows = [
       ['fecha', 'hora', 'tipo', 'quien', 'cupo', 'detalle'],
-      ...lista.map((e) => [fechaCorta(isoDate(new Date(e.at))), horaSegDe(e.at), ETIQUETA[e.tipo], e.actor, e.filaId ? (nombreFila.get(e.filaId) ?? '') : '', e.texto]),
+      ...lista.map((e) => [
+        fechaCorta(isoDate(new Date(e.at))),
+        horaSegDe(e.at),
+        ETIQUETA[e.tipo],
+        e.actor,
+        e.filaId ? (nombreFila.get(e.filaId) ?? '') : '',
+        e.texto,
+      ]),
     ]
     descargar(`historial_${isoDate(new Date())}.csv`, rows)
     toast('Historial descargado como CSV.', { tone: 'ok' })
@@ -375,7 +430,15 @@ function Historial({ h, abrirFila }: { h: ReturnType<typeof useHistorial>; abrir
 
   const columns: GridColumn<Evento>[] = useMemo(
     () => [
-      { key: 'fecha', title: 'Fecha', width: 112, align: 'right', mono: true, get: (e) => fechaCorta(isoDate(new Date(e.at))), sortValue: (e) => e.at },
+      {
+        key: 'fecha',
+        title: 'Fecha',
+        width: 112,
+        align: 'right',
+        mono: true,
+        get: (e) => fechaCorta(isoDate(new Date(e.at))),
+        sortValue: (e) => e.at,
+      },
       { key: 'hora', title: 'Hora', width: 96, align: 'right', mono: true, get: (e) => horaSegDe(e.at), sortValue: (e) => e.at },
       {
         key: 'tipo',
@@ -411,7 +474,14 @@ function Historial({ h, abrirFila }: { h: ReturnType<typeof useHistorial>; abrir
         <span className="toolbar__spacer" />
         <div className="search">
           <Search size={16} aria-hidden />
-          <input className="input" type="search" placeholder="Buscar" value={h.q} onChange={(e) => h.setQ(e.target.value)} aria-label="Buscar en el historial" />
+          <input
+            className="input"
+            type="search"
+            placeholder="Buscar"
+            value={h.q}
+            onChange={(e) => h.setQ(e.target.value)}
+            aria-label="Buscar en el historial"
+          />
         </div>
       </div>
       <Grid<Evento>

@@ -138,12 +138,12 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
             <div className="import-file">
               <FileSpreadsheet size={18} aria-hidden /> <strong>{archivo}</strong>{' '}
               <span className="muted">
-                · <span className="tnum">{res.filas.length}</span> filas leídas
+                · <span className="tnum">{res.filas.length}</span> {res.filas.length===1?'fila leída':'filas leídas'}
               </span>
             </div>
             <div className="filters">
               <span className="chip chip--ok">
-                <CheckCircle2 size={14} aria-hidden /> {res.validas} listas
+                <CheckCircle2 size={14} aria-hidden /> {res.validas} {res.validas===1?'lista':'listas'}
               </span>
               {res.conError > 0 && (
                 <span className="chip chip--bad">
@@ -152,7 +152,7 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
               )}
               {res.duplicadas > 0 && (
                 <span className="chip chip--info">
-                  <CopyCheck size={14} aria-hidden /> {res.duplicadas} ya estaban
+                  <CopyCheck size={14} aria-hidden /> {res.duplicadas} {res.duplicadas===1?'ya estaba':'ya estaban'}
                 </span>
               )}
             </div>
@@ -166,7 +166,7 @@ export function ImportDialog({ tipo, onClose, onImported }: { tipo: Tipo; onClos
               </label>
             </div>
           )}
-          <div className="preview">
+          <div className="preview" tabIndex={0} role="region" aria-label="Vista previa de la importación">
             <table className="preview__table">
               <thead>
                 <tr>

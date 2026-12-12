@@ -1,0 +1,586 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T04:38:55Z",
+  "title": "Alba Salud",
+  "extensions": {
+    "colorMeta": {
+      "alba": {
+        "role": "primary",
+        "displayName": "Alba",
+        "canonical": "#D97757",
+        "tonalRamp": [
+          "#2B1811",
+          "#5B3225",
+          "#94513B",
+          "#D97757",
+          "#E29981",
+          "#ECBBAB",
+          "#F4D9D0",
+          "#FBF1EE"
+        ]
+      },
+      "alba-claro": {
+        "role": "secondary",
+        "displayName": "Alba claro",
+        "canonical": "#E89B7A",
+        "tonalRamp": [
+          "#2E1F18",
+          "#614133",
+          "#9E6953",
+          "#E89B7A",
+          "#EEB49B",
+          "#F4CDBC",
+          "#F9E3DA",
+          "#FDF5F2"
+        ]
+      },
+      "alba-hondo": {
+        "role": "secondary",
+        "displayName": "Alba hondo",
+        "canonical": "#C4613F",
+        "tonalRamp": [
+          "#27130D",
+          "#52291A",
+          "#85422B",
+          "#C4613F",
+          "#D3886F",
+          "#E2B09F",
+          "#EED3C9",
+          "#F9EFEC"
+        ]
+      },
+      "terracota": {
+        "role": "primary",
+        "displayName": "Terracota",
+        "canonical": "#B0502C",
+        "tonalRamp": [
+          "#231009",
+          "#4A2212",
+          "#78361E",
+          "#B0502C",
+          "#C47C61",
+          "#D8A896",
+          "#E9CEC4",
+          "#F7EEEA"
+        ]
+      },
+      "terracota-hondo": {
+        "role": "secondary",
+        "displayName": "Terracota hondo",
+        "canonical": "#8F3F21",
+        "tonalRamp": [
+          "#1D0D07",
+          "#3C1A0E",
+          "#612B16",
+          "#8F3F21",
+          "#AB6F58",
+          "#C79F90",
+          "#E0C9C1",
+          "#F4ECE9"
+        ]
+      },
+      "durazno": {
+        "role": "secondary",
+        "displayName": "Durazno",
+        "canonical": "#FBEDE4",
+        "tonalRamp": [
+          "#322F2E",
+          "#696460",
+          "#ABA19B",
+          "#FBEDE4",
+          "#FCF2EB",
+          "#FDF6F2",
+          "#FEFAF7",
+          "#FFFDFC"
+        ]
+      },
+      "durazno-suave": {
+        "role": "secondary",
+        "displayName": "Durazno suave",
+        "canonical": "#F6DCCD",
+        "tonalRamp": [
+          "#312C29",
+          "#675C56",
+          "#A7968B",
+          "#F6DCCD",
+          "#F8E5DA",
+          "#FAEEE6",
+          "#FCF5F1",
+          "#FEFCFA"
+        ]
+      },
+      "crema-accion": {
+        "role": "secondary",
+        "displayName": "Crema accion",
+        "canonical": "#FFFBF7",
+        "tonalRamp": [
+          "#333231",
+          "#6B6968",
+          "#ADABA8",
+          "#FFFBF7",
+          "#FFFCF9",
+          "#FFFDFB",
+          "#FFFEFD",
+          "#FFFFFE"
+        ]
+      },
+      "lienzo": {
+        "role": "neutral",
+        "displayName": "Lienzo",
+        "canonical": "#F7F6F4",
+        "tonalRamp": [
+          "#313131",
+          "#686766",
+          "#A8A7A6",
+          "#F7F6F4",
+          "#F9F8F7",
+          "#FBFAFA",
+          "#FDFCFC",
+          "#FEFEFE"
+        ]
+      },
+      "superficie": {
+        "role": "neutral",
+        "displayName": "Superficie",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#333333",
+          "#6B6B6B",
+          "#ADADAD",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "hundido": {
+        "role": "secondary",
+        "displayName": "Hundido",
+        "canonical": "#F1EFEC",
+        "tonalRamp": [
+          "#30302F",
+          "#656463",
+          "#A4A3A0",
+          "#F1EFEC",
+          "#F4F3F1",
+          "#F8F7F6",
+          "#FBFBFA",
+          "#FEFDFD"
+        ]
+      },
+      "borde": {
+        "role": "neutral",
+        "displayName": "Borde",
+        "canonical": "#ECE5DD",
+        "tonalRamp": [
+          "#2F2E2C",
+          "#63605D",
+          "#A09C96",
+          "#ECE5DD",
+          "#F1ECE6",
+          "#F6F2EE",
+          "#FAF8F5",
+          "#FDFCFC"
+        ]
+      },
+      "borde-fuerte": {
+        "role": "secondary",
+        "displayName": "Borde fuerte",
+        "canonical": "#D6CCC1",
+        "tonalRamp": [
+          "#2B2927",
+          "#5A5651",
+          "#928B83",
+          "#D6CCC1",
+          "#E0D9D0",
+          "#EAE6E0",
+          "#F4F1EE",
+          "#FBFAF9"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#221C18",
+        "tonalRamp": [
+          "#070605",
+          "#0E0C0A",
+          "#171310",
+          "#221C18",
+          "#595552",
+          "#908E8C",
+          "#C1BFBE",
+          "#E9E8E8"
+        ]
+      },
+      "tinta-secundaria": {
+        "role": "secondary",
+        "displayName": "Tinta secundaria",
+        "canonical": "#5E544C",
+        "tonalRamp": [
+          "#13110F",
+          "#272320",
+          "#403934",
+          "#5E544C",
+          "#867F79",
+          "#AEAAA6",
+          "#D2CFCD",
+          "#EFEEED"
+        ]
+      },
+      "tinta-tenue": {
+        "role": "secondary",
+        "displayName": "Tinta tenue",
+        "canonical": "#6B6158",
+        "tonalRamp": [
+          "#151312",
+          "#2D2925",
+          "#49423C",
+          "#6B6158",
+          "#908882",
+          "#B5B0AC",
+          "#D6D3D0",
+          "#F0EFEE"
+        ]
+      },
+      "tinta-decorativa": {
+        "role": "secondary",
+        "displayName": "Tinta decorativa",
+        "canonical": "#9A8F85",
+        "tonalRamp": [
+          "#1F1D1B",
+          "#413C38",
+          "#69615A",
+          "#9A8F85",
+          "#B3ABA4",
+          "#CCC7C2",
+          "#E3E0DD",
+          "#F5F4F3"
+        ]
+      },
+      "noche": {
+        "role": "secondary",
+        "displayName": "Noche",
+        "canonical": "#1A1512",
+        "tonalRamp": [
+          "#050404",
+          "#0B0908",
+          "#120E0C",
+          "#1A1512",
+          "#53504D",
+          "#8C8A88",
+          "#BFBDBD",
+          "#E8E8E7"
+        ]
+      },
+      "salvia": {
+        "role": "secondary",
+        "displayName": "Salvia",
+        "canonical": "#2F6B4E",
+        "tonalRamp": [
+          "#091510",
+          "#142D21",
+          "#204935",
+          "#2F6B4E",
+          "#63907A",
+          "#97B5A6",
+          "#C5D6CD",
+          "#EAF0ED"
+        ]
+      },
+      "salvia-fondo": {
+        "role": "secondary",
+        "displayName": "Salvia fondo",
+        "canonical": "#EAF3EE",
+        "tonalRamp": [
+          "#2F3130",
+          "#626664",
+          "#9FA5A2",
+          "#EAF3EE",
+          "#EFF6F2",
+          "#F4F9F6",
+          "#F9FCFA",
+          "#FDFEFD"
+        ]
+      },
+      "salvia-borde": {
+        "role": "secondary",
+        "displayName": "Salvia borde",
+        "canonical": "#BFDCCB",
+        "tonalRamp": [
+          "#262C29",
+          "#505C55",
+          "#82968A",
+          "#BFDCCB",
+          "#CFE5D8",
+          "#DFEEE5",
+          "#EDF5F0",
+          "#F9FCFA"
+        ]
+      },
+      "ocre-texto": {
+        "role": "secondary",
+        "displayName": "Ocre texto",
+        "canonical": "#7A5506",
+        "tonalRamp": [
+          "#181101",
+          "#332403",
+          "#533A04",
+          "#7A5506",
+          "#9B8044",
+          "#BCAA82",
+          "#DACFB9",
+          "#F2EEE6"
+        ]
+      },
+      "ocre": {
+        "role": "secondary",
+        "displayName": "Ocre",
+        "canonical": "#A87C00",
+        "tonalRamp": [
+          "#221900",
+          "#473400",
+          "#725400",
+          "#A87C00",
+          "#BE9D40",
+          "#D4BE80",
+          "#E7DAB8",
+          "#F6F2E6"
+        ]
+      },
+      "ocre-fondo": {
+        "role": "secondary",
+        "displayName": "Ocre fondo",
+        "canonical": "#FCF4D4",
+        "tonalRamp": [
+          "#32312A",
+          "#6A6659",
+          "#ABA690",
+          "#FCF4D4",
+          "#FDF7DF",
+          "#FEFAEA",
+          "#FEFCF3",
+          "#FFFEFB"
+        ]
+      },
+      "carmin": {
+        "role": "secondary",
+        "displayName": "Carmin",
+        "canonical": "#B42345",
+        "tonalRamp": [
+          "#24070E",
+          "#4C0F1D",
+          "#7A182F",
+          "#B42345",
+          "#C75A74",
+          "#DA91A2",
+          "#EAC1CB",
+          "#F8E9EC"
+        ]
+      },
+      "carmin-fondo": {
+        "role": "secondary",
+        "displayName": "Carmin fondo",
+        "canonical": "#FCF0F3",
+        "tonalRamp": [
+          "#323031",
+          "#6A6566",
+          "#ABA3A5",
+          "#FCF0F3",
+          "#FDF4F6",
+          "#FEF8F9",
+          "#FEFBFC",
+          "#FFFEFE"
+        ]
+      },
+      "pendiente": {
+        "role": "secondary",
+        "displayName": "Pendiente",
+        "canonical": "#5A534C",
+        "tonalRamp": [
+          "#12110F",
+          "#262320",
+          "#3D3834",
+          "#5A534C",
+          "#837E79",
+          "#ACA9A6",
+          "#D1CFCD",
+          "#EEEEED"
+        ]
+      },
+      "pendiente-fondo": {
+        "role": "secondary",
+        "displayName": "Pendiente fondo",
+        "canonical": "#F1EDE8",
+        "tonalRamp": [
+          "#302F2E",
+          "#656461",
+          "#A4A19E",
+          "#F1EDE8",
+          "#F4F2EE",
+          "#F8F6F4",
+          "#FBFAF9",
+          "#FEFDFD"
+        ]
+      },
+      "sondeo": {
+        "role": "secondary",
+        "displayName": "Sondeo",
+        "canonical": "#3B5CCC",
+        "tonalRamp": [
+          "#0C1229",
+          "#192756",
+          "#283F8B",
+          "#3B5CCC",
+          "#6C85D9",
+          "#9DAEE6",
+          "#C8D1F1",
+          "#EBEFFA"
+        ]
+      },
+      "sondeo-fondo": {
+        "role": "secondary",
+        "displayName": "Sondeo fondo",
+        "canonical": "#EEF1FB",
+        "tonalRamp": [
+          "#303032",
+          "#646569",
+          "#A2A4AB",
+          "#EEF1FB",
+          "#F2F4FC",
+          "#F6F8FD",
+          "#FAFBFE",
+          "#FDFEFF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Portada",
+        "purpose": "Titular de apertura"
+      },
+      "patient": {
+        "displayName": "Paciente",
+        "purpose": "Selección actual de la agenda"
+      },
+      "body": {
+        "displayName": "Texto",
+        "purpose": "Contenido y controles"
+      },
+      "data": {
+        "displayName": "Datos",
+        "purpose": "Horas, teléfonos y duraciones"
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 16px 40px -24px rgba(34,24,18,.28)",
+        "purpose": "Menús y diálogos"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Transiciones cortas de la interfaz"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "agenda",
+        "value": "900px"
+      },
+      {
+        "name": "tabla",
+        "value": "860px"
+      },
+      {
+        "name": "portada",
+        "value": "760px"
+      },
+      {
+        "name": "titular",
+        "value": "540px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Nueva cirugía",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de la agenda.",
+      "html": "<button class=\"ds-button-primary\">Nueva cirugía</button>",
+      "css": ".ds-button-primary{font:500 15px Outfit,sans-serif;background:#B0502C;color:#FFFBF7;border:1px solid #B0502C;border-radius:8px;padding:0 16px;height:40px;cursor:pointer}.ds-button-primary:hover{background:#8F3F21}.ds-button-primary:focus-visible{outline:2px solid #B0502C;outline-offset:2px}.ds-button-primary:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Importar CSV",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acción complementaria.",
+      "html": "<button class=\"ds-button-secondary\">Importar CSV</button>",
+      "css": ".ds-button-secondary{font:500 15px Outfit,sans-serif;background:#FFFFFF;color:#221C18;border:1px solid #D6CCC1;border-radius:8px;padding:0 16px;height:40px;cursor:pointer}.ds-button-secondary:hover{background:#F7F6F4}.ds-button-secondary:focus-visible{outline:2px solid #B0502C;outline-offset:2px}.ds-button-secondary:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Cancelar demo",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Acción que descarta cambios.",
+      "html": "<button class=\"ds-button-destructive\">Cancelar demo</button>",
+      "css": ".ds-button-destructive{font:500 15px Outfit,sans-serif;background:#FFFFFF;color:#B42345;border:1px solid #D6CCC1;border-radius:8px;padding:0 16px;height:40px;cursor:pointer}.ds-button-destructive:hover{background:#FCF0F3}.ds-button-destructive:focus-visible{outline:2px solid #B0502C;outline-offset:2px}.ds-button-destructive:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Tablero",
+      "kind": "nav",
+      "refersTo": "navigation-current",
+      "description": "Sección de navegación seleccionada.",
+      "html": "<button class=\"ds-navigation-current\">Tablero</button>",
+      "css": ".ds-navigation-current{font:500 15px Outfit,sans-serif;background:#FBEDE4;color:#B0502C;border:1px solid transparent;border-radius:8px;padding:0 16px;height:40px;cursor:pointer}.ds-navigation-current:hover{background:#F6DCCD}.ds-navigation-current:focus-visible{outline:2px solid #B0502C;outline-offset:2px}.ds-navigation-current:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Buscador",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Búsqueda en la agenda.",
+      "html": "<input class=\"ds-input\" aria-label=\"Buscar en la agenda\" placeholder=\"Buscar\" type=\"search\">",
+      "css": ".ds-input{border:1px solid #D6CCC1;border-radius:8px;padding:0 14px;height:40px;color:#221C18;background:white;font:15px Outfit,sans-serif}.ds-input:hover{border-color:#6B6158}.ds-input:focus-visible,.ds-input:active{outline:2px solid #B0502C;outline-offset:2px}"
+    },
+    {
+      "name": "Confirmada",
+      "kind": "chip",
+      "refersTo": "chip-confirmado",
+      "description": "Asistencia confirmada.",
+      "html": "<span class=\"ds-status\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"7\"/><path d=\"M4 8l3 3 5-6\"/></svg>Confirmada</span>",
+      "css": ".ds-status{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;background:#EAF3EE;color:#2F6B4E;border-radius:999px;font:500 13px Outfit,sans-serif}"
+    },
+    {
+      "name": "Cupo seleccionado",
+      "kind": "custom",
+      "description": "Relación entre hora y paciente en la agenda.",
+      "html": "<button class=\"ds-slot\"><time>08:00</time>Carolina Muñoz Reyes</button>",
+      "css": ".ds-slot{width:100%;border:none;background:#FBEDE4;color:#221C18;display:flex;gap:24px;padding:16px 24px;font:500 16px Outfit,sans-serif;cursor:pointer}.ds-slot time{font-family:\"IBM Plex Mono\",monospace;color:#B0502C}.ds-slot:hover,.ds-slot:active{background:#F6DCCD}.ds-slot:focus-visible{outline:2px solid #B0502C;outline-offset:-2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Amanecer en agua quieta",
+    "overview": "Una cancelación tardía puede dejar vacío un pabellón mientras otra persona espera. La portada empieza con ese problema. El horizonte de Santiago y el hospital sitúan la historia en Chile. Después, el ejemplo de Carolina y Marta muestra en qué momento puede intervenir coordinación.\n\nEn la aplicación, las horas y los nombres guían la lectura. La voz de Eloísa se reconoce por una onda plana y por el texto de su actividad. El equipo decide cuándo liberar un cupo y a quién citar.",
+    "keyCharacteristics": [
+      "Un solo acento naranjo sobre fondo blanco o gris cálido.",
+      "Agenda y detalle visibles a la vez cuando hay espacio.",
+      "Estados con texto e ícono, legibles con el movimiento reducido."
+    ],
+    "rules": [],
+    "dos": [
+      "Mantener el símbolo, la paleta naranjo y las tipografías locales.",
+      "Mostrar el nombre y la hora junto a las decisiones sobre el cupo.",
+      "Explicar quién decide y qué ocurrió en cada llamada."
+    ],
+    "donts": [
+      "Evitar las esferas tridimensionales, los rayos de sol y los brillos animados.",
+      "Evitar el naranjo de marca para alertas y textos pequeños sobre blanco.",
+      "Evitar que los paneles de decisión tapen la agenda o la transcripción."
+    ]
+  }
+}

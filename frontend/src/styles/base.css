@@ -25,15 +25,12 @@
     line-height: 1.45;
     color: var(--eloisa-text-primary);
     background-color: var(--eloisa-bg-canvas);
-    background-image: var(--eloisa-canvas-haze);
-    background-repeat: no-repeat;
-    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
-  body {
+  .in-app body {
     overflow: hidden;
   }
 
@@ -130,7 +127,7 @@
 }
 
 ::selection {
-  background: var(--aqua-200);
+  background: var(--eloisa-glow-soft);
   color: var(--eloisa-text-primary);
 }
 
@@ -202,3 +199,6 @@
     animation: none;
   }
 }
+
+input, textarea {caret-color: var(--action)}
+input::placeholder, textarea::placeholder {color: var(--muted); opacity:1}

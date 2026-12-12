@@ -1,9 +1,11 @@
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Upload, ArrowLeft } from 'lucide-react'
+import { addDays } from '@/data/format'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNav } from '@/app/nav'
 import { DecisionIsland, decisionesPendientes } from '@/components/island/DecisionIsland'
 import { PabellonesStrip } from '@/components/pabellones/PabellonesStrip'
 import { EloisaStage } from '@/components/stage/EloisaStage'
-import { Dialog, useToast } from '@/components/ui'
+import { Confirm, Dialog, useToast } from '@/components/ui'
 import { agregarFilasConRespuesta } from '@/data/actions'
 import { enfocarCupoBackend, useBackendStatus } from '@/data/backendBridge'
 import { ESPECIALIDADES, PABELLONES, fechaCorta, fechaLarga, parseDuracion, parseFecha, parseHora, parseTelefono } from '@/data/format'
@@ -13,11 +15,6 @@ import { getState, useStore } from '@/data/store'
 import type { Estado, Fila, Intento } from '@/data/types'
 import { validarFila, type Problema } from '@/data/validation'
 import { ImportDialog } from './ImportDialog'
-
-// Piloto automático: dos planos y nada más. A la izquierda (60 %) el escenario
-// de Eloísa con la llamada en foco; a la derecha (40 %) los pabellones del día.
-// Las decisiones humanas flotan abajo en la isla. Sin barra lateral, sin KPIs y
-// sin la tabla densa, que queda en Herramientas › Tabla editable y CSV.
 
 /** Tiempo que el escenario deja leer el resultado de una llamada antes de pasar a otra. */
 const PAUSA_RESULTADO = 4000
@@ -72,13 +69,18 @@ function escenarioOcupado(s: Estado, filaId: string | null, ignorar: ReadonlySet
 }
 
 export function AutopilotView({ onAbrirDemo }: { onAbrirDemo?: () => void }) {
-  const { fecha, setFecha, filaActiva, seleccionarFila } = useNav()
+  const { fecha, setFecha, filaActiva, seleccionarFila, foco } = useNav()
   const filas = useStore((s) => s.filas)
   const intentos = useStore((s) => s.intentos)
   const eventos = useStore((s) => s.eventos)
   const conDecision = useStore((s) => decisionesPendientes(s).length > 0)
   const toast = useToast()
   const [dialogo, setDialogo] = useState<'nueva' | 'importar' | null>(null)
+  const [detalle, setDetalle] = useState(Boolean(foco.fila))
+  useEffect(() => {
+    if (foco.fila) setDetalle(true)
+  }, [foco])
+  const [confirmarReset, setConfirmarReset] = useState(false)
   const [cancelandoDemo, setCancelandoDemo] = useState(false)
 
   const filasDia = useMemo(() => filas.filter((f) => f.fecha === fecha).sort(cronologico), [filas, fecha])
@@ -108,6 +110,7 @@ export function AutopilotView({ onAbrirDemo }: { onAbrirDemo?: () => void }) {
   const eleccion = useRef<{ filaId: string; at: number } | null>(null)
   const elegir = useCallback(
     (filaId: string) => {
+      setDetalle(true)
       eleccion.current = { filaId, at: Date.now() }
       enfocar(filaId)
     },
@@ -164,6 +167,7 @@ export function AutopilotView({ onAbrirDemo }: { onAbrirDemo?: () => void }) {
       const respetada = !!el && ahora - el.at < RESPETO_ELECCION && el.filaId === focoRef.current
       if (respetada || escenarioOcupado(s, focoRef.current, new Set(nuevos.map((i) => i.id)))) return
     }
+    if (pedida) setDetalle(true)
     enfocarRef.current(objetivo.filaId)
   }, [intentos])
 
@@ -214,6 +218,7 @@ export function AutopilotView({ onAbrirDemo }: { onAbrirDemo?: () => void }) {
         const r = await cancelarDemoConRespuesta(slotId)
         toast(r.mensaje, { tone: r.ok ? 'ok' : 'bad' })
       } finally {
+        setConfirmarReset(false)
         setCancelandoDemo(false)
       }
     },
@@ -223,40 +228,72 @@ export function AutopilotView({ onAbrirDemo }: { onAbrirDemo?: () => void }) {
   const cerrarDialogo = useCallback(() => setDialogo(null), [])
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain min-[961px]:grid min-[961px]:h-full min-[961px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[961px]:grid-rows-[minmax(0,1fr)] min-[961px]:overflow-hidden">
-      <h1 className="sr-only">Escenario en vivo</h1>
-
-      {/* Plano principal. En escritorio, el escenario reserva el espacio inferior de la
-          isla de decisiones solo cuando existe al menos una decisión pendiente. */}
-      <div className={`flex min-w-0 flex-none flex-col bg-white max-[961px]:[&>.stage]:h-auto! max-[961px]:[&>.stage]:overflow-visible! min-[961px]:h-full min-[961px]:min-h-0 ${conDecision ? 'min-[961px]:pb-[96px]' : ''}`}>
-        <EloisaStage
-          filaEnFoco={filaEnFoco}
-          intento={intento}
-          eventos={eventos}
-          onLlamarFila={onLlamarFila}
-          onIniciarRonda={onIniciarRonda}
-          onAbrirDemo={onAbrirDemo}
-          onCancelarDemo={onCancelarDemo}
-          cancelandoDemo={cancelandoDemo}
-          pendientesCount={pendientesCount}
-        />
+    <div className="desk" data-decision={conDecision} data-detail={detalle}>
+      <header className="desk-head">
+        <h1>Agenda de pabellones</h1>
+        <div className="datenav" role="group" aria-label="Elegir fecha">
+          <button onClick={() => setFecha(addDays(fecha, -1))} aria-label="Día anterior">
+            <ChevronLeft size={17} aria-hidden />
+          </button>
+          <label className="datenav__label">
+            <CalendarDays size={16} aria-hidden />
+            <span>{fechaLarga(fecha)}</span>
+            <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} aria-label="Ir a una fecha" />
+          </label>
+          <button onClick={() => setFecha(addDays(fecha, 1))} aria-label="Día siguiente">
+            <ChevronRight size={17} aria-hidden />
+          </button>
+        </div>
+        <div className="desk-tools">
+          <button className="btn" onClick={() => setDialogo('importar')}>
+            <Upload size={16} aria-hidden />
+            Importar CSV
+          </button>
+          <button className="btn btn--primary" onClick={() => setDialogo('nueva')}>
+            <Plus size={18} aria-hidden />
+            Nueva cirugía
+          </button>
+        </div>
+      </header>
+      <div className="desk-body">
+        <PabellonesStrip key={fecha} fecha={fecha} filaActiva={focoId} onSelectFila={elegir} />
+        <div className="call-column">
+          <button
+            className="back-agenda"
+            onClick={() => {
+              setDetalle(false)
+              requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.slot-main[aria-current="true"]')?.focus())
+            }}
+          >
+            <ArrowLeft size={18} aria-hidden /> Volver a la agenda
+          </button>
+          <EloisaStage
+            filaEnFoco={filaEnFoco}
+            intento={intento}
+            eventos={eventos}
+            onLlamarFila={onLlamarFila}
+            onIniciarRonda={onIniciarRonda}
+            onAbrirDemo={onAbrirDemo}
+            onCancelarDemo={() => setConfirmarReset(true)}
+            cancelandoDemo={cancelandoDemo}
+            pendientesCount={pendientesCount}
+          />
+        </div>
       </div>
-
-      {/* Plano secundario. El relleno inferior reserva el lugar de la isla solo si hay decisión pendiente. */}
-      <div className={`flex min-w-0 flex-none flex-col border-t border-[#E3ECEC] bg-[#F7FAFA] min-[961px]:h-full min-[961px]:min-h-0 min-[961px]:border-t-0 min-[961px]:border-l ${conDecision ? 'pb-[152px] min-[961px]:pb-[96px]' : 'pb-4'}`}>
-        <PabellonesStrip
-          className="min-h-0 flex-1 max-[961px]:h-auto"
-          fecha={fecha}
-          filaActiva={focoId}
-          onSelectFila={elegir}
-          onNuevaCirugia={() => setDialogo('nueva')}
-          onImportarCsv={() => setDialogo('importar')}
-        />
-      </div>
-
+      {confirmarReset && (
+        <Confirm
+          title="¿Cancelar la demo y reiniciar los datos?"
+          confirm={cancelandoDemo ? 'Reiniciando…' : 'Cancelar demo'}
+          danger
+          onClose={() => setConfirmarReset(false)}
+          onConfirm={() => void onCancelarDemo(focoId)}
+        >
+          Se detendrán las llamadas de la demo y se perderán los cambios de esta sesión.
+        </Confirm>
+      )}
       <DecisionIsland onFocusFila={elegir} />
 
-      {dialogo === 'nueva' && <NuevaCirugiaDialog fecha={fecha} onClose={cerrarDialogo} onCreada={enfocar} />}
+      {dialogo === 'nueva' && <NuevaCirugiaDialog fecha={fecha} onClose={cerrarDialogo} onCreada={elegir} />}
       {dialogo === 'importar' && (
         <ImportDialog
           tipo="tabla"
@@ -365,7 +402,10 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
       }
       const [id] = r.ids
       const aviso = ORDEN_CAMPOS.map((c) => p[c]).find((x) => x?.nivel === 'aviso')
-      toast(`Cirugía de ${datos.paciente} agregada a las ${datos.hora} en ${datos.pabellon}.${aviso ? ` ${aviso.mensaje}` : ''}`, { tone: 'ok', ms: aviso ? 6000 : undefined })
+      toast(`Cirugía de ${datos.paciente} agregada a las ${datos.hora} en ${datos.pabellon}.${aviso ? ` ${aviso.mensaje}` : ''}`, {
+        tone: 'ok',
+        ms: aviso ? 6000 : undefined,
+      })
       onClose()
       if (id) onCreada(id)
     } finally {
@@ -373,7 +413,12 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
     }
   }
 
-  const campo = (c: Campo, label: string, control: (aria: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode, opts: { ancho?: boolean; ayuda?: string } = {}) => {
+  const campo = (
+    c: Campo,
+    label: string,
+    control: (aria: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode,
+    opts: { ancho?: boolean; ayuda?: string } = {},
+  ) => {
     const pr = problemas[c]
     const msgId = `${idDe(c)}-msg`
     return (
@@ -383,12 +428,12 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
         </label>
         {control({ id: idDe(c), 'aria-invalid': esError(pr) || undefined, 'aria-describedby': pr || opts.ayuda ? msgId : undefined })}
         {pr ? (
-          <span id={msgId} className={`text-[13px] leading-snug ${pr.nivel === 'error' ? 'text-[#C93B3B]' : 'text-[#92400E]'}`}>
+          <span id={msgId} className={`text-[13px] leading-snug ${pr.nivel === 'error' ? 'text-[#B42345]' : 'text-[#7A5506]'}`}>
             {pr.mensaje}
           </span>
         ) : (
           opts.ayuda && (
-            <span id={msgId} className="text-[13px] leading-snug text-[#4E6467]">
+            <span id={msgId} className="text-[13px] leading-snug text-[#5E544C]">
               {opts.ayuda}
             </span>
           )
@@ -416,10 +461,27 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
     >
       <form id={formId} className="form-grid" onSubmit={enviar} noValidate>
         {campo('hora', 'Hora', (a) => (
-          <input {...a} className="input tnum" inputMode="numeric" autoComplete="off" placeholder="08:30" value={b.hora} onChange={cambiar('hora')} data-autofocus />
+          <input
+            {...a}
+            className="input tnum"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="08:30"
+            value={b.hora}
+            onChange={cambiar('hora')}
+            data-autofocus
+          />
         ))}
         {campo('duracion', 'Duración (min)', (a) => (
-          <input {...a} className="input tnum" inputMode="numeric" autoComplete="off" placeholder="90" value={b.duracion} onChange={cambiar('duracion')} />
+          <input
+            {...a}
+            className="input tnum"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="90"
+            value={b.duracion}
+            onChange={cambiar('duracion')}
+          />
         ))}
         {campo('pabellon', 'Pabellón', (a) => (
           <select {...a} className="select" value={b.pabellon} onChange={cambiar('pabellon')}>
@@ -438,18 +500,40 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
         {campo(
           'paciente',
           'Paciente',
-          (a) => <input {...a} className="input" autoComplete="off" placeholder="Nombre y apellidos" value={b.paciente} onChange={cambiar('paciente')} />,
+          (a) => (
+            <input {...a} className="input" autoComplete="off" placeholder="Nombre y apellidos" value={b.paciente} onChange={cambiar('paciente')} />
+          ),
           { ancho: true },
         )}
         {campo('nacimiento', 'Nacimiento', (a) => (
-          <input {...a} className="input tnum" inputMode="numeric" autoComplete="off" placeholder="dd-mm-aaaa" value={b.nacimiento} onChange={cambiar('nacimiento')} />
+          <input
+            {...a}
+            className="input tnum"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="dd-mm-aaaa"
+            value={b.nacimiento}
+            onChange={cambiar('nacimiento')}
+          />
         ))}
         {/* El backend no guarda comuna; el nacimiento solo se usa para registrar al paciente. */}
-        {!conBackend && campo('comuna', 'Comuna', (a) => <input {...a} className="input" autoComplete="off" value={b.comuna} onChange={cambiar('comuna')} />)}
+        {!conBackend &&
+          campo('comuna', 'Comuna', (a) => <input {...a} className="input" autoComplete="off" value={b.comuna} onChange={cambiar('comuna')} />)}
         {campo(
           'telefono',
           'Teléfono móvil',
-          (a) => <input {...a} className="input tnum" type="tel" inputMode="tel" autoComplete="off" placeholder="+56 9 1234 5678" value={b.telefono} onChange={cambiar('telefono')} />,
+          (a) => (
+            <input
+              {...a}
+              className="input tnum"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              placeholder="+56 9 1234 5678"
+              value={b.telefono}
+              onChange={cambiar('telefono')}
+            />
+          ),
           {
             ancho: true,
             ayuda: conBackend
@@ -460,7 +544,9 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
         {campo(
           'indicaciones',
           'Indicaciones del guion',
-          (a) => <textarea {...a} className="textarea" rows={2} value={b.indicaciones} onChange={cambiar('indicaciones')} />,
+          (a) => (
+            <textarea {...a} className="textarea" rows={2} value={b.indicaciones} onChange={cambiar('indicaciones')} />
+          ),
           { ancho: true },
         )}
       </form>

@@ -5,14 +5,10 @@ import { actualizarConfig } from '../data/actions'
 import { bloqueDesdePabellon, normalizarTelefonoE164 } from '../data/apiMapper'
 import { apiGuardarVelocidadVoz, apiObtenerVelocidadVoz, type LabCandidato, type LabCupo } from '../data/backendBridge'
 import {
-  actualizarVisualDemo,
   guardarDemoConfig,
   intercambiarParticipantesDemo,
   restablecerDemoConfig,
   useDemoConfig,
-  type DemoVisualConfig,
-  type IntensidadOrbe,
-  type TemaOrbe,
 } from '../data/demoConfig'
 import { PABELLONES } from '../data/format'
 import { useStore, resetDemo } from '../data/store'
@@ -34,18 +30,6 @@ const PLAZOS = [
   { v: 5, label: '5 minutos' },
   { v: 30, label: '30 minutos' },
   { v: 120, label: '2 horas' },
-]
-
-const TEMAS_ORBE: { v: TemaOrbe; label: string }[] = [
-  { v: 'aqua', label: 'Aqua Splash' },
-  { v: 'cristal', label: 'Cristal clínico' },
-  { v: 'oceano', label: 'Océano profundo' },
-]
-
-const INTENSIDADES_ORBE: { v: IntensidadOrbe; label: string }[] = [
-  { v: 'calma', label: 'Calma' },
-  { v: 'normal', label: 'Normal' },
-  { v: 'alta', label: 'Alta' },
 ]
 
 const PRESETS_VELOCIDAD: { v: number; label: string }[] = [
@@ -77,7 +61,6 @@ export function ReglasDialog() {
   const [telInicial, setTelInicial] = useState(() => telefonoVisible(demo.cupo.paciente.telefonoE164))
   const [cand, setCand] = useState<LabCandidato>(demo.candidato)
   const [telReemplazo, setTelReemplazo] = useState(() => telefonoVisible(demo.candidato.persona.telefonoE164))
-  const [visual, setVisual] = useState<DemoVisualConfig>(demo.visual)
   const [errorDemo, setErrorDemo] = useState<string | null>(null)
 
   const [velocidadVoz, setVelocidadVoz] = useState(1.08)
@@ -120,11 +103,6 @@ export function ReglasDialog() {
   const cambiarReemplazo = (patch: Partial<LabCandidato['persona']>) => {
     setCand((prev) => ({ ...prev, persona: { ...prev.persona, ...patch } }))
     if (errorDemo) setErrorDemo(null)
-  }
-
-  const cambiarVisual = (patch: Partial<DemoVisualConfig>) => {
-    setVisual((prev) => ({ ...prev, ...patch }))
-    actualizarVisualDemo(patch)
   }
 
   const guardarDemo = async (e?: FormEvent) => {
@@ -178,7 +156,7 @@ export function ReglasDialog() {
       return
     }
 
-    guardarDemoConfig({ cupo: cupoLimpio, candidato: candLimpio, visual })
+    guardarDemoConfig({ cupo: cupoLimpio, candidato: candLimpio })
 
     if (vozDisponible && velocidadInicial !== null && Math.abs(velocidadVoz - velocidadInicial) >= 0.005) {
       setGuardandoVoz(true)
@@ -224,7 +202,6 @@ export function ReglasDialog() {
     setTelInicial(telefonoVisible(def.cupo.paciente.telefonoE164))
     setCand(def.candidato)
     setTelReemplazo(telefonoVisible(def.candidato.persona.telefonoE164))
-    setVisual(def.visual)
     setErrorDemo(null)
     toast('Valores por defecto de la demo restablecidos.', { tone: 'ok' })
   }
@@ -232,7 +209,7 @@ export function ReglasDialog() {
   return (
     <Dialog
       title="Configuración"
-      sub={pestana === 'demo' ? 'Edita el escenario en vivo, la visualización del orbe 3D o las reglas de llamadas.' : 'Se aplican desde el próximo intento.'}
+      sub={pestana === 'demo' ? 'Edita el escenario en vivo, la voz de Eloísa o las reglas de llamadas.' : 'Se aplican desde el próximo intento.'}
       onClose={close}
       width={680}
       foot={
@@ -253,11 +230,11 @@ export function ReglasDialog() {
         )
       }
     >
-      <div className="seg self-start" role="tablist" aria-label="Secciones de configuración">
-        <button type="button" role="tab" aria-selected={pestana === 'demo'} aria-pressed={pestana === 'demo'} onClick={() => setPestana('demo')}>
+      <div className="seg self-start" role="group" aria-label="Secciones de configuración">
+        <button type="button" aria-pressed={pestana === 'demo'} onClick={() => setPestana('demo')}>
           Datos de la demo
         </button>
-        <button type="button" role="tab" aria-selected={pestana === 'reglas'} aria-pressed={pestana === 'reglas'} onClick={() => setPestana('reglas')}>
+        <button type="button" aria-pressed={pestana === 'reglas'} onClick={() => setPestana('reglas')}>
           Reglas de llamadas
         </button>
       </div>
@@ -276,13 +253,13 @@ export function ReglasDialog() {
           </div>
 
           {errorDemo && (
-            <p role="alert" className="m-0 rounded-[8px] bg-[#FDF2F2] px-3 py-2 text-[13px] leading-snug text-[#C93B3B]">
+            <p role="alert" className="m-0 rounded-[8px] bg-[#FCF0F3] px-3 py-2 text-[13px] leading-snug text-[#B42345]">
               {errorDemo}
             </p>
           )}
 
-          <section className="flex flex-col gap-3 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3.5" aria-labelledby="demo-p1">
-            <h3 id="demo-p1" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
+          <section className="flex flex-col gap-3 border-0 border-t border-solid border-[#ECE5DD] pt-4" aria-labelledby="demo-p1">
+            <h3 id="demo-p1" className="m-0 text-[16px] font-semibold text-[#221C18]">
               1 · Paciente inicial y cupo en riesgo
             </h3>
             <div className="form-grid">
@@ -363,12 +340,12 @@ export function ReglasDialog() {
             </label>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3.5" aria-labelledby="demo-p2">
+          <section className="flex flex-col gap-3 border-0 border-t border-solid border-[#ECE5DD] pt-4" aria-labelledby="demo-p2">
             <div>
-              <h3 id="demo-p2" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
+              <h3 id="demo-p2" className="m-0 text-[16px] font-semibold text-[#221C18]">
                 2 · Reemplazo preparado (100% compatible)
               </h3>
-              <p className="m-0 mt-0.5 text-[12px] text-[#566B6E]">
+              <p className="m-0 mt-0.5 text-[12px] text-[#6B6158]">
                 Se mantiene compatible automáticamente con {cupo.pabellon} ({cupo.bloque}), {cupo.duracion} min y prioridad 1.
               </p>
             </div>
@@ -408,45 +385,23 @@ export function ReglasDialog() {
             </div>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3.5" aria-labelledby="demo-p3">
+          <section className="flex flex-col gap-3 border-0 border-t border-solid border-[#ECE5DD] pt-4" aria-labelledby="demo-p3">
             <div>
-              <h3 id="demo-p3" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
-                3 · Orbe 3D y voz de Eloísa
+              <h3 id="demo-p3" className="m-0 text-[16px] font-semibold text-[#221C18]">
+                3 · Voz de Eloísa
               </h3>
-              <p className="m-0 mt-0.5 text-[12px] text-[#566B6E]">
-                Ajusta el escenario en tiempo real y el ritmo con que Eloísa habla en las llamadas.
+              <p className="m-0 mt-0.5 text-[12px] text-[#6B6158]">
+                Ajusta el ritmo con que Eloísa habla en las llamadas.
               </p>
             </div>
-            <div className="form-grid">
-              <label className="field">
-                <span className="field__label">Paleta del orbe 3D</span>
-                <select className="select" value={visual.temaOrbe} onChange={(e) => cambiarVisual({ temaOrbe: e.target.value as TemaOrbe })}>
-                  {TEMAS_ORBE.map((t) => (
-                    <option key={t.v} value={t.v}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span className="field__label">Intensidad 3D</span>
-                <select className="select" value={visual.intensidadOrbe} onChange={(e) => cambiarVisual({ intensidadOrbe: e.target.value as IntensidadOrbe })}>
-                  {INTENSIDADES_ORBE.map((i) => (
-                    <option key={i.v} value={i.v}>
-                      {i.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
 
-            <div className="flex flex-col gap-2 border-0 border-t border-[#E3ECEC] pt-3">
+            <div className="flex flex-col gap-2 border-0 border-t border-[#ECE5DD] pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0F1B1C]">
-                  <Gauge size={14} className="text-[#116469]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#221C18]">
+                  <Gauge size={14} className="text-[#B0502C]" aria-hidden="true" />
                   Velocidad de voz en llamadas
                 </span>
-                <span className="rounded-full border border-[#BCE5E7] bg-[#E6F6F7] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#116469] tabular-nums">
+                <span className="rounded-full border border-[#F0C3A9] bg-[#FBEDE4] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#B0502C] tabular-nums">
                   {cargandoVoz ? 'Cargando…' : `${velocidadVoz.toFixed(2)}× · ${etiquetaVelocidad(velocidadVoz)}`}
                 </span>
               </div>
@@ -460,7 +415,7 @@ export function ReglasDialog() {
                 value={velocidadVoz}
                 disabled={!vozDisponible || cargandoVoz || guardandoVoz}
                 onChange={(e) => setVelocidadVoz(Number(e.target.value))}
-                className="h-2 w-full cursor-pointer accent-[#116469] disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-2 w-full cursor-pointer accent-[#B0502C] disabled:cursor-not-allowed disabled:opacity-50"
               />
 
               <div className="flex flex-wrap gap-1.5">
@@ -473,7 +428,7 @@ export function ReglasDialog() {
                       disabled={!vozDisponible || cargandoVoz || guardandoVoz}
                       onClick={() => setVelocidadVoz(p.v)}
                       className={`h-7 cursor-pointer rounded-[7px] border px-2 text-[12px] font-medium transition-[background-color,border-color,color] duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
-                        activo ? 'border-[#116469] bg-[#E6F6F7] text-[#116469]' : 'border-[#D5E0E1] bg-white text-[#4E6467] hover:border-[#85CED1] hover:text-[#0F1B1C]'
+                        activo ? 'border-[#B0502C] bg-[#FBEDE4] text-[#B0502C]' : 'border-[#DDD4CA] bg-white text-[#5E544C] hover:border-[#D97757] hover:text-[#221C18]'
                       }`}
                     >
                       {p.label}

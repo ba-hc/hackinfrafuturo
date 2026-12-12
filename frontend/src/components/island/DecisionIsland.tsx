@@ -19,7 +19,7 @@ import { aprobarReemplazo, compatibilidadCandidato, mantenerOriginal, ofrecerRes
 import { diaSemana, plural, relativoDia } from '../../data/format'
 import { useToast } from '../ui'
 import { cn } from '../../lib/utils'
-import { EASE_OUT, pabCorto, reemplazoVigente } from '../pabellones/BoardingPassCard'
+import { EASE_OUT, pabCorto, reemplazoVigente } from '../pabellones/AgendaRow'
 
 // Barra flotante única con la decisión humana pendiente más importante.
 // Eloísa llama, escucha y registra; aprobar, mantener o suspender lo decide
@@ -120,14 +120,14 @@ const ETIQUETA_ALERTA: Record<TipoAlerta, string> = {
   original_reaparece: 'Original reaparece',
 }
 
-type TonoIcono = 'teal' | 'ambar' | 'rojo' | 'neutro'
+type TonoIcono = 'marca' | 'ocre' | 'carmin' | 'neutro'
 
-// Íconos de riesgo en #D97706 (el texto de riesgo va en #92400E/#B45309); siempre junto al título que lo dice.
+// Íconos de riesgo en #A87C00 (el texto de riesgo va en #7A5506/#86600A); siempre junto al título que lo dice.
 const TONO_ICONO: Record<TonoIcono, string> = {
-  teal: 'bg-[#E6F6F7] text-[#116469]',
-  ambar: 'bg-[#FEF3C7] text-[#D97706]',
-  rojo: 'bg-[#FDF2F2] text-[#C93B3B]',
-  neutro: 'bg-[#EEF2F5] text-[#475569]',
+  marca: 'bg-[#FBEDE4] text-[#B0502C]',
+  ocre: 'bg-[#FCF4D4] text-[#A87C00]',
+  carmin: 'bg-[#FCF0F3] text-[#B42345]',
+  neutro: 'bg-[#F1EDE8] text-[#5A534C]',
 }
 
 function motivoCorto(motivo: string): string {
@@ -155,11 +155,11 @@ function vistaDe(d: Decision): Vista {
     case 'reemplazo':
       return {
         icon: ArrowRightLeft,
-        tono: 'teal',
+        tono: 'marca',
         titulo: (
           <>
             {pab} en riesgo · {d.condicion ? 'Reemplazo con condición' : 'Reemplazo listo'}: <strong className="font-semibold">{d.elegido.nombre}</strong>{' '}
-            <span className="text-[#116469]">({d.pct}% compatible)</span>
+            <span className="text-[#B0502C]">({d.pct}% compatible)</span>
           </>
         ),
         detalle: d.condicion
@@ -171,18 +171,18 @@ function vistaDe(d: Decision): Vista {
     case 'sin_disponibles':
       return {
         icon: AlertTriangle,
-        tono: 'ambar',
+        tono: 'ocre',
         titulo: `${pab} en riesgo · Sin reemplazo disponible`,
         detalle: `${cuando} · ${d.puedeSondear ? 'Quedan compatibles que no contestaron' : 'Ningún compatible pudo tomar el cupo'}`,
       }
     case 'reserva':
       return {
         icon: Users,
-        tono: 'ambar',
+        tono: 'ocre',
         titulo: (
           <>
             {pab} · Sin suplentes · Reserva: <strong className="font-semibold">{d.reserva.nombre}</strong>{' '}
-            <span className="text-[#116469]">({d.pct}% compatible)</span>
+            <span className="text-[#B0502C]">({d.pct}% compatible)</span>
           </>
         ),
         detalle: `${cuando} · Coordinación decide si usa la reserva compatible`,
@@ -190,7 +190,7 @@ function vistaDe(d: Decision): Vista {
     case 'alerta':
       return {
         icon: ICONO_ALERTA[d.a.tipo],
-        tono: d.a.tipo === 'riesgo_grave' ? 'rojo' : d.a.tipo === 'incierto' ? 'neutro' : 'ambar',
+        tono: d.a.tipo === 'riesgo_grave' ? 'carmin' : d.a.tipo === 'incierto' ? 'neutro' : 'ocre',
         titulo: `${pab} · ${motivoCorto(d.a.motivo)}`,
         detalle: `${cuando} · ${d.f.paciente} · ${d.a.prioridad === 'urgente' ? 'Urgente' : ETIQUETA_ALERTA[d.a.tipo]}`,
       }
@@ -198,14 +198,14 @@ function vistaDe(d: Decision): Vista {
 }
 
 const botonPrimario =
-  'inline-flex h-9 shrink-0 items-center justify-center rounded-full border-0 bg-[#116469] px-4 text-[15px]! font-medium! whitespace-nowrap text-[#F7FAFA]! transition-[background-color,translate] duration-150 hover:bg-[#0D5256] active:translate-y-px'
+  'inline-flex h-9 shrink-0 items-center justify-center rounded-[8px] border-0 bg-[#B0502C] px-4 text-[15px]! font-medium! whitespace-nowrap text-[#FFFBF7]! transition-[background-color,translate] duration-150 hover:bg-[#8F3F21] active:translate-y-px'
 
-// Hover del secundario igual que .btn legacy: borde #7D8F91 sobre el lienzo.
+// Hover del secundario igual que .btn legacy: borde #9A8F85 sobre el lienzo.
 const botonSecundario =
-  'inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[#C5D5D7] bg-white px-3.5 text-[15px]! font-medium! whitespace-nowrap text-[#0F1B1C]! transition-[background-color,border-color,translate] duration-150 hover:border-[#7D8F91] hover:bg-[#F7FAFA] active:translate-y-px'
+  'inline-flex h-9 shrink-0 items-center justify-center rounded-[8px] border border-[#D6CCC1] bg-white px-3.5 text-[15px]! font-medium! whitespace-nowrap text-[#221C18]! transition-[background-color,border-color,translate] duration-150 hover:border-[#9A8F85] hover:bg-[#F7F6F4] active:translate-y-px'
 
 const botonPaginador =
-  'inline-flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#4E6467]! transition-[background-color,color] duration-150 hover:bg-[#EEF4F4] hover:text-[#0F1B1C]! disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
+  'inline-flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5E544C]! transition-[background-color,color] duration-150 hover:bg-[#F1EFEC] hover:text-[#221C18]! disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
 
 /** Resorte corto con muy poco rebote: la isla entra y cambia de tamaño viva, sin distraer.
  *  La salida no rebota: ease-out rápido. */
@@ -298,8 +298,8 @@ export function DecisionIsland({ onFocusFila }: DecisionIslandProps) {
 
   const texto = actual && vista && (
     <>
-      <span className="line-clamp-2 text-[15px] leading-snug font-medium text-[#0F1B1C] [text-wrap:pretty]">{vista.titulo}</span>
-      <span className="truncate text-[13px] leading-snug text-[#4E6467]">{vista.detalle}</span>
+      <span className="line-clamp-2 text-[15px] leading-snug font-medium text-[#221C18] [text-wrap:pretty]">{vista.titulo}</span>
+      <span className="truncate text-[13px] leading-snug text-[#5E544C]">{vista.detalle}</span>
     </>
   )
 
@@ -308,7 +308,7 @@ export function DecisionIsland({ onFocusFila }: DecisionIslandProps) {
       <p className="sr-only" aria-live="polite">
         {n ? plural(n, 'decisión pendiente', 'decisiones pendientes') : ''}
       </p>
-      <div className="pointer-events-none fixed bottom-5 left-1/2 z-40 w-max max-w-[min(760px,calc(100vw-24px))] -translate-x-1/2">
+      <div className="decision-dock">
         <AnimatePresence>
           {actual && vista && botones && Icono && (
             <motion.section
@@ -328,8 +328,8 @@ export function DecisionIsland({ onFocusFila }: DecisionIslandProps) {
                   ? { duration: 0.16, ease: EASE_OUT }
                   : { default: RESORTE, layout: RESORTE, opacity: { duration: 0.22, ease: EASE_OUT }, filter: { duration: 0.24, ease: EASE_OUT } }
               }
-              style={{ borderRadius: 28 }}
-              className="pointer-events-auto relative overflow-hidden border border-[#116469] bg-[rgba(255,255,255,0.84)] shadow-[0_16px_40px_-24px_rgba(14,26,28,0.28)] backdrop-blur-[14px]"
+              style={{ borderRadius: 12 }}
+              className="relative overflow-hidden"
             >
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.div
@@ -350,7 +350,7 @@ export function DecisionIsland({ onFocusFila }: DecisionIslandProps) {
                     <button
                       type="button"
                       onClick={() => onFocusFila(actual.f.id)}
-                      title="Ver en el escenario de Eloísa"
+                      title="Revisar la llamada de Eloísa"
                       className="flex min-w-0 flex-[1_1_260px] cursor-pointer flex-col items-start gap-0.5 rounded-[12px] border-0 bg-transparent p-0 text-left"
                     >
                       {texto}
@@ -372,11 +372,11 @@ export function DecisionIsland({ onFocusFila }: DecisionIslandProps) {
                     )}
 
                     {n > 1 && (
-                      <div role="group" aria-label="Decisiones pendientes" className="ml-1 flex items-center border-l border-[#E3ECEC] pl-1.5">
+                      <div role="group" aria-label="Decisiones pendientes" className="ml-1 flex items-center border-l border-[#ECE5DD] pl-1.5">
                         <button type="button" className={botonPaginador} aria-label="Decisión anterior" onClick={() => ir(-1)}>
                           <ChevronLeft size={16} aria-hidden />
                         </button>
-                        <span className="min-w-[2.5ch] text-center font-mono text-[12px] text-[#4E6467] tabular-nums">
+                        <span className="min-w-[2.5ch] text-center font-mono text-[12px] text-[#5E544C] tabular-nums">
                           {Math.min(idx, n - 1) + 1}/{n}
                         </span>
                         <button type="button" className={botonPaginador} aria-label="Decisión siguiente" onClick={() => ir(1)}>

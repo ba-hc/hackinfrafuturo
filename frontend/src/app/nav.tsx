@@ -4,8 +4,7 @@ import { nextWorkday } from '../data/format'
 import { getState } from '../data/store'
 
 /**
- * El tablero es el escenario en vivo (Eloísa + pabellones). La tabla editable,
- * los preparados y la jornada son herramientas secundarias del menú.
+ * El tablero reúne agenda y llamadas. Las vistas comparten la fecha y el cupo activo.
  */
 export type Vista = 'tablero' | 'tabla_completa' | 'preparados' | 'jornada'
 
@@ -66,9 +65,9 @@ function leerHash(): { vista: Vista; panelTab?: PanelTab } {
       return { vista: 'jornada' }
     case 'alertas':
     case 'decisiones':
-      return { vista: 'tablero', panelTab: 'decisiones' }
+      return { vista: 'tabla_completa', panelTab: 'decisiones' }
     case 'reemplazos':
-      return { vista: 'tablero', panelTab: 'reemplazos' }
+      return { vista: 'tabla_completa', panelTab: 'reemplazos' }
     default:
       return { vista: 'tablero' }
   }
@@ -118,7 +117,7 @@ export function NavProvider({ children }: { children: ReactNode }) {
     const on = () => {
       const h = leerHash()
       const aplicar = () => {
-        if (h.panelTab) setPanelTab(h.panelTab)
+        if (h.panelTab) {setPanelTab(h.panelTab);setMovilVista('panel')}
         setVista(h.vista)
       }
       if (h.vista !== vistaRef.current) conTransicion(aplicar)

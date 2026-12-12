@@ -124,7 +124,7 @@ export function columnasTabla(semana: boolean, acc: AccionesFila, mostrarMas = f
       parse: opcion<Fila>('pabellon', PABELLONES, 'pabellón'),
       hint: 'Escribe 1, 2, 3, 4 o CMA',
     },
-    { key: 'especialidad', title: 'Especialidad', width: 134, options: ESPECIALIDADES, get: (f) => f.especialidad, parse: opcion<Fila>('especialidad', ESPECIALIDADES, 'especialidad'), hint: 'Escribe las primeras letras' },
+    { key: 'especialidad', title: 'Especialidad', width: 168, options: ESPECIALIDADES, get: (f) => f.especialidad, parse: opcion<Fila>('especialidad', ESPECIALIDADES, 'especialidad'), hint: 'Escribe las primeras letras' },
   )
   if (mostrarMas)
     cols.push({ key: 'duracion', title: 'Duración', width: 76, align: 'right', mono: true, get: (f) => (f.duracion != null ? String(f.duracion) : ''), display: (f) => (f.duracion != null ? <span className="scell__text tnum">{f.duracion} <span className="muted">min</span></span> : ''), parse: duracion<Fila>('duracion'), hint: 'Minutos, por ejemplo 90', sortValue: (f) => f.duracion ?? 0 })
@@ -147,7 +147,7 @@ export function columnasTabla(semana: boolean, acc: AccionesFila, mostrarMas = f
         </span>
       ),
     },
-    { key: 'telefono', title: 'Teléfono', width: 138, mono: true, get: (f) => f.telefono, parse: telefono<Fila>('telefono'), hint: 'Teléfono de prueba: +56 9 0000 0000' },
+    { key: 'telefono', title: 'Teléfono', width: 158, mono: true, get: (f) => f.telefono, parse: telefono<Fila>('telefono'), hint: 'Teléfono de prueba: +56 9 0000 0000' },
     {
       key: 'estado',
       title: 'Estado',

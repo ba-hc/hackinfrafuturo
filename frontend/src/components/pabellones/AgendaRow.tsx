@@ -13,10 +13,9 @@ import {
   Clock,
   Phone,
   PhoneMissed,
-  Repeat2,
   RotateCw,
   ShieldAlert,
-  ShieldCheck,
+  ChevronRight,
   XCircle,
   type LucideIcon,
 } from 'lucide-react'
@@ -26,10 +25,6 @@ import { compatibilidadCandidato, sondear } from '../../data/sim'
 import { duracionTexto, horaDe, nombreCorto, plural } from '../../data/format'
 import { useToast } from '../ui'
 import { cn } from '../../lib/utils'
-
-// Tarjeta de un cupo quirúrgico con forma de boarding pass: talón con la hora,
-// perforación y cuerpo con paciente y estado. Si el cupo entra en riesgo, la
-// tarjeta pasa a ámbar y despliega debajo el reemplazo compatible en vivo.
 
 /** Curva de salida del sistema (DESIGN.md · motion.ease). */
 export const EASE_OUT = [0.22, 1, 0.36, 1] as const
@@ -72,72 +67,13 @@ export function cupoProtegido(f: Fila): CupoProtegido | null {
 
 type Tono = 'neutro' | 'ok' | 'llamada' | 'riesgo' | 'grave'
 
-interface ClasesTono {
-  card: string
-  notch: string
-  /** Color (currentColor) de los puntos de la perforación. */
-  perf: string
-  stub: string
-  /** Texto secundario del talón, teñido del tono de su fondo. */
-  stubText: string
-  chip: string
-  bloque: string
-}
-
-// Clases completas y estáticas para que Tailwind las detecte.
-// `bloque` es solo el color de la línea de corte: el reemplazo vive en la misma
-// superficie blanca de la tarjeta, sin un segundo fondo (nada de tarjeta en tarjeta).
-const TONO: Record<Tono, ClasesTono> = {
-  neutro: {
-    card: 'border-[#E3ECEC]',
-    notch: 'border-[#E3ECEC]',
-    perf: 'text-[#C5D5D7]',
-    stub: 'bg-transparent',
-    stubText: 'text-[#4E6467]',
-    chip: 'bg-[#EEF2F5] text-[#475569]',
-    bloque: 'border-[#C5D5D7]',
-  },
-  ok: {
-    card: 'border-[#E3ECEC]',
-    notch: 'border-[#E3ECEC]',
-    perf: 'text-[#C5D5D7]',
-    stub: 'bg-transparent',
-    stubText: 'text-[#4E6467]',
-    chip: 'bg-[#E6F6F7] text-[#116469]',
-    bloque: 'border-[#C5D5D7]',
-  },
-  // Aqua solo como borde vivo; el texto sigue en teal #116469.
-  llamada: {
-    card: 'border-[#116469]',
-    notch: 'border-[#116469]',
-    perf: 'text-[#85CED1]',
-    stub: 'bg-transparent',
-    stubText: 'text-[#4E6467]',
-    chip: 'bg-white text-[#116469] shadow-[inset_0_0_0_1px_#116469]',
-    bloque: 'border-[#85CED1]',
-  },
-  // #D97706 para bordes e íconos; el texto usa #B45309 (4,5:1 sobre #FEF3C7, 13px/500)
-  // y el talón ámbar lleva su secundario en #92400E (6,4:1).
-  riesgo: {
-    card: 'border-[#D97706]',
-    notch: 'border-[#D97706]',
-    perf: 'text-[#D97706]',
-    stub: 'bg-[#FEF3C7]',
-    stubText: 'text-[#92400E]',
-    chip: 'bg-[#FEF3C7] text-[#B45309] [&_svg]:text-[#D97706]',
-    bloque: 'border-[#D97706]',
-  },
-  // Talón rosado: secundario en #B42318 (6,0:1 sobre #FDF2F2).
-  grave: {
-    card: 'border-[#C93B3B]',
-    notch: 'border-[#C93B3B]',
-    perf: 'text-[#C93B3B]',
-    stub: 'bg-[#FDF2F2]',
-    stubText: 'text-[#B42318]',
-    chip: 'bg-[#FDF2F2] text-[#C93B3B]',
-    bloque: 'border-[#C93B3B]',
-  },
-}
+const TONO = {
+  neutro: { chip: 'text-[#5A534C]', bloque: 'border-[#D6CCC1]' },
+  ok: { chip: 'bg-[#EAF3EE] text-[#2F6B4E]', bloque: 'border-[#BFDCCB]' },
+  llamada: { chip: 'bg-white text-[#B0502C] border border-[#D97757]', bloque: 'border-[#D97757]' },
+  riesgo: { chip: 'bg-[#FCF4D4] text-[#7A5506]', bloque: 'border-[#A87C00]' },
+  grave: { chip: 'bg-[#FCF0F3] text-[#B42345]', bloque: 'border-[#B42345]' },
+} satisfies Record<Tono, { chip: string; bloque: string }>
 
 const icono = (I: LucideIcon) => <I size={14} strokeWidth={2} aria-hidden />
 
@@ -210,19 +146,16 @@ const ORDEN_SONDEO: Record<RespuestaSondeo, number> = {
 }
 
 const SONDEO_UI: Record<RespuestaSondeo, { label: string; clase: string; icon: ReactNode }> = {
-  pendiente: { label: 'Por sondear', clase: 'bg-[#EEF2F5] text-[#475569]', icon: icono(Clock) },
+  pendiente: { label: 'Por sondear', clase: 'bg-[#F1EDE8] text-[#5A534C]', icon: icono(Clock) },
   llamando: { label: 'Sondeando…', clase: 'bg-[#EEF1FB] text-[#3B5CCC]', icon: pulso },
-  disponible: { label: 'Disponible', clase: 'bg-[#E6F6F7] text-[#116469]', icon: icono(CheckCircle2) },
-  condicion: { label: 'Condición', clase: 'bg-[#FEF3C7] text-[#B45309] [&_svg]:text-[#D97706]', icon: icono(CircleHelp) },
-  no_disponible: { label: 'No disponible', clase: 'bg-[#FDF2F2] text-[#C93B3B]', icon: icono(XCircle) },
-  sin_contacto: { label: 'Sin contacto', clase: 'bg-[#EEF2F5] text-[#475569]', icon: icono(PhoneMissed) },
+  disponible: { label: 'Disponible', clase: 'bg-[#EAF3EE] text-[#2F6B4E]', icon: icono(CheckCircle2) },
+  condicion: { label: 'Condición', clase: 'bg-[#FCF4D4] text-[#86600A] [&_svg]:text-[#A87C00]', icon: icono(CircleHelp) },
+  no_disponible: { label: 'No disponible', clase: 'bg-[#FCF0F3] text-[#B42345]', icon: icono(XCircle) },
+  sin_contacto: { label: 'Sin contacto', clase: 'bg-[#F1EDE8] text-[#5A534C]', icon: icono(PhoneMissed) },
 }
 
 /** El compatible que más avanza el caso: disponible, luego en llamada, con condición y por sondear. */
-export function candidatoDestacado(
-  elegibles: Candidato[],
-  r: Reemplazo | undefined,
-): { c: Candidato; respuesta: RespuestaSondeo } | null {
+export function candidatoDestacado(elegibles: Candidato[], r: Reemplazo | undefined): { c: Candidato; respuesta: RespuestaSondeo } | null {
   let mejor: { c: Candidato; respuesta: RespuestaSondeo } | null = null
   for (const c of elegibles) {
     const respuesta = r?.respuestas[c.id] ?? 'pendiente'
@@ -232,10 +165,10 @@ export function candidatoDestacado(
 }
 
 const botonSecundario =
-  'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] border border-[#C5D5D7] bg-white px-2.5 text-[13px]! font-medium! leading-none! text-[#116469]! transition-[background-color,border-color,translate] duration-150 hover:border-[#116469] hover:bg-[#E6F6F7] active:translate-y-px disabled:cursor-default disabled:opacity-60'
+  'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] border border-[#D6CCC1] bg-white px-2.5 text-[13px]! font-medium! leading-none! text-[#B0502C]! transition-[background-color,border-color,translate] duration-150 hover:border-[#B0502C] hover:bg-[#FBEDE4] active:translate-y-px disabled:cursor-default disabled:opacity-60'
 
 const enlace =
-  'inline-flex items-center gap-1 rounded-[4px] border-0 bg-transparent p-0 text-[13px]! font-medium! leading-none! text-[#116469]! underline-offset-[3px] hover:underline'
+  'inline-flex items-center gap-1 rounded-[4px] border-0 bg-transparent p-0 text-[13px]! font-medium! leading-none! text-[#B0502C]! underline-offset-[3px] hover:underline'
 
 function BloqueReemplazo({ f, s, tono }: { f: Fila; s: Estado; tono: Tono }) {
   const toast = useToast()
@@ -269,7 +202,7 @@ function BloqueReemplazo({ f, s, tono }: { f: Fila; s: Estado; tono: Tono }) {
     principal = reserva.length ? `Reserva compatible: ${reserva[0].nombre}` : 'Sin reserva compatible'
     detalle = 'Coordinación decide si usa la reserva.'
     chip = (
-      <Chip clase="bg-[#EEF2F5] text-[#475569]" icon={icono(CircleDashed)}>
+      <Chip clase="bg-[#F1EDE8] text-[#5A534C]" icon={icono(CircleDashed)}>
         Agotado
       </Chip>
     )
@@ -286,7 +219,7 @@ function BloqueReemplazo({ f, s, tono }: { f: Fila; s: Estado; tono: Tono }) {
       ) : (
         <>
           {destacado.c.nombre}
-          <span className="font-normal text-[#116469]"> · {compatibilidadCandidato(f, destacado.c, s).porcentaje}% compatible</span>
+          <span className="font-normal text-[#B0502C]"> · {compatibilidadCandidato(f, destacado.c, s).porcentaje}% compatible</span>
         </>
       )
       if (destacado.respuesta === 'condicion') detalle = r?.condiciones[destacado.c.id] ?? null
@@ -326,9 +259,14 @@ function BloqueReemplazo({ f, s, tono }: { f: Fila; s: Estado; tono: Tono }) {
   }
 
   return (
-    <div className={cn('flex flex-col gap-2 rounded-b-[11px] border-t border-dashed px-4 pt-3 pb-3 transition-[border-color] duration-300 ease-eloisa', TONO[tono].bloque)}>
+    <div
+      className={cn(
+        'flex flex-col gap-2 border-0 border-t border-dashed px-4 pt-3 pb-3 transition-[border-color] duration-300 ease-eloisa',
+        TONO[tono].bloque,
+      )}
+    >
       <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#4E6467]">
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#5E544C]">
           <ArrowRightLeft size={14} aria-hidden />
           {etiqueta}
         </span>
@@ -336,14 +274,20 @@ function BloqueReemplazo({ f, s, tono }: { f: Fila; s: Estado; tono: Tono }) {
       </div>
 
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[15px] font-medium leading-snug text-[#0F1B1C] [overflow-wrap:anywhere]">{principal}</span>
-        {detalle && <span className="text-[13px] leading-snug text-[#4E6467]">{detalle}</span>}
+        <span className="text-[15px] font-medium leading-snug text-[#221C18] [overflow-wrap:anywhere]">{principal}</span>
+        {detalle && <span className="text-[13px] leading-snug text-[#5E544C]">{detalle}</span>}
       </div>
 
       {(descartados.length > 0 || quedanPorConsultar) && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {descartados.length > 0 ? (
-            <button type="button" className={enlace} aria-expanded={verDescartados} aria-controls={listaId} onClick={() => setVerDescartados((v) => !v)}>
+            <button
+              type="button"
+              className={enlace}
+              aria-expanded={verDescartados}
+              aria-controls={listaId}
+              onClick={() => setVerDescartados((v) => !v)}
+            >
               {verDescartados ? 'Ocultar descartados' : `Ver descartados (${descartados.length})`}
               <ChevronDown size={14} aria-hidden className={cn('transition-transform duration-200 ease-eloisa', verDescartados && 'rotate-180')} />
             </button>
@@ -369,11 +313,11 @@ function BloqueReemplazo({ f, s, tono }: { f: Fila; s: Estado; tono: Tono }) {
             transition={{ duration: 0.22, ease: EASE_OUT }}
             className="overflow-hidden"
           >
-            <ul id={listaId} className="m-0 flex list-none flex-col gap-1.5 border-t border-[#E3ECEC] p-0 pt-2" aria-label="Candidatos descartados">
+            <ul id={listaId} className="m-0 flex list-none flex-col gap-1.5 border-t border-[#ECE5DD] p-0 pt-2" aria-label="Candidatos descartados">
               {descartados.map((d) => (
                 <li key={d.candidato.id} className="flex flex-col text-[13px] leading-snug">
-                  <span className="font-medium text-[#0F1B1C]">{nombreCorto(d.candidato.nombre)}</span>
-                  <span className="text-[#4E6467]">{d.motivo}</span>
+                  <span className="font-medium text-[#221C18]">{nombreCorto(d.candidato.nombre)}</span>
+                  <span className="text-[#5E544C]">{d.motivo}</span>
                 </li>
               ))}
             </ul>
@@ -384,59 +328,7 @@ function BloqueReemplazo({ f, s, tono }: { f: Fila; s: Estado; tono: Tono }) {
   )
 }
 
-// ---------- Tarjeta ----------
-
-export const ANCHO_TALON = 'w-[88px]'
-
-/**
- * Perforación del boarding pass: puntos finos (2px cada 5px) entre dos muescas
- * que muerden el borde. `notch` es el color del borde de las muescas y `perf`
- * el color (currentColor) de los puntos; ambos se funden al cambiar de tono.
- */
-export function Perforacion({ notch, perf }: { notch: string; perf: string }) {
-  const muesca = 'absolute left-0 z-[1] size-4 -translate-x-1/2 rounded-full border bg-[var(--bp-ground,#F7FAFA)] transition-[border-color] duration-300 ease-eloisa'
-  return (
-    <span aria-hidden="true" className="relative w-0 shrink-0">
-      <span className={cn(muesca, notch, 'top-[-9px] [clip-path:inset(8px_0_0_0)]')} />
-      <span
-        className={cn(
-          'absolute inset-y-[13px] left-0 w-px bg-[repeating-linear-gradient(to_bottom,currentColor_0_2px,transparent_2px_5px)] transition-[color] duration-300 ease-eloisa',
-          perf,
-        )}
-      />
-      <span className={cn(muesca, notch, 'bottom-[-9px] [clip-path:inset(0_0_8px_0)]')} />
-    </span>
-  )
-}
-
-/** Contexto de producción del cupo: una línea discreta, no otro chip. */
-function ContextoProtegido({ p }: { p: CupoProtegido }) {
-  // Duración en IBM Plex Mono a 12px: ópticamente igual al Outfit de 13px que la rodea.
-  const n = p.minutos != null ? <span className="font-mono text-[12px] tabular-nums">{p.minutos}</span> : null
-  if (p.tipo === 'protegido' && !n) return null
-  return (
-    <span className="inline-flex items-center gap-1 text-[13px] leading-none font-medium whitespace-nowrap text-[#116469]">
-      <ShieldCheck size={14} strokeWidth={2} aria-hidden />
-      {p.tipo === 'rescatado' ? (
-        <>
-          Cupo rescatado
-          {n && (
-            <>
-              <span aria-hidden="true" className="text-[#7D8F91]">
-                ·
-              </span>
-              {n} min
-            </>
-          )}
-        </>
-      ) : (
-        <>{n} min protegidos</>
-      )}
-    </span>
-  )
-}
-
-export interface BoardingPassCardProps {
+export interface AgendaRowProps {
   fila: Fila
   /** Estado completo del store: el bloque de reemplazo lee candidatos, casos y reglas. */
   estado: Estado
@@ -445,87 +337,32 @@ export interface BoardingPassCardProps {
   onSelect: (filaId: string) => void
 }
 
-export function BoardingPassCard({ fila: f, estado: s, activa = false, onSelect }: BoardingPassCardProps) {
+export function AgendaRow({ fila: f, estado: s, activa = false, onSelect }: AgendaRowProps) {
   const reduce = useReducedMotion()
   const e = estadoPase(f)
   const t = TONO[e.tono]
   const riesgo = enRiesgo(f)
   const reasignado = f.estadoCupo === 'reasignado'
-  const protegido = cupoProtegido(f)
   const detalle = [f.especialidad, duracionTexto(f.duracion)].filter(Boolean).join(' · ')
-  // Un cupo rescatado tiñe su talón con el tinte de marca: éxito silencioso, sin otro chip.
-  const stub = reasignado && e.tono === 'ok' ? 'bg-[#E6F6F7]' : t.stub
-
   return (
-    <article
-      data-fila-id={f.id}
-      data-tono={e.tono}
-      className={cn(
-        'relative rounded-[12px] border bg-white transition-[border-color,box-shadow] duration-300 ease-eloisa',
-        t.card,
-        activa && 'ring-2 ring-[#116469] ring-offset-2 ring-offset-[var(--bp-ground,#F7FAFA)]',
-      )}
-    >
-      {/* El foco de teclado va por dentro (-2px) para no confundirse con el anillo
-          exterior de la tarjeta activa: los dos son teal y pueden coincidir. */}
-      <button
-        type="button"
-        onClick={() => onSelect(f.id)}
-        aria-current={activa ? 'true' : undefined}
-        className={cn(
-          'relative flex w-full cursor-pointer items-stretch border-0 bg-transparent p-0 text-left transition-[background-color] duration-150 hover:bg-[#F7FAFA] focus-visible:-outline-offset-2!',
-          riesgo ? 'rounded-t-[11px]' : 'rounded-[11px]',
-        )}
-      >
-        <span
-          className={cn(
-            'flex shrink-0 flex-col justify-center gap-1.5 py-3 pr-3 pl-4 transition-[background-color] duration-300 ease-eloisa',
-            ANCHO_TALON,
-            riesgo ? 'rounded-tl-[11px]' : 'rounded-l-[11px]',
-            stub,
-          )}
-        >
-          <span className="font-mono text-[22px] leading-none font-medium tracking-[-0.02em] text-[#0F1B1C] tabular-nums">{f.hora || '--:--'}</span>
-          <span className={cn('truncate text-[13px] leading-tight font-medium transition-[color] duration-300 ease-eloisa', t.stubText)}>{pabCorto(f.pabellon)}</span>
+    <article data-fila-id={f.id} data-tono={e.tono} className="slot">
+      <button type="button" onClick={() => onSelect(f.id)} aria-current={activa ? 'true' : undefined} className="slot-main">
+        <span className="slot-time">
+          <time>{f.hora || '--:--'}</time>
+          {pabCorto(f.pabellon)}
         </span>
-
-        <Perforacion notch={t.notch} perf={t.perf} />
-
-        <span className="flex min-w-0 flex-1 flex-col gap-1 py-3 pr-4 pl-4">
-          <span className="truncate text-[15px] leading-snug font-semibold tracking-[-0.005em] text-[#0F1B1C]">{f.paciente || 'Paciente sin nombre'}</span>
-          {detalle && <span className="truncate text-[13px] leading-snug text-[#4E6467] tabular-nums">{detalle}</span>}
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <Chip clase={t.chip} icon={e.icon}>
-              {e.label}
-            </Chip>
-            {/* Cierre del flujo de riesgo. initial={false}: solo entra con animación cuando
-                ocurre en vivo, no al cargar un cupo que ya venía reasignado. */}
-            <AnimatePresence initial={false}>
-              {reasignado && (
-                <motion.span
-                  key="reasignado"
-                  className="inline-flex"
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, filter: 'blur(2px)' }}
-                  animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                  exit={{ opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } }}
-                  transition={{ duration: 0.24, ease: EASE_OUT }}
-                >
-                  <Chip clase="bg-[#E6F6F7] text-[#116469] shadow-[inset_0_0_0_1px_#85CED1]" icon={icono(Repeat2)}>
-                    Reasignado
-                  </Chip>
-                </motion.span>
-              )}
-            </AnimatePresence>
-            {protegido && <ContextoProtegido p={protegido} />}
-          </span>
-          {reasignado && f.original && (
-            <span className="truncate text-[13px] leading-snug text-[#566B6E]">
-              {nombreCorto(f.original.paciente)} queda pendiente de reagendar
-            </span>
-          )}
+        <span className="slot-patient">
+          <strong>{f.paciente || 'Paciente sin nombre'}</strong>
+          {detalle && <span>{detalle}</span>}
+          {reasignado && f.original && <span>{nombreCorto(f.original.paciente)} pendiente de reagendar</span>}
         </span>
+        <span className="slot-contact">
+          <Chip clase={t.chip} icon={e.icon}>
+            {reasignado && e.tono === 'ok' ? 'Reasignado' : e.label}
+          </Chip>
+        </span>
+        <ChevronRight size={16} aria-hidden />
       </button>
-
       <AnimatePresence initial={false}>
         {riesgo && (
           <motion.div

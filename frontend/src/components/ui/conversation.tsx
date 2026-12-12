@@ -28,7 +28,7 @@ export const ConversationContent = ({
   className,
   ...props
 }: ConversationContentProps) => (
-  <StickToBottom.Content className={cn("p-4", className)} {...props} />
+  <StickToBottom.Content tabIndex={0} className={cn("p-4 focus-visible:outline-offset-[-2px]", className)} {...props} />
 )
 
 export type ConversationEmptyStateProps = Omit<

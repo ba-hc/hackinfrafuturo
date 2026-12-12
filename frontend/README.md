@@ -1,35 +1,39 @@
-# Frontend: tablero de coordinación quirúrgica
+# Alba Salud en el navegador
 
-Tablero en el navegador para la persona de coordinación. La pantalla principal es un escenario en vivo: muestra a Eloísa llamando, la conversación mientras ocurre, los cupos del día y las decisiones que esperan a coordinación. La tabla quirúrgica editable, los pacientes preparados y la jornada quedan como herramientas del menú.
+La portada presenta el problema de los cupos quirúrgicos perdidos. Cada paso del ejemplo de Carolina y Marta es ficticio. El simulador y la conexión con la API solo se cargan al abrir una ruta del tablero.
 
-Vite + React + TypeScript, con Tailwind y un orbe 3D en react-three-fiber. Sin login y solo local (`127.0.0.1`).
+## Ejecutar localmente
 
-## Ejecutar
-
-Requiere Node 20.19 o 22.12 en adelante.
+Usa Node 22.12 o posterior y ejecuta estos comandos desde `frontend/`.
 
 ```bash
-npm install
-npm run dev        # http://127.0.0.1:5173
-npm run typecheck  # revisión de tipos
-npm run build      # compila a dist/
+npm ci
+npm run dev
 ```
 
-El tablero busca el backend en `http://127.0.0.1:8000`. Se cambia con `VITE_API_URL`, que solo acepta `localhost` o `127.0.0.1`.
+La [portada](http://127.0.0.1:5173/) da acceso a las cuatro vistas, sin login.
 
-## Vistas
-
-| Vista | Ruta | Para qué sirve |
+| Vista | Ruta | Funciones |
 |---|---|---|
-| En vivo | `#/tablero` | Escenario de Eloísa: llamada en curso, conversación línea a línea, datos extraídos, cupos del día por pabellón y decisiones pendientes (reemplazos listos para aprobar y alertas abiertas). |
-| Tabla editable y CSV | `#/tabla` | Crear o importar la tabla quirúrgica y editarla como planilla de Excel: se escribe sobre la celda, se avanza con las flechas o `Tab` y se pegan filas copiadas. |
-| Pacientes preparados | `#/preparados` | Lista de candidatos para un cupo liberado, también editable como planilla. |
-| Jornada e historial | `#/jornada` | Cierre de la jornada e historial de llamadas, cambios y decisiones en una sola vista. |
+| Portada | `/` | Caso interactivo en `#ejemplo`, preguntas frecuentes y entrada al tablero. |
+| Tablero | `#/tablero` | Agenda por fecha, búsquedas, filtros, nueva cirugía, CSV, llamadas, transcripción, alertas y aprobación de reemplazos. |
+| Tabla | `#/tabla` | Edición por celda, pegado de filas, revisión, rondas y consola de Eloísa. |
+| Preparados | `#/preparados` | Pacientes candidatos, filtro por especialidad, vigencia e importación. |
+| Jornada | `#/jornada` | Resultados, tareas pendientes, cierre, historial y exportación CSV. |
 
-Desde el encabezado también se abre:
+En el tablero móvil, toca un paciente para abrir su ficha. En Tabla, alterna entre **Planilla** y **Eloísa**. **Herramientas** reúne las opciones de edición en pantallas estrechas.
 
-- **Iniciar demo.** Prepara y lanza la llamada de demostración. Es real si el backend está conectado y simulada si no.
-- **Configuración.** Editor del cupo y del candidato de la demo, paleta e intensidad del orbe 3D, velocidad de la voz de Eloísa y reglas de llamadas (tiempo entre intentos, máximo de intentos, hora de corte y plazo de citación).
+**Preparar demo** carga el caso de prueba. **Llamar ahora** inicia la llamada. El menú del estado de conexión permite reconectar o reiniciar la demo con confirmación. **Configuración** reúne los participantes, la velocidad de voz cuando el proveedor está disponible y las reglas de llamadas.
+
+## Comprobaciones
+
+```bash
+npm run build
+npx playwright install chromium --only-shell
+npm run test:e2e
+```
+
+El build comprueba los tipos y genera `dist/`. Las pruebas abren la versión compilada en un puerto local y bloquean toda solicitud a la API. Cubren la portada, la navegación, la validación de una cirugía y la transcripción simulada en 1440 × 900 y 390 × 844.
 
 ## Datos y llamadas: backend o simulador
 
@@ -50,13 +54,8 @@ Los nombres y las fechas son sintéticos, y los teléfonos son números de prueb
 | `src/data/apiMapper.ts` | Traduce entre el contrato del backend y el modelo del tablero. |
 | `src/data/backendBridge.ts` | Detecta el backend, alterna entre modo API y simulador, y refresca el estado. |
 
-## Estructura
+## Diseño
 
-```
-src/
-  app/          navegación por hash, panel de Eloísa y diálogo de configuración
-  components/   escenario de Eloísa, pabellones, decisiones, llamada de demo, encabezado y grilla tipo Excel
-  data/         tipos, validación, CSV, guion, estado, simulador y conexión con el backend
-  styles/       tokens, Tailwind, componentes, grilla y vistas
-  views/        escenario en vivo, tabla, preparados y jornada
-```
+La [guía](DESIGN.md) conserva el logo, los colores y las fuentes locales de Alba Salud. `src/styles/tokens.css` define los colores y la tipografía. `landing.css` y `desk.css` contienen los estilos de la portada y las vistas de trabajo. `VoiceLine.tsx` dibuja el indicador de actividad SVG, sin WebGL.
+
+El material de marca proviene de la rama `identidad-alba-salud-completa` del proyecto. El [panorama](public/santiago.webp) se generó con GPT Image y se convirtió a WebP. Su [descripción original](public/santiago.webp.json) está junto al archivo. Las capturas vigentes son [portada](referencias/portada-2d.png) y [agenda](referencias/agenda-2d.png).

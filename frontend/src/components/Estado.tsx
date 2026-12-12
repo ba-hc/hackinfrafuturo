@@ -24,7 +24,7 @@ const presencia = <span className="eloisa-presence-dot" data-active="true" aria-
 
 export const CONTACTO: Record<EstadoContacto, { label: string; tono: Tono; icon: ReactNode; dot: string }> = {
   pendiente: { label: 'Por llamar', tono: 'idle', icon: <CircleDashed size={14} aria-hidden />, dot: 'var(--faint)' },
-  llamando: { label: 'En llamada', tono: 'info', icon: presencia, dot: 'var(--aqua-500)' },
+  llamando: { label: 'En llamada', tono: 'info', icon: presencia, dot: 'var(--alba-500)' },
   reintento: { label: 'Reintento', tono: 'warn', icon: <RotateCw size={14} aria-hidden />, dot: 'var(--warn-dot)' },
   confirmada: { label: 'Confirmada', tono: 'ok', icon: <CheckCircle2 size={14} aria-hidden />, dot: 'var(--ok-dot)' },
   posterga: { label: 'Posterga', tono: 'warn', icon: <CalendarX2 size={14} aria-hidden />, dot: 'var(--warn-dot)' },

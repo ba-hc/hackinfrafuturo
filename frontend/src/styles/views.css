@@ -672,12 +672,10 @@
 
 .cand.is-chosen {
   background: var(--eloisa-brand-tint);
-  box-shadow: inset 2px 0 0 var(--eloisa-action);
 }
 
 .cand.is-backup {
   background: var(--eloisa-bg-canvas);
-  box-shadow: inset 2px 0 0 var(--eloisa-aqua);
 }
 
 .cand__prio {

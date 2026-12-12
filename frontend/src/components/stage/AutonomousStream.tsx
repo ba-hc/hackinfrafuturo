@@ -5,7 +5,7 @@ import { Dialog } from '@/components/ui'
 import { Conversation, ConversationContent } from '@/components/ui/conversation'
 import { horaDe, horaSegDe, nombreCorto } from '@/data/format'
 import type { Evento, Intento } from '@/data/types'
-import type { EstadoVoz } from './OrbWrapper'
+import type { EstadoVoz } from './VoiceStatus'
 
 export interface AutonomousStreamProps {
   eventos: Evento[]
@@ -25,7 +25,7 @@ const SONDEO = /^(Sondeo:|Consulta disponibilidad)/
 const EASE = [0.22, 1, 0.36, 1] as const
 
 const VISTAS: { id: Vista; label: string }[] = [
-  { id: 'chat', label: 'Chat' },
+  { id: 'chat', label: 'Transcripción' },
   { id: 'actividad', label: 'Registro' },
 ]
 
@@ -77,7 +77,7 @@ function turnoDe(estadoVoz: EstadoVoz, nombre: string, hayLineas: boolean): { la
 function Puntos({ lado }: { lado: 'agente' | 'persona' }) {
   return (
     <span
-      className={`typing self-center! rounded-[14px]! px-2.5! py-2! ${lado === 'persona' ? 'border border-[#E3ECEC] bg-white!' : 'bg-[#EBF8F8]!'}`}
+      className={`typing self-center! rounded-[14px]! px-2.5! py-2! ${lado === 'persona' ? 'border border-[#ECE5DD] bg-white!' : 'bg-[#FCF1EA]!'}`}
       aria-hidden="true"
     >
       <i />
@@ -136,7 +136,7 @@ export function AutonomousStream({ eventos, filaId, intento, estadoVoz = null, m
   const turno = turnoDe(estadoVoz, nombrePaciente, tieneMensajes)
 
   // En llamada prioriza el estado en vivo; en reposo sigue a la pestaña seleccionada.
-  const titulo = enLinea ? 'Chat en vivo' : tabActiva === 'chat' ? 'Chat' : 'Registro'
+  const titulo = enLinea ? 'En vivo' : 'Llamada'
   const contexto = intento && (enLinea || (tabActiva === 'chat' && tieneMensajes)) ? `${PROPOSITO[intento.proposito]} con ${nombrePaciente}` : null
 
   const tabId = (v: Vista) => `${uid}-tab-${v}`
@@ -156,18 +156,18 @@ export function AutonomousStream({ eventos, filaId, intento, estadoVoz = null, m
 
   return (
     <section
-      className="flex shrink-0 flex-col overflow-hidden rounded-[16px] border border-[#E3ECEC] bg-[#FAFDFD] shadow-[0_1px_2px_rgba(15,27,28,0.03)]"
+      className="call-log"
       aria-label="Conversación y actividad de Eloísa"
     >
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#EEF4F4] bg-white px-4 py-2.5">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+      <header className="call-log-heading">
+        <div className="log-status">
           <span className="eloisa-presence-dot" data-active={enLinea} aria-hidden="true" />
-          <h3 className="shrink-0 text-[13px] leading-[18px] font-semibold tracking-normal text-[#0F1B1C]">{titulo}</h3>
-          {contexto && <span className="min-w-0 truncate text-[13px] leading-[18px] text-[#566B6E]">{contexto}</span>}
+          <h3 className="shrink-0 text-[13px] leading-[18px] font-semibold tracking-normal text-[#221C18]">{titulo}</h3>
+          {contexto && <span className="min-w-0 truncate text-[13px] leading-[18px] text-[#6B6158]" title={contexto}>{contexto}</span>}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <div role="tablist" aria-label="Vista" className="flex items-center gap-0.5 rounded-[8px] bg-[#F2F7F7] p-0.5" onKeyDown={onTabKey}>
+          <div role="tablist" aria-label="Vista" className="flex items-center gap-0.5 rounded-[8px] bg-[#F7F3EE] p-0.5" onKeyDown={onTabKey}>
             {VISTAS.map((v) => {
               const activa = tabActiva === v.id
               return (
@@ -180,8 +180,8 @@ export function AutonomousStream({ eventos, filaId, intento, estadoVoz = null, m
                   aria-controls={panelId}
                   tabIndex={activa ? 0 : -1}
                   onClick={() => setModoManual(v.id)}
-                  className={`h-6 cursor-pointer rounded-[6px] border-0 px-2.5 py-0 text-[12px] font-medium transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#116469] ${
-                    activa ? 'bg-white text-[#0F1B1C] shadow-[0_1px_2px_rgba(15,27,28,0.06)]' : 'bg-transparent text-[#566B6E] hover:text-[#0F1B1C]'
+                  className={`h-6 cursor-pointer rounded-[6px] border-0 px-2.5 py-0 text-[12px] font-medium transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#B0502C] ${
+                    activa ? 'bg-white text-[#221C18] shadow-[0_1px_2px_rgba(34, 28, 24,0.06)]' : 'bg-transparent text-[#6B6158] hover:text-[#221C18]'
                   }`}
                 >
                   {v.label}
@@ -192,15 +192,15 @@ export function AutonomousStream({ eventos, filaId, intento, estadoVoz = null, m
 
           {intento && tieneMensajes && (
             <>
-              <span className="mx-0.5 h-4 w-px bg-[#E3ECEC]" aria-hidden="true" />
+              <span className="mx-0.5 h-4 w-px bg-[#ECE5DD]" aria-hidden="true" />
               <button
                 type="button"
                 aria-haspopup="dialog"
-                onClick={() => setAbierto(intento)}
-                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[6px] border-0 bg-transparent px-2 py-0 text-[13px] font-medium text-[#116469] transition-[background-color] duration-150 hover:bg-[#E6F6F7] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#116469]"
+                aria-label="Ampliar transcripción" onClick={() => setAbierto(intento)}
+                className="expand-log inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[6px] border-0 bg-transparent px-2 py-0 text-[13px] font-medium text-[#B0502C] transition-[background-color] duration-150 hover:bg-[#FBEDE4] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#B0502C]"
               >
                 <Maximize2 className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                Ver completa
+                <span>Ampliar</span>
               </button>
             </>
           )}
@@ -228,13 +228,13 @@ export function AutonomousStream({ eventos, filaId, intento, estadoVoz = null, m
                         className={`flex flex-col ${esEloisa ? 'items-start' : 'items-end'} ${abreTurno && k > 0 ? 'mt-2' : ''}`}
                       >
                         {abreTurno && (
-                          <span className={`mb-1 px-1 text-[12px] leading-none font-medium ${esEloisa ? 'text-[#116469]' : 'text-[#566B6E]'}`}>
+                          <span className={`mb-1 px-1 text-[12px] leading-none font-medium ${esEloisa ? 'text-[#B0502C]' : 'text-[#6B6158]'}`}>
                             {esEloisa ? 'Eloísa' : nombrePaciente}
                           </span>
                         )}
                         <p
-                          className={`m-0 max-w-[85%] rounded-[16px] px-3.5 py-2 text-[13.5px] leading-[1.45] text-pretty text-[#0F1B1C] [overflow-wrap:anywhere] ${cola} ${
-                            esEloisa ? 'bg-[#E3F5F6]' : 'border border-[#DCE8E9] bg-white shadow-[0_1px_2px_rgba(15,27,28,0.04)]'
+                          className={`m-0 max-w-[85%] rounded-[16px] px-3.5 py-2 text-[13.5px] leading-[1.45] text-pretty text-[#221C18] [overflow-wrap:anywhere] ${cola} ${
+                            esEloisa ? 'bg-[#FCEFE6]' : 'border border-[#E8E0D7] bg-white shadow-[0_1px_2px_rgba(34, 28, 24,0.04)]'
                           }`}
                         >
                           {l.texto}
@@ -254,7 +254,7 @@ export function AutonomousStream({ eventos, filaId, intento, estadoVoz = null, m
                       aria-hidden="true"
                     >
                       <Puntos lado={turno.lado} />
-                      <span className="text-[12px] text-[#566B6E]">{turno.texto}</span>
+                      <span className="text-[12px] text-[#6B6158]">{turno.texto}</span>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -266,9 +266,9 @@ export function AutonomousStream({ eventos, filaId, intento, estadoVoz = null, m
                 <>
                   <span className="flex items-center gap-2">
                     <Puntos lado="agente" />
-                    <span className="text-[13px] font-medium text-[#0F1B1C]">{turno.texto}</span>
+                    <span className="text-[13px] font-medium text-[#221C18]">{turno.texto}</span>
                   </span>
-                  <span className="max-w-[44ch] text-[13px] leading-[1.45] text-pretty text-[#566B6E]">
+                  <span className="max-w-[44ch] text-[13px] leading-[1.45] text-pretty text-[#6B6158]">
                     {estadoVoz === 'marcando'
                       ? 'Esperando que conteste…'
                       : 'La transcripción completa y los datos clínicos aparecerán automáticamente al colgar.'}
@@ -276,10 +276,10 @@ export function AutonomousStream({ eventos, filaId, intento, estadoVoz = null, m
                 </>
               ) : (
                 <>
-                  <span className="grid size-8 place-items-center rounded-full bg-[#E3F5F6] text-[#116469]" aria-hidden="true">
+                  <span className="grid size-8 place-items-center rounded-full bg-[#FCEFE6] text-[#B0502C]" aria-hidden="true">
                     <MessageSquareText className="size-4" strokeWidth={1.75} />
                   </span>
-                  <span className="max-w-[44ch] text-[13px] leading-[1.45] text-pretty text-[#566B6E]">
+                  <span className="max-w-[44ch] text-[13px] leading-[1.45] text-pretty text-[#6B6158]">
                     {intento && !tieneMensajes && intento.estado !== 'programado'
                       ? 'La última llamada no dejó transcripción.'
                       : 'La transcripción en vivo aparecerá aquí al iniciar la llamada.'}
@@ -289,7 +289,7 @@ export function AutonomousStream({ eventos, filaId, intento, estadoVoz = null, m
             </div>
           )
         ) : (
-          <div className={`${ALTO} overflow-y-auto overscroll-contain px-4 py-3`}>
+          <div tabIndex={0} className={`${ALTO} overflow-y-auto overscroll-contain px-4 py-3`}>
             <ol className="stream__list" role="log" aria-live="polite" aria-relevant="additions" aria-label="Actividad reciente">
               {lineas.length ? (
                 lineas.map((e) => (

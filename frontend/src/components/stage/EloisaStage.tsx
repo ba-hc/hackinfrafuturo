@@ -1,4 +1,15 @@
-import { CalendarCheck, Check, CircleCheck, OctagonAlert, Phone, ShieldCheck, TriangleAlert, UserRoundSearch, XCircle, type LucideIcon } from 'lucide-react'
+import {
+  CalendarCheck,
+  Check,
+  CircleCheck,
+  OctagonAlert,
+  Phone,
+  ShieldCheck,
+  TriangleAlert,
+  UserRoundSearch,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useNow } from '@/components/ui'
 import { nombreCorto } from '@/data/format'
@@ -6,7 +17,7 @@ import { useStore } from '@/data/store'
 import type { EstadoContacto, Evento, Fila, Intento, Reemplazo } from '@/data/types'
 import { AutonomousStream } from './AutonomousStream'
 import { ExtractionCapsules } from './ExtractionCapsules'
-import { OrbWrapper, type EstadoVoz } from './OrbWrapper'
+import { VoiceStatus, type EstadoVoz } from './VoiceStatus'
 
 export interface EloisaStageProps {
   filaEnFoco: Fila | null
@@ -88,15 +99,15 @@ function accionDe(i: Intento | null, fila: Fila | null): string {
   if (i && i.estado === 'completado' && !i.datos && i.transcripcion.length > 0) {
     return 'Analizando conversación y datos clínicos…'
   }
-  if (!fila) return 'Confirma «Iniciar demo» para cargar pacientes'
+  if (!fila) return 'Agrega una cirugía para empezar.'
   if (fila.estadoContacto === 'pendiente' && fila.estadoCirugia === 'programada') {
-    return 'Pacientes cargados · Listo para iniciar la demo'
+    return 'Lista para llamar'
   }
   if (fila.estadoCupo === 'reasignado' || fila.estadoContacto === 'confirmada' || fila.estadoCirugia === 'realizada') {
     return 'Cupo cubierto'
   }
   if (fila.estadoCupo === 'en_riesgo' || EN_RIESGO.includes(fila.estadoContacto)) {
-    return 'Demo en curso'
+    return 'Revisión pendiente'
   }
   return 'Llamada finalizada'
 }
@@ -163,7 +174,11 @@ function pasosFlujo(fila: Fila, intento: Intento | null, reemplazo: Reemplazo | 
   // 4. Pabellón cubierto
   const vivo4 = prop === 'citacion'
   const p4: PasoEstado =
-    reasignado || contacto === 'confirmada' || fila.estadoCirugia === 'realizada' ? 'done' : vivo4 || reemplazo?.estado === 'citando' ? 'active' : 'idle'
+    reasignado || contacto === 'confirmada' || fila.estadoCirugia === 'realizada'
+      ? 'done'
+      : vivo4 || reemplazo?.estado === 'citando'
+        ? 'active'
+        : 'idle'
 
   return [
     { id: 'titular', label: 'Confirmar titular', estado: p1, vivo: vivo1 },
@@ -187,12 +202,18 @@ function impactoDe(fila: Fila, intento: Intento | null, reemplazo: Reemplazo | u
     return {
       tono: 'ok',
       icono: CircleCheck,
-      texto: min ? `Pabellón cubierto: ${min} min recuperados con un paciente de reemplazo` : 'Pabellón cubierto: cupo recuperado con un paciente de reemplazo',
+      texto: min
+        ? `Pabellón cubierto: ${min} min recuperados con un paciente de reemplazo`
+        : 'Pabellón cubierto: cupo recuperado con un paciente de reemplazo',
     }
   }
   if (fila.estadoContacto === 'confirmada') {
     const nombre = nombreCorto(fila.paciente)
-    return { tono: 'ok', icono: CircleCheck, texto: nombre ? `Pabellón cubierto: ${nombre} confirmó su asistencia` : 'Pabellón cubierto: asistencia confirmada' }
+    return {
+      tono: 'ok',
+      icono: CircleCheck,
+      texto: nombre ? `Pabellón cubierto: ${nombre} confirmó su asistencia` : 'Pabellón cubierto: asistencia confirmada',
+    }
   }
   if (prop === 'citacion' || reemplazo?.estado === 'citando') {
     return { tono: 'info', icono: CalendarCheck, texto: `Citando al reemplazo para no perder ${cupo}` }
@@ -227,17 +248,17 @@ const LECTURA_PASO: Record<PasoEstado, string> = {
 }
 
 const ETIQUETA_PASO: Record<PasoEstado, string> = {
-  done: 'font-medium text-[#0F1B1C]',
-  active: 'font-semibold text-[#116469]',
-  warn: 'font-semibold text-[#92400E]',
-  idle: 'font-medium text-[#566B6E]',
-  skip: 'font-medium text-[#566B6E]',
+  done: 'font-medium text-[#221C18]',
+  active: 'font-semibold text-[#B0502C]',
+  warn: 'font-semibold text-[#7A5506]',
+  idle: 'font-medium text-[#6B6158]',
+  skip: 'font-medium text-[#6B6158]',
 }
 
 const TONO_IMPACTO: Record<Impacto['tono'], { texto: string; icono: string }> = {
-  ok: { texto: 'text-[#116469]', icono: 'text-[#116469]' },
-  info: { texto: 'text-[#4E6467]', icono: 'text-[#116469]' },
-  warn: { texto: 'text-[#92400E]', icono: 'text-[#B45309]' },
+  ok: { texto: 'text-[#2F6B4E]', icono: 'text-[#2F6B4E]' },
+  info: { texto: 'text-[#5E544C]', icono: 'text-[#B0502C]' },
+  warn: { texto: 'text-[#7A5506]', icono: 'text-[#86600A]' },
 }
 
 /** Nodo de 20px: cada estado cambia de forma, no solo de color. */
@@ -246,33 +267,35 @@ function NodoPaso({ estado, vivo }: { estado: PasoEstado; vivo: boolean }) {
   switch (estado) {
     case 'done':
       return (
-        <span className={`${base} border border-[#BCE5E7] bg-[#E6F6F7] text-[#116469]`}>
+        <span className={`${base} border border-[#F0C3A9] bg-[#FBEDE4] text-[#B0502C]`}>
           <Check className="size-3" strokeWidth={3} />
         </span>
       )
     case 'active':
       return (
-        <span className={`${base} border-[1.5px] border-[#116469] bg-white`}>
-          {vivo && <span className="absolute -inset-[5px] rounded-full border-[1.5px] border-[#85CED1] animate-[eloisa-ping_1.8s_var(--eloisa-ease)_infinite]" />}
-          <span className="size-2 rounded-full bg-[#116469]" />
+        <span className={`${base} border-[1.5px] border-[#B0502C] bg-white`}>
+          {vivo && (
+            <span className="absolute -inset-[5px] rounded-full border-[1.5px] border-[#D97757] animate-[eloisa-ping_1.8s_var(--eloisa-ease)_infinite]" />
+          )}
+          <span className="size-2 rounded-full bg-[#B0502C]" />
         </span>
       )
     case 'warn':
       return (
-        <span className={`${base} border border-[#D97706] bg-[#FEF3C7] text-[#B45309]`}>
+        <span className={`${base} border border-[#A87C00] bg-[#FCF4D4] text-[#86600A]`}>
           <TriangleAlert className="size-[11px] -translate-y-px" strokeWidth={2.5} />
         </span>
       )
     case 'skip':
       return (
-        <span className={`${base} border-[1.5px] border-dashed border-[#C5D5D7] bg-white`}>
-          <span className="h-[1.5px] w-2 rounded-full bg-[#C5D5D7]" />
+        <span className={`${base} border-[1.5px] border-dashed border-[#D6CCC1] bg-white`}>
+          <span className="h-[1.5px] w-2 rounded-full bg-[#D6CCC1]" />
         </span>
       )
     default:
       return (
-        <span className={`${base} border-[1.5px] border-[#D5E0E1] bg-white`}>
-          <span className="size-1.5 rounded-full bg-[#C5D5D7]" />
+        <span className={`${base} border-[1.5px] border-[#DDD4CA] bg-white`}>
+          <span className="size-1.5 rounded-full bg-[#D6CCC1]" />
         </span>
       )
   }
@@ -294,9 +317,9 @@ function Avance({ pasos, impacto }: { pasos: Paso[]; impacto: Impacto | null }) 
               <div className="flex items-center" aria-hidden="true">
                 <NodoPaso estado={p.estado} vivo={p.vivo} />
                 {siguiente && (
-                  <span className="relative mx-2 h-[2px] flex-1 overflow-hidden rounded-full bg-[#E3ECEC]">
+                  <span className="relative mx-2 h-[2px] flex-1 overflow-hidden rounded-full bg-[#ECE5DD]">
                     <span
-                      className={`absolute inset-0 origin-left rounded-full bg-[#85CED1] transition-transform duration-[400ms] ${lleno ? 'scale-x-100' : 'scale-x-0'}`}
+                      className={`absolute inset-0 origin-left rounded-full bg-[#D97757] transition-transform duration-[400ms] ${lleno ? 'scale-x-100' : 'scale-x-0'}`}
                     />
                   </span>
                 )}
@@ -360,93 +383,74 @@ export function EloisaStage({
   const estadoVoz = estadoVozDe(intento)
   const accion = accionDe(intento, fila)
   const incidencia = enLinea ? null : incidenciaDe(intento)
-  const puedeLlamar = !!fila && fila.estadoContacto === 'pendiente' && fila.estadoCirugia === 'programada'
-  const listoParaDemo = !enLinea && puedeLlamar
+  const cerrada = useStore((s) => !!fila && s.jornadasCerradas.includes(fila.fecha))
+  const puedeLlamar = !cerrada && !!fila && fila.estadoContacto === 'pendiente' && fila.estadoCirugia === 'programada'
   const lugar = fila ? [fila.pabellon, fila.especialidad].filter(Boolean) : []
   const reemplazo = fila ? reemplazos.find((r) => r.filaId === fila.id) : undefined
   const mostrarImpacto = !!fila && (enLinea || fila.estadoContacto !== 'pendiente' || fila.estadoCupo !== 'asignado' || !!reemplazo)
   const mostrarCancelar = enLinea && !!onCancelarDemo
-  const mostrarLlamadas = !enLinea && (puedeLlamar || pendientesCount > 1)
+  const hayRonda = pendientesCount > (puedeLlamar ? 1 : 0)
+  const mostrarLlamadas = !cerrada && !enLinea && (puedeLlamar || hayRonda)
 
   return (
     <section className="stage" aria-label="Eloísa" data-en-llamada={enLinea}>
       <header className="stage__head">
         <div className="stage__slot">
-          <span className="stage__hora">{fila?.hora || '--:--'}</span>
-          <span className="stage__where">
-            {fila
-              ? lugar.length
-                ? lugar.map((t, k) => (
-                    <span key={k}>
-                      {k > 0 && (
-                        <span className="stage__where-sep" aria-hidden="true">
-                          ·
-                        </span>
-                      )}
-                      {t}
-                    </span>
-                  ))
-                : 'Sin pabellón ni especialidad'
-              : 'Sin cirugía en foco'}
-          </span>
+          {fila && (
+            <>
+              <time>{fila.hora || '--:--'}</time> · {lugar.join(' · ') || 'Sin pabellón'}
+              {fila.duracion ? ' · ' + fila.duracion + ' min' : ''}
+            </>
+          )}
         </div>
         <h2 className="stage__paciente" data-vacio={!fila || !fila.paciente}>
           {fila ? fila.paciente || 'Paciente sin nombre' : 'Sin cirugías para este día'}
         </h2>
+        {fila?.telefono && <p className="patient-number">{fila.telefono}</p>}
         {enLinea && intento && <Cronometro desde={intento.inicio ?? intento.previsto} />}
       </header>
 
-      {fila && <Avance pasos={pasosFlujo(fila, intento, reemplazo)} impacto={mostrarImpacto ? impactoDe(fila, intento, reemplazo) : null} />}
+      {fila && mostrarImpacto && <Avance pasos={pasosFlujo(fila, intento, reemplazo)} impacto={impactoDe(fila, intento, reemplazo)} />}
 
       <div className="stage__center">
-        <OrbWrapper estadoVoz={estadoVoz} activo={enLinea} listo={listoParaDemo} accionActual={accion} />
+        <VoiceStatus estadoVoz={estadoVoz} accionActual={cerrada ? 'Jornada cerrada' : accion} />
 
-        {vacio ? (
-          onAbrirDemo && (
-            <div className="stage__actions">
-              <button type="button" className="stage-btn stage-btn--primary" onClick={onAbrirDemo}>
-                <Phone aria-hidden="true" />
-                Iniciar demo
-              </button>
-            </div>
-          )
-        ) : (
-          (mostrarCancelar || mostrarLlamadas) && (
-            <div className="stage__actions">
-              {mostrarCancelar && (
-                <button
-                  type="button"
-                  disabled={cancelandoDemo}
-                  onClick={() => onCancelarDemo?.(fila?.id ?? null)}
-                  className="stage-btn border-[#F3C6C6]! bg-white! text-[#B42318]! hover:border-[#C93B3B]! hover:bg-[#FDF2F2]! disabled:opacity-60"
-                >
-                  <XCircle aria-hidden="true" />
-                  {cancelandoDemo ? 'Cancelando demo…' : 'Cancelar demo'}
+        {vacio
+          ? onAbrirDemo && (
+              <div className="stage__actions">
+                <button type="button" className="btn btn--primary" onClick={onAbrirDemo}>
+                  <Phone size={16} aria-hidden="true" />
+                  Preparar demo
                 </button>
-              )}
+              </div>
+            )
+          : (mostrarCancelar || mostrarLlamadas) && (
+              <div className="stage__actions">
+                {mostrarCancelar && (
+                  <button type="button" disabled={cancelandoDemo} onClick={() => onCancelarDemo?.(fila?.id ?? null)} className="btn btn--danger">
+                    <XCircle size={16} aria-hidden="true" />
+                    {cancelandoDemo ? 'Cancelando demo…' : 'Cancelar demo'}
+                  </button>
+                )}
 
-              {mostrarLlamadas && (
-                <>
-                  {puedeLlamar && fila && (
-                    <button type="button" className="stage-btn stage-btn--primary" onClick={() => onLlamarFila(fila.id)}>
-                      <Phone aria-hidden="true" />
-                      Iniciar demo en vivo
-                    </button>
-                  )}
-                  {pendientesCount > 1 && (
-                    <button type="button" className={`stage-btn ${puedeLlamar ? 'stage-btn--quiet' : 'stage-btn--primary'}`} onClick={onIniciarRonda}>
-                      Iniciar ronda autónoma <span className="stage-btn__n">({pendientesCount})</span>
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          )
-        )}
+                {mostrarLlamadas && (
+                  <>
+                    {puedeLlamar && fila && (
+                      <button type="button" className="btn btn--primary" onClick={() => onLlamarFila(fila.id)}>
+                        <Phone size={16} aria-hidden="true" />
+                        Llamar ahora
+                      </button>
+                    )}
+                    {hayRonda && (
+                      <button type="button" className={`btn ${puedeLlamar ? '' : 'btn--primary'}`} onClick={onIniciarRonda}>
+                        Iniciar ronda <span className="tnum">({pendientesCount})</span>
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
       </div>
-
-      {/* Cápsulas clínicas visibles solo cuando la llamada ya inició o dejó resultados. */}
-      {!vacio && (enLinea || !!intento) && <ExtractionCapsules intento={intento} fila={fila} />}
 
       {incidencia && (
         <p className="stage-incidencia" data-tono={incidencia.tono} role="status">
@@ -457,7 +461,20 @@ export function EloisaStage({
         </p>
       )}
 
-      <AutonomousStream eventos={eventos} filaId={fila?.id ?? null} intento={intento} estadoVoz={estadoVoz} />
+      {fila && cerrada ? (
+        <p>La jornada está cerrada. Puedes reabrirla en Jornada.</p>
+      ) : fila && !intento && !enLinea && fila.estadoContacto === 'pendiente' ? (
+        <div className="call-script">
+          <h3>Antes de llamar</h3>
+          <p>Eloísa verificará la identidad, la asistencia y la preparación de {nombreCorto(fila.paciente) || 'la persona'}.</p>
+          <h3>Indicaciones registradas</h3>
+          <p>{fila.indicaciones || 'Sin indicaciones en la tabla.'}</p>
+        </div>
+      ) : (
+        fila && <AutonomousStream eventos={eventos} filaId={fila.id} intento={intento} estadoVoz={estadoVoz} />
+      )}
+      {/* Cápsulas clínicas visibles solo cuando la llamada ya inició o dejó resultados. */}
+      {!vacio && (enLinea || !!intento) && <ExtractionCapsules key={intento?.id} intento={intento} fila={fila} />}
     </section>
   )
 }
