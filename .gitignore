@@ -30,9 +30,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Documentación y guías: se mantienen solo en local, no se versionan
+# Documentación y guías: se mantienen solo en local, no se versionan.
+# Excepción: frontend/DESIGN.md sí se versiona (identidad visual de referencia).
 docs/
 AGENTS.md
 .obsidian/
-frontend/DESIGN.md
 skills-lock.json
