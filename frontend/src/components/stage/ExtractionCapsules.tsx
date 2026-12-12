@@ -207,7 +207,7 @@ function capsulasDe(intento: Intento | null, fila: Fila | null): Capsula[] {
 function Sello({ estado, reducirMovimiento }: { estado: EstadoCapsula; reducirMovimiento: boolean }) {
   if (estado === 'ok') {
     return (
-      <span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-[#D97757] text-[#8F3F21]" aria-hidden="true">
+      <span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-[#2F6B4E] text-white" aria-hidden="true">
         <Check className="size-[11px]" strokeWidth={3} />
       </span>
     )
@@ -316,7 +316,7 @@ export function ExtractionCapsules({ intento, fila }: ExtractionCapsulesProps) {
             className="overflow-hidden"
           >
             <div className="pt-2.5">
-              <div className="flex items-start gap-3 rounded-[12px] border border-[#ECE5DD] bg-[#FAF8F4] py-2.5 pr-1.5 pl-3.5">
+              <div className="flex items-start gap-3 rounded-[12px] border border-[#ECE5DD] bg-[#F7F6F4] py-2.5 pr-1.5 pl-3.5">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={detalleActivo.clave}

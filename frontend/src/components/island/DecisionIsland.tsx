@@ -202,10 +202,10 @@ const botonPrimario =
 
 // Hover del secundario igual que .btn legacy: borde #9A8F85 sobre el lienzo.
 const botonSecundario =
-  'inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[#D6CCC1] bg-white px-3.5 text-[15px]! font-medium! whitespace-nowrap text-[#221C18]! transition-[background-color,border-color,translate] duration-150 hover:border-[#9A8F85] hover:bg-[#FAF8F4] active:translate-y-px'
+  'inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-[#D6CCC1] bg-white px-3.5 text-[15px]! font-medium! whitespace-nowrap text-[#221C18]! transition-[background-color,border-color,translate] duration-150 hover:border-[#9A8F85] hover:bg-[#F7F6F4] active:translate-y-px'
 
 const botonPaginador =
-  'inline-flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5E544C]! transition-[background-color,color] duration-150 hover:bg-[#F3EFE9] hover:text-[#221C18]! disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
+  'inline-flex size-7 items-center justify-center rounded-full border-0 bg-transparent text-[#5E544C]! transition-[background-color,color] duration-150 hover:bg-[#F1EFEC] hover:text-[#221C18]! disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
 
 /** Resorte corto con muy poco rebote: la isla entra y cambia de tamaño viva, sin distraer.
  *  La salida no rebota: ease-out rápido. */

@@ -171,13 +171,13 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
           type="button"
           onClick={onCerrar}
           aria-label="Cerrar"
-          className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] border-0 bg-transparent text-[#5E544C]! transition-[background-color,color] duration-150 hover:bg-[#F3EFE9] hover:text-[#221C18]!"
+          className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] border-0 bg-transparent text-[#5E544C]! transition-[background-color,color] duration-150 hover:bg-[#F1EFEC] hover:text-[#221C18]!"
         >
           <X size={18} aria-hidden />
         </button>
       </div>
 
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-[10px] border border-[#ECE5DD] bg-[#FAF8F4] p-3">
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3">
         <legend className="px-1 text-[12px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
           1 · Titular (cancela)
         </legend>
@@ -221,7 +221,7 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
         </p>
       </fieldset>
 
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-[10px] border border-[#ECE5DD] bg-[#FAF8F4] p-3">
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3">
         <legend className="px-1 text-[12px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
           2 · Reemplazo (confirma)
         </legend>

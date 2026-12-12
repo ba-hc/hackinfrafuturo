@@ -34,9 +34,9 @@ ALBA = {
     "300": "#E89B7A", "400": "#D97757", "500": "#C4613F", "600": "#B0502C",
     "700": "#8F3F21", "800": "#6E301A", "900": "#4A2112",
 }
-# Arena: neutros cálidos, papel y tinta.
+# Arena: lienzo casi neutro y tinta cálida. El calor lo pone el naranjo.
 ARENA = {
-    "canvas": "#FAF8F4", "surface": "#FFFFFF", "sunk": "#F3EFE9",
+    "canvas": "#F7F6F4", "surface": "#FFFFFF", "sunk": "#F1EFEC",
     "border": "#ECE5DD", "border-strong": "#D6CCC1", "faint": "#9A8F85",
     "muted": "#6B6158", "secondary": "#5E544C", "ink": "#221C18", "noche": "#1A1512",
 }
@@ -296,8 +296,8 @@ def generar_iconos():
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#FAF8F4",
-  "theme_color": "#FAF8F4",
+  "background_color": "#F7F6F4",
+  "theme_color": "#F7F6F4",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

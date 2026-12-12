@@ -58,7 +58,7 @@ import { cn } from '../lib/utils'
 // los datos sintéticos, dispara cada paso y muestra lo que el backend responde.
 
 const PANEL = 'flex min-w-0 flex-col gap-4 rounded-[12px] border border-[#ECE5DD] bg-white p-4 min-[560px]:p-5'
-const H2 = 'text-[17px] font-semibold tracking-[-0.015em] text-[#221C18]'
+const H2 = 'text-[19px] font-semibold tracking-[-0.015em] text-[#221C18]'
 const GIRO = 'shrink-0 animate-spin motion-reduce:animate-none'
 const POLL_MS = 2000
 
@@ -715,7 +715,7 @@ function BloqueLlamada({ intento, nombre, abierto }: { intento: ContactAttempt |
         {lineas.length ? (
           <ol className="m-0 flex max-h-[320px] list-none flex-col gap-2 overflow-y-auto p-0" aria-label="Transcripción de la llamada">
             {lineas.map((l, i) => (
-              <li key={i} className={cn('max-w-[92%] rounded-[10px] px-3 py-2 text-[13px] leading-snug', l.quien === 'agente' ? 'self-start bg-[#F3EFE9] text-[#221C18]' : 'self-end bg-[#FBEDE4] text-[#221C18]')}>
+              <li key={i} className={cn('max-w-[92%] rounded-[10px] px-3 py-2 text-[13px] leading-snug', l.quien === 'agente' ? 'self-start bg-[#F1EFEC] text-[#221C18]' : 'self-end bg-[#FBEDE4] text-[#221C18]')}>
                 <span className="block text-[11px] font-medium text-[#5E544C]">{l.quien === 'agente' ? 'Eloísa' : nombre}</span>
                 {l.texto}
               </li>

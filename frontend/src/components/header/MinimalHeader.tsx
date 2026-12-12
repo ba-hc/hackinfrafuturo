@@ -38,7 +38,7 @@ const HERRAMIENTAS: { destino: Exclude<HeaderDestino, 'tablero'>; label: string;
 ]
 
 const botonIcono =
-  'inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] border-0 bg-transparent text-[#5E544C]! transition-[background-color,color] duration-150 hover:bg-[#F3EFE9] hover:text-[#221C18]! active:translate-y-px'
+  'inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] border-0 bg-transparent text-[#5E544C]! transition-[background-color,color] duration-150 hover:bg-[#F1EFEC] hover:text-[#221C18]! active:translate-y-px'
 
 const itemMenu =
   'flex h-9 cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 text-[15px] text-[#221C18] select-none focus-visible:-outline-offset-2! data-[highlighted]:bg-[#FBEDE4] data-[highlighted]:text-[#B0502C] [&_svg]:text-[#5E544C] data-[highlighted]:[&_svg]:text-[#B0502C]'
@@ -65,7 +65,7 @@ const botonCancelar = cn(
 /** Disparador del menú: silencioso en reposo, con chevron que dice "menú". */
 const botonHerramientas = cn(
   botonBarra,
-  'group gap-1.5 border-transparent bg-transparent px-2 text-[#5E544C]! hover:bg-[#F3EFE9] hover:text-[#221C18]! data-[state=open]:bg-[#F3EFE9] data-[state=open]:text-[#221C18]! min-[860px]:pr-1.5',
+  'group gap-1.5 border-transparent bg-transparent px-2 text-[#5E544C]! hover:bg-[#F1EFEC] hover:text-[#221C18]! data-[state=open]:bg-[#F1EFEC] data-[state=open]:text-[#221C18]! min-[860px]:pr-1.5',
 )
 
 function capitalizar(s: string): string {

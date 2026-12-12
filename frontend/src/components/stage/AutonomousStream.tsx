@@ -159,7 +159,7 @@ export function AutonomousStream({ eventos, filaId, intento, estadoVoz = null, m
       className="flex shrink-0 flex-col overflow-hidden rounded-[16px] border border-[#ECE5DD] bg-[#FEFCFA] shadow-[0_1px_2px_rgba(34, 28, 24,0.03)]"
       aria-label="Conversación y actividad de Eloísa"
     >
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#F3EFE9] bg-white px-4 py-2.5">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#F1EFEC] bg-white px-4 py-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="eloisa-presence-dot" data-active={enLinea} aria-hidden="true" />
           <h3 className="shrink-0 text-[13px] leading-[18px] font-semibold tracking-normal text-[#221C18]">{titulo}</h3>

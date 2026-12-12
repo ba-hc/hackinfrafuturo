@@ -243,7 +243,7 @@ export function AutopilotView({ onAbrirDemo }: { onAbrirDemo?: () => void }) {
       </div>
 
       {/* Plano secundario. El relleno inferior reserva el lugar de la isla solo si hay decisión pendiente. */}
-      <div className={`flex min-w-0 flex-none flex-col border-t border-[#ECE5DD] bg-[#FAF8F4] min-[961px]:h-full min-[961px]:min-h-0 min-[961px]:border-t-0 min-[961px]:border-l ${conDecision ? 'pb-[152px] min-[961px]:pb-[96px]' : 'pb-4'}`}>
+      <div className={`flex min-w-0 flex-none flex-col border-t border-[#ECE5DD] bg-[#F7F6F4] min-[961px]:h-full min-[961px]:min-h-0 min-[961px]:border-t-0 min-[961px]:border-l ${conDecision ? 'pb-[152px] min-[961px]:pb-[96px]' : 'pb-4'}`}>
         <PabellonesStrip
           className="min-h-0 flex-1 max-[961px]:h-auto"
           fecha={fecha}

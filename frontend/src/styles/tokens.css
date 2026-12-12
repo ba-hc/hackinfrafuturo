@@ -1,5 +1,5 @@
 /* Alba Salud · tokens de diseño, modo claro (data-theme="light").
-   Paleta "amanecer": lienzo crema #FAF8F4, superficies blancas con borde
+   Paleta "amanecer": lienzo casi neutro #F7F6F4 (el calor lo pone el naranjo), superficies blancas con borde
    #ECE5DD, tinta cálida #221C18 / #5E544C, acción terracota #B0502C.
    El naranjo de marca #D97757 (sol, orbe de Eloísa, bordes vivos) nunca va
    como texto sobre blanco (3,1:1). Confirmado va en salvia, riesgo en ocre
@@ -41,14 +41,14 @@
   color-scheme: light;
 
   /* ---------- Superficies ---------- */
-  --eloisa-bg-canvas: #faf8f4;
+  --eloisa-bg-canvas: #f7f6f4;
   --eloisa-bg-surface: #ffffff;
   --eloisa-bg-glass: rgba(255, 253, 250, 0.78);
   --eloisa-bg-glass-strong: rgba(255, 253, 250, 0.86);
   --eloisa-bg-glass-bar: rgba(255, 253, 250, 0.84); /* barra superior */
   --eloisa-bg-elevated: #fbede4;
   --eloisa-brand-tint: #fbede4; /* tinte durazno: selección y evidencia de Eloísa */
-  --eloisa-bg-sunk: #f3efe9;
+  --eloisa-bg-sunk: #f1efec;
   --eloisa-bg-live: #fdf5f0; /* superficie de algo que Eloísa está haciendo ahora */
   --eloisa-canvas-haze: radial-gradient(900px 420px at 85% -10%, rgba(232, 155, 122, 0.16), transparent 70%); /* luz de amanecer */
   --eloisa-glass-blur: blur(14px);
@@ -64,7 +64,7 @@
 
   /* ---------- Texto ---------- */
   --eloisa-text-primary: #221c18;
-  --eloisa-text-secondary: #5e544c; /* 7,4:1 sobre blanco, 7,0:1 sobre el lienzo */
+  --eloisa-text-secondary: #5e544c; /* 7,4:1 sobre blanco, 6,8:1 sobre el lienzo */
   --eloisa-text-muted: #6b6158; /* 6,0:1 sobre blanco */
   --eloisa-text-faint: #9a8f85; /* solo placeholders y decoración */
 
@@ -105,7 +105,7 @@
   --eloisa-font-sans: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --eloisa-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --eloisa-text-title: 24px; /* h1 de página, exento de la escala */
-  --eloisa-text-heading: 17px; /* h2 y títulos de panel */
+  --eloisa-text-heading: 19px; /* h2 y títulos de panel: 1,27:1 sobre el cuerpo */
   --eloisa-text-body: 15px; /* cuerpo, celdas, controles */
   --eloisa-text-sm: 13px; /* etiquetas, metadatos, encabezados de columna */
   --eloisa-text-data: 12px; /* solo telemetría tabular compacta en mono */

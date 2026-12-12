@@ -281,7 +281,7 @@ export function ReglasDialog() {
             </p>
           )}
 
-          <section className="flex flex-col gap-3 rounded-[10px] border border-[#ECE5DD] bg-[#FAF8F4] p-3.5" aria-labelledby="demo-p1">
+          <section className="flex flex-col gap-3 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3.5" aria-labelledby="demo-p1">
             <h3 id="demo-p1" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
               1 · Paciente inicial y cupo en riesgo
             </h3>
@@ -363,7 +363,7 @@ export function ReglasDialog() {
             </label>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-[10px] border border-[#ECE5DD] bg-[#FAF8F4] p-3.5" aria-labelledby="demo-p2">
+          <section className="flex flex-col gap-3 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3.5" aria-labelledby="demo-p2">
             <div>
               <h3 id="demo-p2" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
                 2 · Reemplazo preparado (100% compatible)
@@ -408,7 +408,7 @@ export function ReglasDialog() {
             </div>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-[10px] border border-[#ECE5DD] bg-[#FAF8F4] p-3.5" aria-labelledby="demo-p3">
+          <section className="flex flex-col gap-3 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3.5" aria-labelledby="demo-p3">
             <div>
               <h3 id="demo-p3" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
                 3 · Orbe 3D y voz de Eloísa

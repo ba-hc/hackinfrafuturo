@@ -394,13 +394,13 @@ export const ANCHO_TALON = 'w-[88px]'
  * el color (currentColor) de los puntos; ambos se funden al cambiar de tono.
  */
 export function Perforacion({ notch, perf }: { notch: string; perf: string }) {
-  const muesca = 'absolute left-0 z-[1] size-4 -translate-x-1/2 rounded-full border bg-[var(--bp-ground,#FAF8F4)] transition-[border-color] duration-300 ease-eloisa'
+  const muesca = 'absolute left-0 z-[1] size-4 -translate-x-1/2 rounded-full border bg-[var(--bp-ground,#F7F6F4)] transition-[border-color] duration-300 ease-eloisa'
   return (
     <span aria-hidden="true" className="relative w-0 shrink-0">
       <span className={cn(muesca, notch, 'top-[-9px] [clip-path:inset(8px_0_0_0)]')} />
       <span
         className={cn(
-          'absolute inset-y-[13px] left-0 w-px bg-[repeating-linear-gradient(to_bottom,currentColor_0_2px,transparent_2px_5px)] transition-[color] duration-300 ease-eloisa',
+          'absolute inset-y-[13px] left-0 w-0 border-l border-dashed border-current transition-[color] duration-300 ease-eloisa',
           perf,
         )}
       />
@@ -463,7 +463,7 @@ export function BoardingPassCard({ fila: f, estado: s, activa = false, onSelect 
       className={cn(
         'relative rounded-[12px] border bg-white transition-[border-color,box-shadow] duration-300 ease-eloisa',
         t.card,
-        activa && 'ring-2 ring-[#B0502C] ring-offset-2 ring-offset-[var(--bp-ground,#FAF8F4)]',
+        activa && 'ring-2 ring-[#B0502C] ring-offset-2 ring-offset-[var(--bp-ground,#F7F6F4)]',
       )}
     >
       {/* El foco de teclado va por dentro (-2px) para no confundirse con el anillo
@@ -473,7 +473,7 @@ export function BoardingPassCard({ fila: f, estado: s, activa = false, onSelect 
         onClick={() => onSelect(f.id)}
         aria-current={activa ? 'true' : undefined}
         className={cn(
-          'relative flex w-full cursor-pointer items-stretch border-0 bg-transparent p-0 text-left transition-[background-color] duration-150 hover:bg-[#FAF8F4] focus-visible:-outline-offset-2!',
+          'relative flex w-full cursor-pointer items-stretch border-0 bg-transparent p-0 text-left transition-[background-color] duration-150 hover:bg-[#F7F6F4] focus-visible:-outline-offset-2!',
           riesgo ? 'rounded-t-[11px]' : 'rounded-[11px]',
         )}
       >

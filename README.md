@@ -22,7 +22,7 @@ Monorepo simple, sin herramientas de monorepo, Docker ni infraestructura cloud:
 
 | Carpeta | Contenido | Responsable |
 |---|---|---|
-| `frontend/` | Tablero en el navegador. Consume la API del backend. Identidad visual en [`frontend/DESIGN.md`](frontend/DESIGN.md). | Benja |
+| `frontend/` | Tablero en el navegador. Consume la API del backend. | Benja |
 | `backend/` | API en `127.0.0.1`, SQLite, reglas, reintentos e integraciones. | Jorge |
 
 `frontend/` usa Vite, React y TypeScript. `backend/` usa FastAPI y SQLite, con dependencias gestionadas por `uv`.

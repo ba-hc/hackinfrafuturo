@@ -210,7 +210,7 @@ export function PabellonesStrip({ fecha, filaActiva = null, onSelectFila, onNuev
   return (
     <section
       aria-labelledby={tituloId}
-      className={cn('flex h-full min-h-0 flex-col bg-[#FAF8F4] [--bp-ground:#FAF8F4]', className)}
+      className={cn('flex h-full min-h-0 flex-col bg-[#F7F6F4] [--bp-ground:#F7F6F4]', className)}
     >
       <header className="flex shrink-0 flex-col gap-1 px-4 pt-4 pb-3">
         <div className="flex items-baseline justify-between gap-3">
