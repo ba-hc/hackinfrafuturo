@@ -4,7 +4,7 @@ import { nextWorkday, today } from './format'
 import { candidatoFlujo2, cupoFlujo2 } from './testCases'
 
 export type IntensidadOrbe = 'calma' | 'normal' | 'alta'
-export type TemaOrbe = 'aqua' | 'cristal' | 'oceano'
+export type TemaOrbe = 'amanecer' | 'durazno' | 'arcilla'
 
 export interface DemoVisualConfig {
   intensidadOrbe: IntensidadOrbe
@@ -28,11 +28,11 @@ const num = (v: unknown, def: number) => (typeof v === 'number' && Number.isFini
 const bool = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def)
 
 const INTENSIDADES = new Set<IntensidadOrbe>(['calma', 'normal', 'alta'])
-const TEMAS = new Set<TemaOrbe>(['aqua', 'cristal', 'oceano'])
+const TEMAS = new Set<TemaOrbe>(['amanecer', 'durazno', 'arcilla'])
 
 const VISUAL_DEF: DemoVisualConfig = {
   intensidadOrbe: 'normal',
-  temaOrbe: 'aqua',
+  temaOrbe: 'amanecer',
   mostrarSubtituloVivo: true,
 }
 

@@ -243,7 +243,7 @@ export function AutopilotView({ onAbrirDemo }: { onAbrirDemo?: () => void }) {
       </div>
 
       {/* Plano secundario. El relleno inferior reserva el lugar de la isla solo si hay decisión pendiente. */}
-      <div className={`flex min-w-0 flex-none flex-col border-t border-[#E3ECEC] bg-[#F7FAFA] min-[961px]:h-full min-[961px]:min-h-0 min-[961px]:border-t-0 min-[961px]:border-l ${conDecision ? 'pb-[152px] min-[961px]:pb-[96px]' : 'pb-4'}`}>
+      <div className={`flex min-w-0 flex-none flex-col border-t border-[#ECE5DD] bg-[#FAF8F4] min-[961px]:h-full min-[961px]:min-h-0 min-[961px]:border-t-0 min-[961px]:border-l ${conDecision ? 'pb-[152px] min-[961px]:pb-[96px]' : 'pb-4'}`}>
         <PabellonesStrip
           className="min-h-0 flex-1 max-[961px]:h-auto"
           fecha={fecha}
@@ -383,12 +383,12 @@ function NuevaCirugiaDialog({ fecha, onClose, onCreada }: { fecha: string; onClo
         </label>
         {control({ id: idDe(c), 'aria-invalid': esError(pr) || undefined, 'aria-describedby': pr || opts.ayuda ? msgId : undefined })}
         {pr ? (
-          <span id={msgId} className={`text-[13px] leading-snug ${pr.nivel === 'error' ? 'text-[#C93B3B]' : 'text-[#92400E]'}`}>
+          <span id={msgId} className={`text-[13px] leading-snug ${pr.nivel === 'error' ? 'text-[#B42345]' : 'text-[#7A5506]'}`}>
             {pr.mensaje}
           </span>
         ) : (
           opts.ayuda && (
-            <span id={msgId} className="text-[13px] leading-snug text-[#4E6467]">
+            <span id={msgId} className="text-[13px] leading-snug text-[#5E544C]">
               {opts.ayuda}
             </span>
           )

@@ -1,6 +1,6 @@
-# Coordinación quirúrgica
+# Alba Salud · Coordinación quirúrgica
 
-Agente de voz que confirma la tabla quirúrgica por teléfono, detecta incidencias a tiempo y ayuda a recuperar un cupo cuando una cirugía se cae. Una persona de coordinación decide siempre: el agente pregunta, registra y deriva; no suspende ni asigna por su cuenta.
+Eloísa, la asistente de voz de Alba Salud, confirma la tabla quirúrgica por teléfono, detecta incidencias a tiempo y ayuda a recuperar un cupo cuando una cirugía se cae. Una persona de coordinación decide siempre: el agente pregunta, registra y deriva; no suspende ni asigna por su cuenta.
 
 > No buscamos solamente rellenar pabellones vacíos; buscamos evitar que queden vacíos en primer lugar.
 
@@ -22,7 +22,7 @@ Monorepo simple, sin herramientas de monorepo, Docker ni infraestructura cloud:
 
 | Carpeta | Contenido | Responsable |
 |---|---|---|
-| `frontend/` | Tablero en el navegador. Consume la API del backend. | Benja |
+| `frontend/` | Tablero en el navegador. Consume la API del backend. Identidad visual en [`frontend/DESIGN.md`](frontend/DESIGN.md). | Benja |
 | `backend/` | API en `127.0.0.1`, SQLite, reglas, reintentos e integraciones. | Jorge |
 
 `frontend/` usa Vite, React y TypeScript. `backend/` usa FastAPI y SQLite, con dependencias gestionadas por `uv`.

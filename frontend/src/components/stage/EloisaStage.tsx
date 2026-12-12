@@ -227,17 +227,17 @@ const LECTURA_PASO: Record<PasoEstado, string> = {
 }
 
 const ETIQUETA_PASO: Record<PasoEstado, string> = {
-  done: 'font-medium text-[#0F1B1C]',
-  active: 'font-semibold text-[#116469]',
-  warn: 'font-semibold text-[#92400E]',
-  idle: 'font-medium text-[#566B6E]',
-  skip: 'font-medium text-[#566B6E]',
+  done: 'font-medium text-[#221C18]',
+  active: 'font-semibold text-[#B0502C]',
+  warn: 'font-semibold text-[#7A5506]',
+  idle: 'font-medium text-[#6B6158]',
+  skip: 'font-medium text-[#6B6158]',
 }
 
 const TONO_IMPACTO: Record<Impacto['tono'], { texto: string; icono: string }> = {
-  ok: { texto: 'text-[#116469]', icono: 'text-[#116469]' },
-  info: { texto: 'text-[#4E6467]', icono: 'text-[#116469]' },
-  warn: { texto: 'text-[#92400E]', icono: 'text-[#B45309]' },
+  ok: { texto: 'text-[#2F6B4E]', icono: 'text-[#2F6B4E]' },
+  info: { texto: 'text-[#5E544C]', icono: 'text-[#B0502C]' },
+  warn: { texto: 'text-[#7A5506]', icono: 'text-[#86600A]' },
 }
 
 /** Nodo de 20px: cada estado cambia de forma, no solo de color. */
@@ -246,33 +246,33 @@ function NodoPaso({ estado, vivo }: { estado: PasoEstado; vivo: boolean }) {
   switch (estado) {
     case 'done':
       return (
-        <span className={`${base} border border-[#BCE5E7] bg-[#E6F6F7] text-[#116469]`}>
+        <span className={`${base} border border-[#F0C3A9] bg-[#FBEDE4] text-[#B0502C]`}>
           <Check className="size-3" strokeWidth={3} />
         </span>
       )
     case 'active':
       return (
-        <span className={`${base} border-[1.5px] border-[#116469] bg-white`}>
-          {vivo && <span className="absolute -inset-[5px] rounded-full border-[1.5px] border-[#85CED1] animate-[eloisa-ping_1.8s_var(--eloisa-ease)_infinite]" />}
-          <span className="size-2 rounded-full bg-[#116469]" />
+        <span className={`${base} border-[1.5px] border-[#B0502C] bg-white`}>
+          {vivo && <span className="absolute -inset-[5px] rounded-full border-[1.5px] border-[#D97757] animate-[eloisa-ping_1.8s_var(--eloisa-ease)_infinite]" />}
+          <span className="size-2 rounded-full bg-[#B0502C]" />
         </span>
       )
     case 'warn':
       return (
-        <span className={`${base} border border-[#D97706] bg-[#FEF3C7] text-[#B45309]`}>
+        <span className={`${base} border border-[#A87C00] bg-[#FCF4D4] text-[#86600A]`}>
           <TriangleAlert className="size-[11px] -translate-y-px" strokeWidth={2.5} />
         </span>
       )
     case 'skip':
       return (
-        <span className={`${base} border-[1.5px] border-dashed border-[#C5D5D7] bg-white`}>
-          <span className="h-[1.5px] w-2 rounded-full bg-[#C5D5D7]" />
+        <span className={`${base} border-[1.5px] border-dashed border-[#D6CCC1] bg-white`}>
+          <span className="h-[1.5px] w-2 rounded-full bg-[#D6CCC1]" />
         </span>
       )
     default:
       return (
-        <span className={`${base} border-[1.5px] border-[#D5E0E1] bg-white`}>
-          <span className="size-1.5 rounded-full bg-[#C5D5D7]" />
+        <span className={`${base} border-[1.5px] border-[#DDD4CA] bg-white`}>
+          <span className="size-1.5 rounded-full bg-[#D6CCC1]" />
         </span>
       )
   }
@@ -294,9 +294,9 @@ function Avance({ pasos, impacto }: { pasos: Paso[]; impacto: Impacto | null }) 
               <div className="flex items-center" aria-hidden="true">
                 <NodoPaso estado={p.estado} vivo={p.vivo} />
                 {siguiente && (
-                  <span className="relative mx-2 h-[2px] flex-1 overflow-hidden rounded-full bg-[#E3ECEC]">
+                  <span className="relative mx-2 h-[2px] flex-1 overflow-hidden rounded-full bg-[#ECE5DD]">
                     <span
-                      className={`absolute inset-0 origin-left rounded-full bg-[#85CED1] transition-transform duration-[400ms] ${lleno ? 'scale-x-100' : 'scale-x-0'}`}
+                      className={`absolute inset-0 origin-left rounded-full bg-[#D97757] transition-transform duration-[400ms] ${lleno ? 'scale-x-100' : 'scale-x-0'}`}
                     />
                   </span>
                 )}
@@ -418,7 +418,7 @@ export function EloisaStage({
                   type="button"
                   disabled={cancelandoDemo}
                   onClick={() => onCancelarDemo?.(fila?.id ?? null)}
-                  className="stage-btn border-[#F3C6C6]! bg-white! text-[#B42318]! hover:border-[#C93B3B]! hover:bg-[#FDF2F2]! disabled:opacity-60"
+                  className="stage-btn border-[#F2C7D2]! bg-white! text-[#9B1C3B]! hover:border-[#B42345]! hover:bg-[#FCF0F3]! disabled:opacity-60"
                 >
                   <XCircle aria-hidden="true" />
                   {cancelandoDemo ? 'Cancelando demo…' : 'Cancelar demo'}

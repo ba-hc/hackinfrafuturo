@@ -22,11 +22,11 @@ const titulos: Record<Vista, string> = {
 function VolverAlEscenario() {
   const { ir } = useNav()
   return (
-    <div className="flex shrink-0 items-center border-b border-[#E3ECEC] bg-[rgba(255,255,255,0.6)] px-2 py-1.5 min-[560px]:px-4">
+    <div className="flex shrink-0 items-center border-b border-[#ECE5DD] bg-[rgba(255,255,255,0.6)] px-2 py-1.5 min-[560px]:px-4">
       <button
         type="button"
         onClick={() => ir('tablero')}
-        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border-0 bg-transparent px-2 text-[13px] font-medium text-[#116469] transition-[background-color] duration-150 hover:bg-[#E6F6F7] active:translate-y-px"
+        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border-0 bg-transparent px-2 text-[13px] font-medium text-[#B0502C] transition-[background-color] duration-150 hover:bg-[#FBEDE4] active:translate-y-px"
       >
         <ArrowLeft size={16} aria-hidden />
         Volver al escenario en vivo
