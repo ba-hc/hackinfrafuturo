@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 
 export type AgentState = null | 'thinking' | 'listening' | 'talking'
-export type OrbTheme = 'aqua' | 'cristal' | 'oceano'
+export type OrbTheme = 'amanecer' | 'durazno' | 'arcilla'
 export type OrbIntensity = 'calma' | 'normal' | 'alta'
 
 export type OrbProps = {
@@ -27,44 +27,44 @@ export type OrbProps = {
 }
 
 interface PaletaVidrio {
-  /** Aqua dominante del vidrio */
-  aqua: string
-  /** Azul cielo iridiscente secundario */
-  azure: string
-  /** Teal clínico profundo para pliegues y profundidad */
-  teal: string
-  /** Destello nacarado/lila en los bordes y pliegues */
-  pearl: string
-  /** Núcleo blanco porcelana */
-  core: string
-  /** Halo cian atmosférico exterior */
+  /** Naranjo amanecer dominante del vidrio */
+  luz: string
+  /** Durazno dorado secundario */
+  cielo: string
+  /** Terracota profunda para pliegues y profundidad */
+  profundo: string
+  /** Destello nacarado rosado en bordes y pliegues */
+  nacar: string
+  /** Núcleo blanco cálido */
+  nucleo: string
+  /** Halo cálido atmosférico exterior */
   halo: string
 }
 
 const PALETAS: Record<OrbTheme, PaletaVidrio> = {
-  aqua: {
-    aqua: '#4AF0F5',
-    azure: '#489CFF',
-    teal: '#148E94',
-    pearl: '#D99EFF',
-    core: '#FFFFFF',
-    halo: '#72F1F6',
+  amanecer: {
+    luz: '#F5AE8C',
+    cielo: '#FBD5B4',
+    profundo: '#D06C4A',
+    nacar: '#FFE3D4',
+    nucleo: '#FFFFFF',
+    halo: '#F8C4A6',
   },
-  cristal: {
-    aqua: '#7AE7EC',
-    azure: '#6EB9FF',
-    teal: '#1F9196',
-    pearl: '#E2BAFF',
-    core: '#FFFFFF',
-    halo: '#9AF2F5',
+  durazno: {
+    luz: '#F6B896',
+    cielo: '#FAD7B0',
+    profundo: '#D97757',
+    nacar: '#FFE2D3',
+    nucleo: '#FFFFFF',
+    halo: '#F9CDB3',
   },
-  oceano: {
-    aqua: '#35D5DF',
-    azure: '#3B82F6',
-    teal: '#116469',
-    pearl: '#B5B8FF',
-    core: '#F4FBFB',
-    halo: '#4AD4DA',
+  arcilla: {
+    luz: '#E8875F',
+    cielo: '#F2B27A',
+    profundo: '#8F3F21',
+    nacar: '#F7C2B0',
+    nucleo: '#FFF8F3',
+    halo: '#EE9F7A',
   },
 }
 
@@ -85,7 +85,7 @@ export function Orb({
   manualOutput,
   outputVolumeRef,
   getOutputVolume,
-  theme = 'aqua',
+  theme = 'amanecer',
   intensity = 'normal',
   interactive = true,
   className,
@@ -176,11 +176,11 @@ function LiquidGlassOrbScene({
   const matRef = useRef<THREE.ShaderMaterial>(null)
 
   const paleta = PALETAS[theme]
-  const targetAqua = useRef(new THREE.Color(colors?.[0] ?? paleta.aqua))
-  const targetAzure = useRef(new THREE.Color(paleta.azure))
-  const targetTeal = useRef(new THREE.Color(colors?.[1] ?? paleta.teal))
-  const targetPearl = useRef(new THREE.Color(paleta.pearl))
-  const targetCore = useRef(new THREE.Color(paleta.core))
+  const targetLuz = useRef(new THREE.Color(colors?.[0] ?? paleta.luz))
+  const targetCielo = useRef(new THREE.Color(paleta.cielo))
+  const targetProfundo = useRef(new THREE.Color(colors?.[1] ?? paleta.profundo))
+  const targetNacar = useRef(new THREE.Color(paleta.nacar))
+  const targetNucleo = useRef(new THREE.Color(paleta.nucleo))
   const targetHalo = useRef(new THREE.Color(paleta.halo))
 
   const curVoice = useRef(0)
@@ -194,11 +194,11 @@ function LiquidGlassOrbScene({
   useEffect(() => {
     const p = PALETAS[theme]
     const pair = colorsRef?.current ?? colors
-    targetAqua.current.set(pair?.[0] ?? p.aqua)
-    targetAzure.current.set(p.azure)
-    targetTeal.current.set(pair?.[1] ?? p.teal)
-    targetPearl.current.set(p.pearl)
-    targetCore.current.set(p.core)
+    targetLuz.current.set(pair?.[0] ?? p.luz)
+    targetCielo.current.set(p.cielo)
+    targetProfundo.current.set(pair?.[1] ?? p.profundo)
+    targetNacar.current.set(p.nacar)
+    targetNucleo.current.set(p.nucleo)
     targetHalo.current.set(p.halo)
   }, [theme, colors, colorsRef])
 
@@ -217,11 +217,11 @@ function LiquidGlassOrbScene({
       uReady: { value: ready ? 1 : 0 },
       uIntensity: { value: ESCALA_INTENSIDAD[intensity] },
       uPointer: { value: new THREE.Vector2(0, 0) },
-      uAqua: { value: new THREE.Color(paleta.aqua) },
-      uAzure: { value: new THREE.Color(paleta.azure) },
-      uTeal: { value: new THREE.Color(paleta.teal) },
-      uPearl: { value: new THREE.Color(paleta.pearl) },
-      uCore: { value: new THREE.Color(paleta.core) },
+      uLuz: { value: new THREE.Color(paleta.luz) },
+      uCielo: { value: new THREE.Color(paleta.cielo) },
+      uProfundo: { value: new THREE.Color(paleta.profundo) },
+      uNacar: { value: new THREE.Color(paleta.nacar) },
+      uNucleo: { value: new THREE.Color(paleta.nucleo) },
       uHalo: { value: new THREE.Color(paleta.halo) },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -294,8 +294,8 @@ function LiquidGlassOrbScene({
 
     const pair = colorsRef?.current ?? colors
     if (pair) {
-      targetAqua.current.set(pair[0])
-      targetTeal.current.set(pair[1])
+      targetLuz.current.set(pair[0])
+      targetProfundo.current.set(pair[1])
     }
 
     const colLerp = 1 - Math.exp(-delta * 6)
@@ -308,11 +308,11 @@ function LiquidGlassOrbScene({
     mat.uniforms.uReady.value = curReady.current
     mat.uniforms.uIntensity.value += (intensityRef.current - mat.uniforms.uIntensity.value) * (1 - Math.exp(-delta * 5))
     mat.uniforms.uPointer.value.set(curPointer.current.x, curPointer.current.y)
-    mat.uniforms.uAqua.value.lerp(targetAqua.current, colLerp)
-    mat.uniforms.uAzure.value.lerp(targetAzure.current, colLerp)
-    mat.uniforms.uTeal.value.lerp(targetTeal.current, colLerp)
-    mat.uniforms.uPearl.value.lerp(targetPearl.current, colLerp)
-    mat.uniforms.uCore.value.lerp(targetCore.current, colLerp)
+    mat.uniforms.uLuz.value.lerp(targetLuz.current, colLerp)
+    mat.uniforms.uCielo.value.lerp(targetCielo.current, colLerp)
+    mat.uniforms.uProfundo.value.lerp(targetProfundo.current, colLerp)
+    mat.uniforms.uNacar.value.lerp(targetNacar.current, colLerp)
+    mat.uniforms.uNucleo.value.lerp(targetNucleo.current, colLerp)
     mat.uniforms.uHalo.value.lerp(targetHalo.current, colLerp)
   })
 
@@ -354,11 +354,11 @@ uniform float uReady;
 uniform float uIntensity;
 uniform vec2 uPointer;
 
-uniform vec3 uAqua;
-uniform vec3 uAzure;
-uniform vec3 uTeal;
-uniform vec3 uPearl;
-uniform vec3 uCore;
+uniform vec3 uLuz;
+uniform vec3 uCielo;
+uniform vec3 uProfundo;
+uniform vec3 uNacar;
+uniform vec3 uNucleo;
 uniform vec3 uHalo;
 
 varying vec2 vClip;
@@ -448,14 +448,14 @@ void main() {
   float dist = length(sp);
   float rn = dist / radius;
 
-  // --------- 1. Halo atmosférico cian-aqua exterior ---------
+  // --------- 1. Halo atmosférico cálido exterior ---------
   float ringBand = exp(-pow((dist - 0.665) / 0.135, 2.0));
   float outerGlow = smoothstep(0.99, 0.58, dist);
   float outerBloom = outerGlow * (0.18 + 0.54 * ringBand);
   float outerShimmer = 0.92 + 0.08 * sin(atan(sp.y, sp.x) * 2.0 - uSwirlTime * 1.55 + uSeed);
   float readyGlow = 1.0 + 0.16 * uReady;
   float haloAlpha = clamp(outerBloom * outerShimmer * readyGlow * (0.68 + 0.26 * speakLift), 0.0, 0.86);
-  vec3 haloCol = mix(uHalo, vec3(0.88, 0.995, 1.0), 0.30 + 0.24 * ringBand + 0.12 * uReady);
+  vec3 haloCol = mix(uHalo, vec3(1.0, 0.95, 0.91), 0.30 + 0.24 * ringBand + 0.12 * uReady);
 
   // --------- 2. Superficie analítica de vidrio líquido (r <= 1.0) ---------
   float sphereMask = 1.0 - smoothstep(0.88, 1.06, rn);
@@ -483,20 +483,20 @@ void main() {
   float ribbonWave = sin((q2.x * 2.25 + q2.y * 1.72) + flowA * 2.35 + sw * 0.72);
   float ribbonWave2 = cos((q2.x * 1.38 - q2.y * 2.52) + flowB * 2.15 - sw * 0.56);
 
-  // Paleta iridiscente profunda pero luminosa: aqua dominante, azul cielo, perla-lila y pliegue teal.
-  float wAqua = smoothstep(-0.28, 0.76, ribbonWave * 0.62 + flowA * 0.46);
-  float wAzure = smoothstep(-0.18, 0.80, (-q2.x * 0.70 + q2.y * 0.55) + flowB * 0.52);
-  float wPearl = smoothstep(0.06, 0.86, (q2.x * 0.40 + q2.y * 0.74) - flowA * 0.44 + flowC * 0.20) * smoothstep(0.18, 0.86, rClamped);
-  float wTealFold = smoothstep(0.28, 0.90, abs(flowB) * 0.60 + (1.0 - max(ribbonWave, 0.0)) * 0.30) * smoothstep(0.24, 0.88, rClamped);
+  // Paleta de amanecer luminosa: naranjo dominante, durazno dorado, nácar rosado y pliegue terracota.
+  float wLuz = smoothstep(-0.28, 0.76, ribbonWave * 0.62 + flowA * 0.46);
+  float wCielo = smoothstep(-0.18, 0.80, (-q2.x * 0.70 + q2.y * 0.55) + flowB * 0.52);
+  float wNacar = smoothstep(0.06, 0.86, (q2.x * 0.40 + q2.y * 0.74) - flowA * 0.44 + flowC * 0.20) * smoothstep(0.18, 0.86, rClamped);
+  float wPliegue = smoothstep(0.28, 0.90, abs(flowB) * 0.60 + (1.0 - max(ribbonWave, 0.0)) * 0.30) * smoothstep(0.24, 0.88, rClamped);
 
-  vec3 glassCol = mix(vec3(0.84, 0.988, 0.994), uAqua, 0.62 + 0.34 * wAqua);
-  glassCol = mix(glassCol, uAzure, 0.56 * wAzure);
-  glassCol = mix(glassCol, uPearl, 0.46 * wPearl);
-  glassCol = mix(glassCol, uTeal, 0.22 * wTealFold);
+  vec3 glassCol = mix(vec3(0.996, 0.93, 0.88), uLuz, 0.62 + 0.34 * wLuz);
+  glassCol = mix(glassCol, uCielo, 0.56 * wCielo);
+  glassCol = mix(glassCol, uNacar, 0.46 * wNacar);
+  glassCol = mix(glassCol, uProfundo, 0.22 * wPliegue);
 
   // Dispersión nacarada suave en el borde interno del vidrio.
   float fresnel = pow(clamp(1.0 - z, 0.0, 1.0), 1.95);
-  vec3 prism = mix(uHalo, mix(uPearl, vec3(0.84, 0.99, 1.0), 0.32), 0.5 + 0.5 * sin(atan(sp.y, sp.x) * 2.0 + 1.05 + sw * 0.38));
+  vec3 prism = mix(uHalo, mix(uNacar, vec3(1.0, 0.94, 0.90), 0.32), 0.5 + 0.5 * sin(atan(sp.y, sp.x) * 2.0 + 1.05 + sw * 0.38));
   glassCol = mix(glassCol, prism, fresnel * 0.46);
 
   // Núcleo neblinoso porcelana más compacto y flotante para no blanquear todo el interior.
@@ -504,7 +504,7 @@ void main() {
   float mistDist = length((sp / radius) - mistOffset);
   float centerMist = exp(-pow(mistDist / (0.34 + 0.05 * speakLift), 2.1));
   float mistMod = 0.88 + 0.12 * snoise(vec3(q2 * 2.0, sw * 0.28));
-  glassCol = mix(glassCol, uCore, clamp(centerMist * mistMod * 0.56, 0.0, 0.54));
+  glassCol = mix(glassCol, uNucleo, clamp(centerMist * mistMod * 0.56, 0.0, 0.54));
 
   // --------- 3. Arcos cáusticos curvos internos (pliegues de vidrio) ---------
   vec2 arcUv = sp / radius;
@@ -515,15 +515,15 @@ void main() {
 
   float causticMask = smoothstep(0.95, 0.18, rClamped);
   float arcEnergy = 0.92 + 0.18 * uReady + 0.65 * speakLift;
-  glassCol += vec3(0.28, 0.74, 0.80) * arc1 * causticMask * 0.46 * arcEnergy;
-  glassCol += mix(uAqua, vec3(1.0), 0.60) * arc2 * causticMask * 0.48 * arcEnergy;
-  glassCol += mix(uAzure, uPearl, 0.44) * arc3 * causticMask * 0.38 * arcEnergy;
+  glassCol += vec3(0.86, 0.52, 0.36) * arc1 * causticMask * 0.46 * arcEnergy;
+  glassCol += mix(uLuz, vec3(1.0), 0.60) * arc2 * causticMask * 0.48 * arcEnergy;
+  glassCol += mix(uCielo, uNacar, 0.44) * arc3 * causticMask * 0.38 * arcEnergy;
 
   // Destello especular orbital + halo luminoso suave en el borde.
   vec2 specCenter = vec2(-0.24 + 0.10 * cos(sw * 0.48), 0.28 + 0.08 * sin(sw * 0.42));
   float topGlow = exp(-pow(length(arcUv - specCenter) / 0.42, 2.0)) * 0.28;
   float rimSoftLight = smoothstep(0.62, 0.98, rClamped) * (0.30 + 0.12 * uReady + 0.18 * speakLift);
-  glassCol = mix(glassCol, mix(uHalo, uCore, 0.42), rimSoftLight * 0.58);
+  glassCol = mix(glassCol, mix(uHalo, uNucleo, 0.42), rimSoftLight * 0.58);
   glassCol += vec3(1.0) * topGlow * (0.68 + 0.32 * ribbonWave2);
 
   // Compuesto suave de halo + esfera sin borde gris ni costura dura.

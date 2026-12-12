@@ -31,11 +31,11 @@ function useEsMovil(): boolean {
 }
 
 const superficie =
-  'rounded-[12px] border border-[#E3ECEC] bg-[rgba(255,255,255,0.9)] shadow-[0_16px_40px_-24px_rgba(14,26,28,0.28)] backdrop-blur-[14px]'
+  'rounded-[12px] border border-[#ECE5DD] bg-[rgba(255,255,255,0.9)] shadow-[0_16px_40px_-24px_rgba(34, 24, 18,0.28)] backdrop-blur-[14px]'
 
 const campo =
   // El anillo de foco lo pone :focus-visible global (base.css); aquí solo cambia el borde.
-  'h-9 w-full rounded-[8px] border border-[#C5D5D7] bg-white px-2.5 text-[14px] text-[#0F1B1C] transition-[border-color] duration-150 placeholder:text-[#7D8F91] hover:border-[#7D8F91] focus:border-[#116469] aria-[invalid=true]:border-[#C93B3B]'
+  'h-9 w-full rounded-[8px] border border-[#D6CCC1] bg-white px-2.5 text-[14px] text-[#221C18] transition-[border-color] duration-150 placeholder:text-[#9A8F85] hover:border-[#9A8F85] focus:border-[#B0502C] aria-[invalid=true]:border-[#B42345]'
 
 interface FormularioProps {
   titulo: ReactNode
@@ -53,8 +53,8 @@ function NotaModo({ id }: { id?: string }) {
       ? 'Conectando con backend…'
       : 'Simulación local'
   return (
-    <span id={id} className="flex items-center gap-1.5 text-[12px] leading-snug text-[#566B6E]">
-      <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', conectado ? 'bg-[#116469]' : 'bg-[#9AAAAC]')} />
+    <span id={id} className="flex items-center gap-1.5 text-[12px] leading-snug text-[#6B6158]">
+      <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', conectado ? 'bg-[#B0502C]' : 'bg-[#A89E94]')} />
       {texto}
     </span>
   )
@@ -171,18 +171,18 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
           type="button"
           onClick={onCerrar}
           aria-label="Cerrar"
-          className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] border-0 bg-transparent text-[#4E6467]! transition-[background-color,color] duration-150 hover:bg-[#EEF4F4] hover:text-[#0F1B1C]!"
+          className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] border-0 bg-transparent text-[#5E544C]! transition-[background-color,color] duration-150 hover:bg-[#F1EFEC] hover:text-[#221C18]!"
         >
           <X size={18} aria-hidden />
         </button>
       </div>
 
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3">
-        <legend className="px-1 text-[12px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3">
+        <legend className="px-1 text-[12px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
           1 · Titular (cancela)
         </legend>
         <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-nom-1`} className="text-[12px] font-medium text-[#4E6467]">
+          <label htmlFor={`${ids}-nom-1`} className="text-[12px] font-medium text-[#5E544C]">
             Nombre
           </label>
           <input
@@ -195,7 +195,7 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-tel-1`} className="text-[12px] font-medium text-[#4E6467]">
+          <label htmlFor={`${ids}-tel-1`} className="text-[12px] font-medium text-[#5E544C]">
             Teléfono móvil
           </label>
           <input
@@ -214,19 +214,19 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
             onBlur={() => formatearBlur(telInicial, setTelInicial)}
             aria-invalid={errorTelInicial ? true : undefined}
           />
-          {errorTelInicial && <span className="text-[12px] text-[#C93B3B]">{errorTelInicial}</span>}
+          {errorTelInicial && <span className="text-[12px] text-[#B42345]">{errorTelInicial}</span>}
         </div>
-        <p className="m-0 text-[12px] leading-snug text-[#566B6E] tabular-nums">
+        <p className="m-0 text-[12px] leading-snug text-[#6B6158] tabular-nums">
           {demo.cupo.pabellon} ({demo.cupo.hora}) · {demo.cupo.procedimiento}
         </p>
       </fieldset>
 
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3">
-        <legend className="px-1 text-[12px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3">
+        <legend className="px-1 text-[12px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
           2 · Reemplazo (confirma)
         </legend>
         <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-nom-2`} className="text-[12px] font-medium text-[#4E6467]">
+          <label htmlFor={`${ids}-nom-2`} className="text-[12px] font-medium text-[#5E544C]">
             Nombre
           </label>
           <input
@@ -239,7 +239,7 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-tel-2`} className="text-[12px] font-medium text-[#4E6467]">
+          <label htmlFor={`${ids}-tel-2`} className="text-[12px] font-medium text-[#5E544C]">
             Teléfono móvil
           </label>
           <input
@@ -258,9 +258,9 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
             onBlur={() => formatearBlur(telReemplazo, setTelReemplazo)}
             aria-invalid={errorTelReemplazo ? true : undefined}
           />
-          {errorTelReemplazo && <span className="text-[12px] text-[#C93B3B]">{errorTelReemplazo}</span>}
+          {errorTelReemplazo && <span className="text-[12px] text-[#B42345]">{errorTelReemplazo}</span>}
         </div>
-        <p className="m-0 text-[12px] leading-snug text-[#566B6E] tabular-nums">
+        <p className="m-0 text-[12px] leading-snug text-[#6B6158] tabular-nums">
           Prioridad {demo.candidato.prioridad}
         </p>
       </fieldset>
@@ -268,7 +268,7 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
       <NotaModo id={`${ids}-modo`} />
 
       {error && (
-        <p role="alert" className="rounded-[8px] bg-[#FDF2F2] px-3 py-2 text-[13px] leading-snug text-[#C93B3B]">
+        <p role="alert" className="rounded-[8px] bg-[#FCF0F3] px-3 py-2 text-[13px] leading-snug text-[#B42345]">
           {error}
         </p>
       )}
@@ -277,7 +277,7 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
         type="submit"
         disabled={enviando}
         aria-busy={enviando || undefined}
-        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[8px] border-0 bg-[#116469] px-4 text-[15px]! font-medium! text-[#F7FAFA]! transition-[background-color,translate] duration-150 hover:bg-[#0D5256] active:translate-y-px disabled:cursor-wait disabled:opacity-80"
+        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[8px] border-0 bg-[#B0502C] px-4 text-[15px]! font-medium! text-[#FFFBF7]! transition-[background-color,translate] duration-150 hover:bg-[#8F3F21] active:translate-y-px disabled:cursor-wait disabled:opacity-80"
       >
         {enviando ? <LoaderCircle size={16} aria-hidden className="animate-spin motion-reduce:animate-none" /> : <CheckCircle2 size={16} aria-hidden />}
         {enviando ? 'Cargando pacientes…' : 'Confirmar y cargar pacientes'}
@@ -289,7 +289,7 @@ function FormularioDemo({ titulo, onCerrar, onLlamado }: FormularioProps) {
           onCerrar()
           setReglas(true)
         }}
-        className="inline-flex items-center justify-center gap-1.5 self-center rounded-[6px] border-0 bg-transparent px-2 py-1 text-[12px]! font-medium! text-[#116469]! hover:underline"
+        className="inline-flex items-center justify-center gap-1.5 self-center rounded-[6px] border-0 bg-transparent px-2 py-1 text-[12px]! font-medium! text-[#B0502C]! hover:underline"
       >
         <Settings2 size={13} aria-hidden />
         Editar todos los datos en Configuración
@@ -322,7 +322,7 @@ export function JuryCallPopover({ open, onOpenChange, onCalled, children }: Jury
             <Dialog.Portal forceMount>
               <Dialog.Overlay asChild forceMount>
                 <motion.div
-                  className="fixed inset-0 z-50 bg-[rgba(14,26,28,0.18)]"
+                  className="fixed inset-0 z-50 bg-[rgba(34, 24, 18,0.18)]"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -337,7 +337,7 @@ export function JuryCallPopover({ open, onOpenChange, onCalled, children }: Jury
                   exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, transition: { duration: 0.18, ease: EASE_OUT } }}
                   transition={{ duration: 0.28, ease: EASE_OUT }}
                 >
-                  <FormularioDemo titulo={<Dialog.Title className="text-[16px] font-semibold tracking-[-0.015em] text-[#0F1B1C]">Preparar demo en vivo</Dialog.Title>} onCerrar={cerrar} onLlamado={onCalled} />
+                  <FormularioDemo titulo={<Dialog.Title className="text-[16px] font-semibold tracking-[-0.015em] text-[#221C18]">Preparar demo en vivo</Dialog.Title>} onCerrar={cerrar} onLlamado={onCalled} />
                 </motion.div>
               </Dialog.Content>
             </Dialog.Portal>
@@ -362,7 +362,7 @@ export function JuryCallPopover({ open, onOpenChange, onCalled, children }: Jury
                 exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, transition: { duration: 0.14, ease: EASE_OUT } }}
                 transition={{ duration: 0.2, ease: EASE_OUT }}
               >
-                <FormularioDemo titulo={<h2 id={tituloId} className="m-0 text-[16px] font-semibold tracking-[-0.015em] text-[#0F1B1C]">Preparar demo en vivo</h2>} onCerrar={cerrar} onLlamado={onCalled} />
+                <FormularioDemo titulo={<h2 id={tituloId} className="m-0 text-[16px] font-semibold tracking-[-0.015em] text-[#221C18]">Preparar demo en vivo</h2>} onCerrar={cerrar} onLlamado={onCalled} />
               </motion.div>
             </Popover.Content>
           </Popover.Portal>

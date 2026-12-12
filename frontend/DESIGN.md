@@ -138,7 +138,7 @@ components:
 
 # Design System: Alba Salud
 
-> **Estado:** identidad de referencia, todavía no aplicada al código. La app en `main` sigue con la paleta teal de "eloisa". Una implementación completa de esta guía (tokens, componentes, logos, favicons, imagen para redes y el generador de la marca) quedó guardada en la rama `identidad-alba-salud-completa`. Las fotos de `referencias/` muestran cómo se ve aplicada.
+> **Estado** · Identidad aplicada al tablero y la portada. Las capturas de referencia se conservan en `referencias/`.
 
 ## Overview
 

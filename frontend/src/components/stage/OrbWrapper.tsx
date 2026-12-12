@@ -19,9 +19,9 @@ export interface OrbWrapperProps {
 }
 
 const COLORES_POR_TEMA = {
-  aqua: ['#4AF0F5', '#148E94'] as [string, string],
-  cristal: ['#7AE7EC', '#1F9196'] as [string, string],
-  oceano: ['#35D5DF', '#116469'] as [string, string],
+  amanecer: ['#F5AE8C', '#D06C4A'] as [string, string],
+  durazno: ['#F6B896', '#D97757'] as [string, string],
+  arcilla: ['#E8875F', '#8F3F21'] as [string, string],
 }
 const SEMILLA = 1866
 
@@ -86,20 +86,20 @@ function OrbEstatico({ girar = false }: { girar?: boolean }) {
     <svg className="orb-stage__static" data-girar={girar} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
       <defs>
         <radialGradient id={`${id}-halo`} cx="50%" cy="50%" r="50%">
-          <stop offset="0.56" stopColor="#72F1F6" stopOpacity="0" />
-          <stop offset="0.72" stopColor="#72F1F6" stopOpacity="0.58" />
-          <stop offset="0.88" stopColor="#A6F7F9" stopOpacity="0.24" />
+          <stop offset="0.56" stopColor="#F6B48F" stopOpacity="0" />
+          <stop offset="0.72" stopColor="#F6B48F" stopOpacity="0.58" />
+          <stop offset="0.88" stopColor="#FAD3BD" stopOpacity="0.24" />
           <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}-cuerpo`} cx="48%" cy="46%" r="58%">
           <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="0.48" stopColor="#E6FAFA" />
-          <stop offset="0.82" stopColor="#7BEBF0" />
-          <stop offset="1" stopColor="#B8E7FF" />
+          <stop offset="0.48" stopColor="#FDF0E8" />
+          <stop offset="0.82" stopColor="#F2AC8A" />
+          <stop offset="1" stopColor="#F9D9C4" />
         </radialGradient>
         <radialGradient id={`${id}-centro`} cx="50%" cy="50%" r="50%">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.96" />
-          <stop offset="0.65" stopColor="#F5FCFC" stopOpacity="0.55" />
+          <stop offset="0.65" stopColor="#FEF8F4" stopOpacity="0.55" />
           <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </radialGradient>
         <clipPath id={`${id}-recorte`}>
@@ -113,10 +113,10 @@ function OrbEstatico({ girar = false }: { girar?: boolean }) {
       <g clipPath={`url(#${id}-recorte)`}>
         <circle cx="100" cy="100" r={R} fill={`url(#${id}-cuerpo)`} />
         <g className="orb-stage__swirl" filter={`url(#${id}-difuso)`}>
-          <ellipse cx="64" cy="86" rx="44" ry="22" transform="rotate(-38 64 86)" fill="#489CFF" opacity="0.62" />
-          <ellipse cx="134" cy="112" rx="46" ry="20" transform="rotate(-32 134 112)" fill="#4AF0F5" opacity="0.72" />
-          <ellipse cx="110" cy="52" rx="38" ry="16" transform="rotate(14 110 52)" fill="#D99EFF" opacity="0.46" />
-          <ellipse cx="112" cy="144" rx="34" ry="15" transform="rotate(-18 112 144)" fill="#D99EFF" opacity="0.42" />
+          <ellipse cx="64" cy="86" rx="44" ry="22" transform="rotate(-38 64 86)" fill="#F7C59F" opacity="0.62" />
+          <ellipse cx="134" cy="112" rx="46" ry="20" transform="rotate(-32 134 112)" fill="#F4A077" opacity="0.72" />
+          <ellipse cx="110" cy="52" rx="38" ry="16" transform="rotate(14 110 52)" fill="#FFD3BE" opacity="0.46" />
+          <ellipse cx="112" cy="144" rx="34" ry="15" transform="rotate(-18 112 144)" fill="#FFD3BE" opacity="0.42" />
         </g>
         <circle cx="100" cy="100" r="34" fill={`url(#${id}-centro)`} />
         <path
@@ -130,7 +130,7 @@ function OrbEstatico({ girar = false }: { girar?: boolean }) {
         <path
           d="M 88 134 C 110 128, 128 110, 134 86"
           fill="none"
-          stroke="#BDF7FA"
+          stroke="#FBE0CF"
           strokeWidth="2"
           strokeLinecap="round"
           opacity="0.82"
@@ -148,10 +148,10 @@ function OndaQuieta({ activo }: { activo: boolean }) {
         Array.from({ length: barras }, (_, i) => {
           const centro = 1 - Math.abs(i - (barras - 1) / 2) / ((barras - 1) / 2)
           const alto = 4 + centro * 18 + ((i * 7) % 5)
-          return <rect key={i} x={i * 8 + 2.5} y={18 - alto / 2} width="3" height={alto} rx="1.5" fill="#85CED1" opacity={0.45 + centro * 0.55} />
+          return <rect key={i} x={i * 8 + 2.5} y={18 - alto / 2} width="3" height={alto} rx="1.5" fill="#D97757" opacity={0.45 + centro * 0.55} />
         })
       ) : (
-        <line x1="0" y1="18" x2="280" y2="18" stroke="#C5D5D7" strokeWidth="2" strokeDasharray="2 4" />
+        <line x1="0" y1="18" x2="280" y2="18" stroke="#D6CCC1" strokeWidth="2" strokeDasharray="2 4" />
       )}
     </svg>
   )
@@ -213,7 +213,7 @@ export function OrbWrapper({ estadoVoz, activo, listo = false, accionActual, dur
               active={false}
               processing={eloisaHablando}
               mode="static"
-              barColor="#85CED1"
+              barColor="#D97757"
               barWidth={3}
               barGap={2}
               barRadius={1.5}
@@ -237,8 +237,8 @@ export function OrbWrapper({ estadoVoz, activo, listo = false, accionActual, dur
             duration={2.4}
             repeatDelay={0.8}
             spread={1.6}
-            color="#4E6467"
-            shimmerColor="#116469"
+            color="#5E544C"
+            shimmerColor="#B0502C"
           />
         )}
       </p>

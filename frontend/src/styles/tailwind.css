@@ -1,4 +1,4 @@
-/* eloisa · puente Tailwind v4 + escenario de Eloísa.
+/* Alba Salud · puente Tailwind v4 + escenario de Eloísa.
    Se importa desde tokens.css (main.tsx no lo importa directamente).
 
    Convivencia con el CSS legacy (base.css, components.css, grid.css, views.css):
@@ -49,6 +49,11 @@
   --color-input: var(--eloisa-border-strong);
   --color-ring: var(--eloisa-focus);
 
+  --color-alba: var(--eloisa-glow);
+  --color-alba-soft: var(--eloisa-glow-soft);
+  --color-ok: var(--eloisa-status-confirmed);
+  --color-ok-bg: var(--eloisa-status-confirmed-bg);
+  /* Alias heredados: aqua hoy es el naranjo Alba. */
   --color-aqua: var(--eloisa-aqua);
   --color-aqua-soft: var(--eloisa-aqua-soft);
   --color-tint: var(--eloisa-brand-tint);
@@ -98,8 +103,8 @@
 
 /* ==========================================================
    3. Escenario de Eloísa (components/stage/*)
-   Plano protagonista: mucho blanco, bordes de 1px, aqua solo en
-   el orbe, las ondas, los bordes vivos y el tinte suave.
+   Plano protagonista: mucho blanco, bordes de 1px, naranjo Alba solo
+   en el orbe, las ondas, los bordes vivos y el tinte suave.
    ========================================================== */
 
 /* Ritmo vertical: todos los huecos del escenario escalan con el alto de la
@@ -249,7 +254,7 @@
   height: var(--orb-size);
 }
 
-/* Aura iridiscente: un velo cian-aqua muy translúcido que se funde en el
+/* Aura de amanecer: un velo durazno muy translúcido que se funde en el
    blanco del escenario. Sin anillo ni borde alrededor: el orbe de vidrio flota
    en su propia luz. Quieta en reposo, respira solo mientras Eloísa habla. */
 .orb-stage::before {
@@ -260,10 +265,10 @@
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    rgba(108, 240, 244, 0.22),
-    rgba(133, 206, 209, 0.08) 56%,
-    rgba(133, 206, 209, 0.025) 80%,
-    rgba(133, 206, 209, 0) 100%
+    rgba(240, 160, 120, 0.22),
+    rgba(217, 119, 87, 0.08) 56%,
+    rgba(217, 119, 87, 0.025) 80%,
+    rgba(217, 119, 87, 0) 100%
   );
   opacity: 0.62;
   transform: scale(0.96);
@@ -527,7 +532,7 @@
 }
 
 .stage-incidencia[data-tono='severe'] {
-  border-color: rgba(201, 59, 59, 0.45);
+  border-color: rgba(180, 35, 69, 0.45);
   background: var(--eloisa-status-dropped-bg);
   color: var(--eloisa-status-dropped);
 }
@@ -642,15 +647,15 @@
   background: var(--eloisa-bg-live);
 }
 
-/* Verificado: el borde vivo se asienta en el tinte. Del aqua en curso al
-   bloque teal quieto, sin depender solo del ícono. */
+/* Verificado: el borde vivo se asienta en salvia. Del naranjo en curso al
+   bloque verde quieto, sin depender solo del ícono. */
 .capsule[data-estado='ok'] {
-  border-color: var(--eloisa-brand-tint);
-  background: var(--eloisa-brand-tint);
+  border-color: var(--eloisa-status-confirmed-line);
+  background: var(--eloisa-status-confirmed-bg);
 }
 
 .capsule[data-estado='ok'] .capsule__mark {
-  color: var(--eloisa-action);
+  color: var(--eloisa-status-confirmed);
 }
 
 .capsule[data-estado='warn'] {

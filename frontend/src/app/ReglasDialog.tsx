@@ -37,9 +37,9 @@ const PLAZOS = [
 ]
 
 const TEMAS_ORBE: { v: TemaOrbe; label: string }[] = [
-  { v: 'aqua', label: 'Aqua Splash' },
-  { v: 'cristal', label: 'Cristal clínico' },
-  { v: 'oceano', label: 'Océano profundo' },
+  { v: 'amanecer', label: 'Amanecer' },
+  { v: 'durazno', label: 'Durazno suave' },
+  { v: 'arcilla', label: 'Arcilla profunda' },
 ]
 
 const INTENSIDADES_ORBE: { v: IntensidadOrbe; label: string }[] = [
@@ -276,13 +276,13 @@ export function ReglasDialog() {
           </div>
 
           {errorDemo && (
-            <p role="alert" className="m-0 rounded-[8px] bg-[#FDF2F2] px-3 py-2 text-[13px] leading-snug text-[#C93B3B]">
+            <p role="alert" className="m-0 rounded-[8px] bg-[#FCF0F3] px-3 py-2 text-[13px] leading-snug text-[#B42345]">
               {errorDemo}
             </p>
           )}
 
-          <section className="flex flex-col gap-3 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3.5" aria-labelledby="demo-p1">
-            <h3 id="demo-p1" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
+          <section className="flex flex-col gap-3 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3.5" aria-labelledby="demo-p1">
+            <h3 id="demo-p1" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
               1 · Paciente inicial y cupo en riesgo
             </h3>
             <div className="form-grid">
@@ -363,12 +363,12 @@ export function ReglasDialog() {
             </label>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3.5" aria-labelledby="demo-p2">
+          <section className="flex flex-col gap-3 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3.5" aria-labelledby="demo-p2">
             <div>
-              <h3 id="demo-p2" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
+              <h3 id="demo-p2" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
                 2 · Reemplazo preparado (100% compatible)
               </h3>
-              <p className="m-0 mt-0.5 text-[12px] text-[#566B6E]">
+              <p className="m-0 mt-0.5 text-[12px] text-[#6B6158]">
                 Se mantiene compatible automáticamente con {cupo.pabellon} ({cupo.bloque}), {cupo.duracion} min y prioridad 1.
               </p>
             </div>
@@ -408,12 +408,12 @@ export function ReglasDialog() {
             </div>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-[10px] border border-[#E3ECEC] bg-[#F7FAFA] p-3.5" aria-labelledby="demo-p3">
+          <section className="flex flex-col gap-3 rounded-[10px] border border-[#ECE5DD] bg-[#F7F6F4] p-3.5" aria-labelledby="demo-p3">
             <div>
-              <h3 id="demo-p3" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#116469] uppercase">
+              <h3 id="demo-p3" className="m-0 text-[13px] font-semibold tracking-[0.02em] text-[#B0502C] uppercase">
                 3 · Orbe 3D y voz de Eloísa
               </h3>
-              <p className="m-0 mt-0.5 text-[12px] text-[#566B6E]">
+              <p className="m-0 mt-0.5 text-[12px] text-[#6B6158]">
                 Ajusta el escenario en tiempo real y el ritmo con que Eloísa habla en las llamadas.
               </p>
             </div>
@@ -440,13 +440,13 @@ export function ReglasDialog() {
               </label>
             </div>
 
-            <div className="flex flex-col gap-2 border-0 border-t border-[#E3ECEC] pt-3">
+            <div className="flex flex-col gap-2 border-0 border-t border-[#ECE5DD] pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0F1B1C]">
-                  <Gauge size={14} className="text-[#116469]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#221C18]">
+                  <Gauge size={14} className="text-[#B0502C]" aria-hidden="true" />
                   Velocidad de voz en llamadas
                 </span>
-                <span className="rounded-full border border-[#BCE5E7] bg-[#E6F6F7] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#116469] tabular-nums">
+                <span className="rounded-full border border-[#F0C3A9] bg-[#FBEDE4] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#B0502C] tabular-nums">
                   {cargandoVoz ? 'Cargando…' : `${velocidadVoz.toFixed(2)}× · ${etiquetaVelocidad(velocidadVoz)}`}
                 </span>
               </div>
@@ -460,7 +460,7 @@ export function ReglasDialog() {
                 value={velocidadVoz}
                 disabled={!vozDisponible || cargandoVoz || guardandoVoz}
                 onChange={(e) => setVelocidadVoz(Number(e.target.value))}
-                className="h-2 w-full cursor-pointer accent-[#116469] disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-2 w-full cursor-pointer accent-[#B0502C] disabled:cursor-not-allowed disabled:opacity-50"
               />
 
               <div className="flex flex-wrap gap-1.5">
@@ -473,7 +473,7 @@ export function ReglasDialog() {
                       disabled={!vozDisponible || cargandoVoz || guardandoVoz}
                       onClick={() => setVelocidadVoz(p.v)}
                       className={`h-7 cursor-pointer rounded-[7px] border px-2 text-[12px] font-medium transition-[background-color,border-color,color] duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
-                        activo ? 'border-[#116469] bg-[#E6F6F7] text-[#116469]' : 'border-[#D5E0E1] bg-white text-[#4E6467] hover:border-[#85CED1] hover:text-[#0F1B1C]'
+                        activo ? 'border-[#B0502C] bg-[#FBEDE4] text-[#B0502C]' : 'border-[#DDD4CA] bg-white text-[#5E544C] hover:border-[#D97757] hover:text-[#221C18]'
                       }`}
                     >
                       {p.label}

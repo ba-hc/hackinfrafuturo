@@ -1,8 +1,11 @@
-/* eloisa · tokens de diseño, modo claro (data-theme="light").
-   Paleta clínico-editorial: lienzo #F7FAFA, superficies blancas con borde
-   #E3ECEC, texto #0F1B1C / #4E6467, acción #116469.
-   Regla de oro: bordes de 1px, cero sombras pesadas, aqua #85CED1 nunca como
-   texto sobre blanco (1,79:1). Documentación en frontend/DESIGN.md. */
+/* Alba Salud · tokens de diseño, modo claro (data-theme="light").
+   Paleta "amanecer": lienzo casi neutro #F7F6F4 (el calor lo pone el naranjo), superficies blancas con borde
+   #ECE5DD, tinta cálida #221C18 / #5E544C, acción terracota #B0502C.
+   El naranjo de marca #D97757 (sol, orbe de Eloísa, bordes vivos) nunca va
+   como texto sobre blanco (3,1:1). Confirmado va en salvia, riesgo en ocre
+   y riesgo grave en carmín: ningún estado se confunde con la marca.
+   Los nombres --eloisa-* se mantienen: Eloísa es la asistente de Alba Salud.
+   Documentación en frontend/DESIGN.md. */
 
 /* Puente de Tailwind v4 (utilidades + escenario de Eloísa). Se carga aquí
    porque main.tsx solo importa tokens.css; no volver a importarlo en otro
@@ -38,58 +41,63 @@
   color-scheme: light;
 
   /* ---------- Superficies ---------- */
-  --eloisa-bg-canvas: #f7fafa;
+  --eloisa-bg-canvas: #f7f6f4;
   --eloisa-bg-surface: #ffffff;
-  --eloisa-bg-glass: rgba(255, 255, 255, 0.78);
-  --eloisa-bg-glass-strong: rgba(255, 255, 255, 0.84);
-  --eloisa-bg-glass-bar: rgba(255, 255, 255, 0.82); /* barra superior */
-  --eloisa-bg-elevated: #e6f6f7;
-  --eloisa-brand-tint: #e6f6f7; /* tinte suave aqua: selección, evidencia de Eloísa, cápsula ok */
-  --eloisa-bg-sunk: #eef4f4;
-  --eloisa-bg-live: #f2fafb; /* superficie de algo que Eloísa está haciendo ahora */
-  --eloisa-canvas-haze: radial-gradient(900px 420px at 85% -10%, rgba(133, 206, 209, 0.14), transparent 70%);
+  --eloisa-bg-glass: rgba(255, 253, 250, 0.78);
+  --eloisa-bg-glass-strong: rgba(255, 253, 250, 0.86);
+  --eloisa-bg-glass-bar: rgba(255, 253, 250, 0.84); /* barra superior */
+  --eloisa-bg-elevated: #fbede4;
+  --eloisa-brand-tint: #fbede4; /* tinte durazno: selección y evidencia de Eloísa */
+  --eloisa-bg-sunk: #f1efec;
+  --eloisa-bg-live: #fdf5f0; /* superficie de algo que Eloísa está haciendo ahora */
+  --eloisa-canvas-haze: radial-gradient(900px 420px at 85% -10%, rgba(232, 155, 122, 0.16), transparent 70%); /* luz de amanecer */
   --eloisa-glass-blur: blur(14px);
 
   /* ---------- Bordes ---------- */
-  --eloisa-border-subtle: #e3ecec;
-  --eloisa-border-strong: #c5d5d7;
-  /* Selección y foco siguen en teal: necesitan 3:1 como indicador no textual. */
-  --eloisa-border-active: #116469;
+  --eloisa-border-subtle: #ece5dd;
+  --eloisa-border-strong: #d6ccc1;
+  /* Selección y foco en terracota: 5,2:1 como indicador no textual. */
+  --eloisa-border-active: #b0502c;
   /* Borde de lo que está vivo (llamada, cápsula en extracción). Siempre va
      junto a tinte o texto, nunca como único indicador. */
-  --eloisa-border-live: #85ced1;
+  --eloisa-border-live: #d97757;
 
   /* ---------- Texto ---------- */
-  --eloisa-text-primary: #0f1b1c;
-  --eloisa-text-secondary: #4e6467; /* 6,3:1 sobre blanco, 6,0:1 sobre el lienzo */
-  --eloisa-text-muted: #566b6e;
-  --eloisa-text-faint: #7d8f91; /* solo placeholders y decoración */
+  --eloisa-text-primary: #221c18;
+  --eloisa-text-secondary: #5e544c; /* 7,4:1 sobre blanco, 6,8:1 sobre el lienzo */
+  --eloisa-text-muted: #6b6158; /* 6,0:1 sobre blanco */
+  --eloisa-text-faint: #9a8f85; /* solo placeholders y decoración */
 
   /* ---------- Marca y acción ---------- */
-  /* Aqua Splash: orbe, ondas de audio, bordes vivos, shimmer y tinte suave.
-     Nunca como color de texto sobre blanco. */
-  --eloisa-aqua: #85ced1;
-  --eloisa-aqua-soft: #d8f1f2; /* segundo tono del orbe */
-  --eloisa-action: #116469; /* texto "aqua" con AA real: 6,9:1 sobre blanco */
-  --eloisa-action-hover: #0d5256;
-  --eloisa-on-action: #f7fafa; /* 6,6:1 sobre #116469 */
-  --eloisa-focus: #116469;
+  /* Alba #D97757: el sol del logo, el orbe, las ondas de audio, los bordes
+     vivos y el shimmer. Nunca como color de texto sobre blanco. */
+  --eloisa-glow: #d97757;
+  --eloisa-glow-soft: #f6dccd; /* segundo tono del orbe */
+  --eloisa-aqua: var(--eloisa-glow); /* alias heredado */
+  --eloisa-aqua-soft: var(--eloisa-glow-soft); /* alias heredado */
+  --eloisa-action: #b0502c; /* terracota con AA real: 5,2:1 sobre blanco */
+  --eloisa-action-hover: #8f3f21;
+  --eloisa-on-action: #fffbf7; /* 5,1:1 sobre #B0502C; 7,0:1 en hover */
+  --eloisa-focus: #b0502c;
 
   /* ---------- Estados (siempre con palabra e ícono) ---------- */
-  --eloisa-status-confirmed: #116469;
-  --eloisa-status-confirmed-bg: #e6f6f7;
-  --eloisa-status-calling: #116469;
-  --eloisa-status-calling-pulse: #85ced1;
-  --eloisa-status-pending: #475569;
-  --eloisa-status-pending-bg: #eef2f5;
-  /* Riesgo / incidencia. La tinta #D97706 da 2,9:1 sobre #FEF3C7: sirve para
-     íconos y bordes, no para texto. El texto de riesgo usa #92400E (6,4:1). */
-  --eloisa-status-risk: #92400e; /* texto de riesgo (chips, banners, valores) */
-  --eloisa-status-risk-ink: #d97706; /* íconos y puntos de incidencia */
-  --eloisa-status-risk-line: #d97706; /* borde de cápsula, aviso o boarding pass en riesgo (mismo tono que los íconos) */
-  --eloisa-status-risk-bg: #fef3c7;
-  --eloisa-status-dropped: #c93b3b; /* riesgo grave: 4,6:1 sobre #FDF2F2 */
-  --eloisa-status-dropped-bg: #fdf2f2;
+  /* Confirmado en salvia: calma y "todo en orden", lejos del naranjo. */
+  --eloisa-status-confirmed: #2f6b4e; /* 6,3:1 sobre blanco, 5,6:1 sobre su fondo */
+  --eloisa-status-confirmed-bg: #eaf3ee;
+  --eloisa-status-confirmed-line: #bfdccb;
+  --eloisa-status-calling: #b0502c;
+  --eloisa-status-calling-pulse: #d97757;
+  --eloisa-status-pending: #5a534c;
+  --eloisa-status-pending-bg: #f1ede8;
+  /* Riesgo / incidencia en ocre, no en naranjo: así no se confunde con la
+     marca. La tinta #A87C00 (3,4:1 sobre su fondo) es para íconos y bordes;
+     el texto de riesgo usa #7A5506 (6,1:1). */
+  --eloisa-status-risk: #7a5506; /* texto de riesgo (chips, banners, valores) */
+  --eloisa-status-risk-ink: #a87c00; /* íconos y puntos de incidencia */
+  --eloisa-status-risk-line: #a87c00; /* borde de cápsula, aviso o boarding pass en riesgo */
+  --eloisa-status-risk-bg: #fcf4d4;
+  --eloisa-status-dropped: #b42345; /* riesgo grave en carmín: 5,7:1 sobre #FCEFF2 */
+  --eloisa-status-dropped-bg: #fcf0f3;
   --eloisa-status-polling: #3b5ccc;
   --eloisa-status-polling-bg: #eef1fb;
 
@@ -97,7 +105,7 @@
   --eloisa-font-sans: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --eloisa-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --eloisa-text-title: 24px; /* h1 de página, exento de la escala */
-  --eloisa-text-heading: 17px; /* h2 y títulos de panel */
+  --eloisa-text-heading: 19px; /* h2 y títulos de panel: 1,27:1 sobre el cuerpo */
   --eloisa-text-body: 15px; /* cuerpo, celdas, controles */
   --eloisa-text-sm: 13px; /* etiquetas, metadatos, encabezados de columna */
   --eloisa-text-data: 12px; /* solo telemetría tabular compacta en mono */
@@ -120,7 +128,7 @@
   --eloisa-dur-fast: 140ms;
   --eloisa-dur: 180ms;
   --eloisa-dur-panel: 240ms;
-  --eloisa-shadow-float: 0 16px 40px -24px rgba(14, 26, 28, 0.28);
+  --eloisa-shadow-float: 0 16px 40px -24px rgba(34, 24, 18, 0.28);
 
   /* ---------- Layout ---------- */
   --eloisa-topbar-h: 56px; /* MinimalHeader (h-14); los toasts se ubican debajo */
@@ -132,17 +140,30 @@
      variables en estilos inline; apuntan a los tokens eloisa.
      Código nuevo: usar --eloisa-* directamente.
      ========================================================== */
-  --aqua-50: #f3fafa;
-  --aqua-100: var(--eloisa-brand-tint);
-  --aqua-150: #d6eeef;
-  --aqua-200: #b9e3e5;
-  --aqua-300: var(--eloisa-aqua);
-  --aqua-400: #5eb8bc;
-  --aqua-500: #2f8c91;
-  --aqua-600: #1e7a7e;
-  --aqua-700: var(--eloisa-action);
-  --aqua-800: var(--eloisa-action-hover);
-  --aqua-900: #0e4447;
+  /* Escala Alba (naranjo amanecer). */
+  --alba-50: #fdf6f1;
+  --alba-100: var(--eloisa-brand-tint);
+  --alba-150: #f6dccd;
+  --alba-200: #f0c3a9;
+  --alba-300: #e89b7a;
+  --alba-400: var(--eloisa-glow);
+  --alba-500: #c4613f;
+  --alba-600: var(--eloisa-action);
+  --alba-700: var(--eloisa-action-hover);
+  --alba-800: #6e301a;
+  --alba-900: #4a2112;
+  /* Alias heredados de la paleta aqua: hoy apuntan a la escala Alba. */
+  --aqua-50: var(--alba-50);
+  --aqua-100: var(--alba-100);
+  --aqua-150: var(--alba-150);
+  --aqua-200: var(--alba-200);
+  --aqua-300: var(--alba-400);
+  --aqua-400: var(--alba-300);
+  --aqua-500: var(--alba-500);
+  --aqua-600: var(--alba-600);
+  --aqua-700: var(--alba-600);
+  --aqua-800: var(--alba-700);
+  --aqua-900: var(--alba-900);
 
   --ink: var(--eloisa-text-primary);
   --ink-2: var(--eloisa-text-secondary);
@@ -160,7 +181,7 @@
   --action-ink: var(--eloisa-on-action);
   --focus: var(--eloisa-focus);
   --link: var(--eloisa-action);
-  --select-bg: rgba(133, 206, 209, 0.18);
+  --select-bg: rgba(217, 119, 87, 0.14);
   --select-line: var(--eloisa-border-active);
 
   --ok-bg: var(--eloisa-status-confirmed-bg);

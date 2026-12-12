@@ -1,35 +1,38 @@
-import React, { useMemo, useRef } from "react"
-import { motion, useInView, UseInViewOptions } from "motion/react"
+import { useRef } from "react"
+import { motion, useInView, useReducedMotion, UseInViewOptions } from "motion/react"
 
 import { cn } from "@/lib/utils"
 
 interface ShimmeringTextProps {
-  /** Text to display with shimmer effect */
+  /** Texto a mostrar mientras Eloísa trabaja */
   text: string
-  /** Animation duration in seconds */
+  /** Duración de un ciclo de respiración, en segundos */
   duration?: number
-  /** Delay before starting animation */
+  /** Retraso antes de empezar */
   delay?: number
-  /** Whether to repeat the animation */
+  /** Repetir el ciclo */
   repeat?: boolean
-  /** Pause duration between repeats in seconds */
+  /** Pausa entre ciclos, en segundos */
   repeatDelay?: number
-  /** Custom className */
   className?: string
-  /** Whether to start animation when component enters viewport */
+  /** Empezar cuando entra en pantalla */
   startOnView?: boolean
-  /** Whether to animate only once */
+  /** Animar una sola vez */
   once?: boolean
-  /** Margin for in-view detection (rootMargin) */
   inViewMargin?: UseInViewOptions["margin"]
-  /** Shimmer spread multiplier */
+  /** Se mantiene por compatibilidad; la respiración no usa degradado. */
   spread?: number
-  /** Base text color */
+  /** Color del texto */
   color?: string
-  /** Shimmer gradient color */
+  /** Se mantiene por compatibilidad; la respiración no usa degradado. */
   shimmerColor?: string
 }
 
+/**
+ * Texto "en curso": respira con un cambio suave de opacidad en un solo color,
+ * en vez de un brillo con degradado. Más sereno y legible en todo momento;
+ * con movimiento reducido queda fijo y el texto sigue diciendo qué pasa.
+ */
 export function ShimmeringText({
   text,
   duration = 2,
@@ -40,65 +43,25 @@ export function ShimmeringText({
   startOnView = true,
   once = false,
   inViewMargin,
-  spread = 2,
   color,
-  shimmerColor,
 }: ShimmeringTextProps) {
   const ref = useRef<HTMLSpanElement>(null)
   const isInView = useInView(ref, { once, margin: inViewMargin })
-
-  // Calculate dynamic spread based on text length
-  const dynamicSpread = useMemo(() => {
-    return text.length * spread
-  }, [text, spread])
-
-  // Determine if we should start animation
-  const shouldAnimate = !startOnView || isInView
+  const reducir = useReducedMotion()
+  const animar = (!startOnView || isInView) && !reducir
 
   return (
     <motion.span
       ref={ref}
-      className={cn(
-        "relative inline-block bg-[length:250%_100%,auto] bg-clip-text text-transparent",
-        "[--base-color:var(--muted-foreground)] [--shimmer-color:var(--foreground)]",
-        "[background-repeat:no-repeat,padding-box]",
-        "[--shimmer-bg:linear-gradient(90deg,transparent_calc(50%-var(--spread)),var(--shimmer-color),transparent_calc(50%+var(--spread)))]",
-        "dark:[--base-color:var(--muted-foreground)] dark:[--shimmer-color:var(--foreground)]",
-        className
-      )}
-      style={
-        {
-          "--spread": `${dynamicSpread}px`,
-          ...(color && { "--base-color": color }),
-          ...(shimmerColor && { "--shimmer-color": shimmerColor }),
-          backgroundImage: `var(--shimmer-bg), linear-gradient(var(--base-color), var(--base-color))`,
-        } as React.CSSProperties
+      className={cn("relative inline-block text-[var(--eloisa-text-secondary)]", className)}
+      style={color ? { color } : undefined}
+      initial={{ opacity: reducir ? 1 : 0 }}
+      animate={animar ? { opacity: [1, 0.55, 1] } : { opacity: 1 }}
+      transition={
+        animar
+          ? { duration: duration + repeatDelay, delay, repeat: repeat ? Infinity : 0, ease: [0.45, 0, 0.55, 1] }
+          : { duration: 0.3, delay }
       }
-      initial={{
-        backgroundPosition: "100% center",
-        opacity: 0,
-      }}
-      animate={
-        shouldAnimate
-          ? {
-              backgroundPosition: "0% center",
-              opacity: 1,
-            }
-          : {}
-      }
-      transition={{
-        backgroundPosition: {
-          repeat: repeat ? Infinity : 0,
-          duration,
-          delay,
-          repeatDelay,
-          ease: "linear",
-        },
-        opacity: {
-          duration: 0.3,
-          delay,
-        },
-      }}
     >
       {text}
     </motion.span>

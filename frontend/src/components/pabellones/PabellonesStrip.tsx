@@ -85,19 +85,19 @@ function MetricaDia({ r }: { r: ResumenDia }) {
     partes.push({
       key: 'riesgo',
       nodo: (
-        <span className="font-medium whitespace-nowrap text-[#B45309]">
+        <span className="font-medium whitespace-nowrap text-[#86600A]">
           {/* Centrado óptico con la altura de mayúsculas de Outfit a 13px. */}
-          <AlertTriangle size={13} strokeWidth={2} aria-hidden className="mr-1 inline-block align-[-2px] text-[#D97706]" />
+          <AlertTriangle size={13} strokeWidth={2} aria-hidden className="mr-1 inline-block align-[-2px] text-[#A87C00]" />
           {r.nRiesgo} en riesgo
         </span>
       ),
     })
-    if (r.reemplazo) partes.push({ key: 'reemplazo', nodo: <span className="whitespace-nowrap text-[#0F1B1C]">Reemplazo en curso</span> })
+    if (r.reemplazo) partes.push({ key: 'reemplazo', nodo: <span className="whitespace-nowrap text-[#221C18]">Reemplazo en curso</span> })
   } else if (r.protegidos > 0) {
     partes.push({
       key: 'protegidos',
       nodo: (
-        <span className="font-medium whitespace-nowrap text-[#116469]">
+        <span className="font-medium whitespace-nowrap text-[#B0502C]">
           <Min n={r.protegidos} /> min protegidos
         </span>
       ),
@@ -107,12 +107,12 @@ function MetricaDia({ r }: { r: ResumenDia }) {
 
   // El punto queda pegado a la parte anterior (espacio duro): nunca abre un renglón.
   return (
-    <p className="text-[13px] leading-snug text-[#4E6467]">
+    <p className="text-[13px] leading-snug text-[#5E544C]">
       {partes.map((p, k) => (
         <Fragment key={p.key}>
           {k > 0 && (
             <>
-              <span aria-hidden="true" className="text-[#7D8F91]">
+              <span aria-hidden="true" className="text-[#9A8F85]">
                 {' ·'}
               </span>
               <span className="sr-only">,</span>{' '}
@@ -132,20 +132,20 @@ function EstadoVacio() {
   const tituloId = useId()
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-1.5 pb-4">
-      <section aria-labelledby={tituloId} className="rounded-[12px] border border-[#E3ECEC] bg-white">
+      <section aria-labelledby={tituloId} className="rounded-[12px] border border-[#ECE5DD] bg-white">
         <div className="flex items-stretch">
           <span aria-hidden="true" className={cn('flex shrink-0 flex-col justify-center gap-1.5 py-3.5 pr-3 pl-4', ANCHO_TALON)}>
-            <span className="font-mono text-[20px] leading-none font-medium tracking-[-0.02em] whitespace-nowrap text-[#C5D5D7] tabular-nums">
+            <span className="font-mono text-[20px] leading-none font-medium tracking-[-0.02em] whitespace-nowrap text-[#D6CCC1] tabular-nums">
               --:--
             </span>
-            <span className="text-[13px] leading-tight font-medium whitespace-nowrap text-[#7D8F91]">Sin cupo</span>
+            <span className="text-[13px] leading-tight font-medium whitespace-nowrap text-[#9A8F85]">Sin cupo</span>
           </span>
-          <Perforacion notch="border-[#E3ECEC]" perf="text-[#C5D5D7]" />
+          <Perforacion notch="border-[#ECE5DD]" perf="text-[#D6CCC1]" />
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 py-3.5 pr-4 pl-4">
-            <h3 id={tituloId} className="text-[15px] leading-snug font-semibold tracking-[-0.005em] text-[#0F1B1C] [text-wrap:balance]">
+            <h3 id={tituloId} className="text-[15px] leading-snug font-semibold tracking-[-0.005em] text-[#221C18] [text-wrap:balance]">
               Sin pacientes cargados
             </h3>
-            <p className="text-[13px] leading-snug text-[#4E6467] [text-wrap:pretty]">
+            <p className="text-[13px] leading-snug text-[#5E544C] [text-wrap:pretty]">
               Usa «Iniciar demo» para preparar titular y reemplazo.
             </p>
           </div>
@@ -158,7 +158,7 @@ function EstadoVacio() {
 // ---------- Tira ----------
 
 const accionPie =
-  'inline-flex h-8 items-center gap-1.5 rounded-[8px] border-0 bg-transparent px-2.5 text-[13px]! font-medium! leading-none! text-[#116469]! transition-[background-color,translate] duration-150 hover:bg-[#E6F6F7] active:translate-y-px'
+  'inline-flex h-8 items-center gap-1.5 rounded-[8px] border-0 bg-transparent px-2.5 text-[13px]! font-medium! leading-none! text-[#B0502C]! transition-[background-color,translate] duration-150 hover:bg-[#FBEDE4] active:translate-y-px'
 
 export function PabellonesStrip({ fecha, filaActiva = null, onSelectFila, onNuevaCirugia, onImportarCsv, className }: PabellonesStripProps) {
   const estado = useStore((s) => s)
@@ -210,12 +210,12 @@ export function PabellonesStrip({ fecha, filaActiva = null, onSelectFila, onNuev
   return (
     <section
       aria-labelledby={tituloId}
-      className={cn('flex h-full min-h-0 flex-col bg-[#F7FAFA] [--bp-ground:#F7FAFA]', className)}
+      className={cn('flex h-full min-h-0 flex-col bg-[#F7F6F4] [--bp-ground:#F7F6F4]', className)}
     >
       <header className="flex shrink-0 flex-col gap-1 px-4 pt-4 pb-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id={tituloId}>Pabellones</h2>
-          {hayFilas && <span className="text-[13px] whitespace-nowrap text-[#4E6467] tabular-nums">{plural(filas.length, 'cirugía', 'cirugías')}</span>}
+          {hayFilas && <span className="text-[13px] whitespace-nowrap text-[#5E544C] tabular-nums">{plural(filas.length, 'cirugía', 'cirugías')}</span>}
         </div>
         {hayFilas && <MetricaDia r={resumen} />}
       </header>
@@ -237,25 +237,25 @@ export function PabellonesStrip({ fecha, filaActiva = null, onSelectFila, onNuev
             {pendientesHumano.length > 0 && (
               <section aria-label="Pendientes de llamada humana" className="flex flex-col gap-2">
                 <header className="flex items-baseline justify-between gap-2 px-0.5">
-                  <h3 className="m-0 text-[13px] font-semibold tracking-normal text-[#92400E]">Pendientes de llamada humana</h3>
-                  <span className="text-[12px] font-medium text-[#B45309] tabular-nums">{pendientesHumano.length}</span>
+                  <h3 className="m-0 text-[13px] font-semibold tracking-normal text-[#7A5506]">Pendientes de llamada humana</h3>
+                  <span className="text-[12px] font-medium text-[#86600A] tabular-nums">{pendientesHumano.length}</span>
                 </header>
                 <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
                   {pendientesHumano.map((f) => (
-                    <li key={`orig-${f.id}`} className="rounded-[12px] border border-[#F2D5A7] bg-[#FFFDF8] p-3.5 shadow-[0_1px_2px_rgba(15,27,28,0.03)]">
+                    <li key={`orig-${f.id}`} className="rounded-[12px] border border-[#EBDCA6] bg-[#FFFDF5] p-3.5 shadow-[0_1px_2px_rgba(34, 28, 24,0.03)]">
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#FEF3C7] text-[#B45309]" aria-hidden="true">
+                          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#FCF4D4] text-[#86600A]" aria-hidden="true">
                             <PhoneForwarded size={14} strokeWidth={2} />
                           </span>
-                          <span className="truncate text-[15px] leading-snug font-semibold text-[#0F1B1C]">{f.original.paciente}</span>
+                          <span className="truncate text-[15px] leading-snug font-semibold text-[#221C18]">{f.original.paciente}</span>
                         </div>
-                        <span className="shrink-0 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-[#92400E]">
+                        <span className="shrink-0 rounded-full bg-[#FCF4D4] px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-[#7A5506]">
                           Pendiente de reagendar
                         </span>
                       </div>
 
-                      <p className="mt-2 mb-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] leading-snug text-[#4E6467]">
+                      <p className="mt-2 mb-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] leading-snug text-[#5E544C]">
                         {f.original.telefono && <span className="font-mono text-[12px] tabular-nums">{f.original.telefono}</span>}
                         {f.original.telefono && <span aria-hidden="true">·</span>}
                         <span>
@@ -265,7 +265,7 @@ export function PabellonesStrip({ fecha, filaActiva = null, onSelectFila, onNuev
                         <span>Cubierto por {nombreCorto(f.paciente)}</span>
                       </p>
 
-                      <div className="mt-2.5 flex items-center justify-between gap-2 border-0 border-t border-dashed border-[#F2D5A7] pt-2">
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-0 border-t border-dashed border-[#EBDCA6] pt-2">
                         {f.avisoCambio === 'pendiente' ? (
                           <button
                             type="button"
@@ -273,13 +273,13 @@ export function PabellonesStrip({ fecha, filaActiva = null, onSelectFila, onNuev
                               const r = avisarCambio(f.id)
                               toast(r.mensaje, { tone: r.ok ? 'ok' : 'bad' })
                             }}
-                            className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] border border-[#E7C080] bg-white px-2.5 text-[12.5px] font-medium text-[#92400E] transition-[background-color,border-color] duration-150 hover:border-[#D97706] hover:bg-[#FEF3C7]"
+                            className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] border border-[#D9C072] bg-white px-2.5 text-[12.5px] font-medium text-[#7A5506] transition-[background-color,border-color] duration-150 hover:border-[#A87C00] hover:bg-[#FCF4D4]"
                           >
                             <Megaphone size={13} aria-hidden="true" />
                             Avisar cambio
                           </button>
                         ) : (
-                          <span className="text-[12px] leading-snug text-[#785322]">
+                          <span className="text-[12px] leading-snug text-[#6B5310]">
                             {f.avisoCambio === 'hecho' ? 'Aviso de cambio enviado · coordinar nueva hora' : 'Seguimiento humano para coordinar nueva hora'}
                           </span>
                         )}
@@ -292,7 +292,7 @@ export function PabellonesStrip({ fecha, filaActiva = null, onSelectFila, onNuev
           </div>
 
           {/* Con cupos, las vías de entrada viven en el pie; vacía, las explica la tarjeta. */}
-          <footer className="flex shrink-0 items-center gap-1 border-t border-[#E3ECEC] px-2 py-2">
+          <footer className="flex shrink-0 items-center gap-1 border-t border-[#ECE5DD] px-2 py-2">
             <button type="button" className={accionPie} onClick={onNuevaCirugia}>
               <Plus size={16} aria-hidden />
               Nueva cirugía

@@ -56,45 +56,45 @@ const LECTURA: Record<EstadoCapsula, string> = {
   warn: 'Requiere revisión',
 }
 
-// Superficie por estado. El aqua aparece solo mientras Eloísa verifica en vivo;
-// lo verificado se asienta en el tinte y la alerta clínica pasa a ámbar.
+// Superficie por estado. El naranjo aparece solo mientras Eloísa verifica en vivo;
+// lo verificado se asienta en salvia y la alerta clínica pasa a ocre.
 const FONDO: Record<EstadoCapsula, string> = {
   idle: 'bg-white',
-  extracting: 'bg-[#F2FAFB]',
-  ok: 'bg-[#E6F6F7]',
-  warn: 'bg-[#FEF3C7]',
+  extracting: 'bg-[#FDF5F0]',
+  ok: 'bg-[#EAF3EE]',
+  warn: 'bg-[#FCF4D4]',
 }
 
 /** Borde en reposo y en hover (Tailwind 4 ya compila `hover:` bajo `@media (hover: hover)`). */
 const BORDE: Record<EstadoCapsula, string> = {
-  idle: 'border-[#E3ECEC] hover:border-[#85CED1]',
-  extracting: 'border-[#85CED1]',
-  ok: 'border-[#BCE5E7] hover:border-[#85CED1]',
-  warn: 'border-[#D97706] hover:border-[#B45309]',
+  idle: 'border-[#ECE5DD] hover:border-[#D97757]',
+  extracting: 'border-[#D97757]',
+  ok: 'border-[#BFDCCB] hover:border-[#8DBFA3]',
+  warn: 'border-[#A87C00] hover:border-[#86600A]',
 }
 
-/** Tarjeta abierta: borde teal de 2px visuales, el mismo lenguaje de selección de la grilla. */
-const SELECCION = 'border-[#116469] shadow-[0_0_0_1px_#116469]'
+/** Tarjeta abierta: borde terracota de 2px visuales, el mismo lenguaje de selección de la grilla. */
+const SELECCION = 'border-[#B0502C] shadow-[0_0_0_1px_#B0502C]'
 
 const CABEZA: Record<EstadoCapsula, string> = {
-  idle: 'text-[#4E6467]',
-  extracting: 'text-[#116469]',
-  ok: 'text-[#4E6467]',
-  warn: 'text-[#92400E]',
+  idle: 'text-[#5E544C]',
+  extracting: 'text-[#B0502C]',
+  ok: 'text-[#5E544C]',
+  warn: 'text-[#7A5506]',
 }
 
 const VALOR: Record<EstadoCapsula, string> = {
-  idle: 'font-normal text-[#4E6467]',
-  extracting: 'font-medium text-[#4E6467]',
-  ok: 'font-medium text-[#0F1B1C]',
-  warn: 'font-medium text-[#92400E]',
+  idle: 'font-normal text-[#5E544C]',
+  extracting: 'font-medium text-[#5E544C]',
+  ok: 'font-medium text-[#221C18]',
+  warn: 'font-medium text-[#7A5506]',
 }
 
 const LECTURA_COLOR: Record<EstadoCapsula, string> = {
-  idle: 'text-[#566B6E]',
-  extracting: 'text-[#116469]',
-  ok: 'text-[#116469]',
-  warn: 'text-[#92400E]',
+  idle: 'text-[#6B6158]',
+  extracting: 'text-[#B0502C]',
+  ok: 'text-[#2F6B4E]',
+  warn: 'text-[#7A5506]',
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -207,14 +207,14 @@ function capsulasDe(intento: Intento | null, fila: Fila | null): Capsula[] {
 function Sello({ estado, reducirMovimiento }: { estado: EstadoCapsula; reducirMovimiento: boolean }) {
   if (estado === 'ok') {
     return (
-      <span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-[#85CED1] text-[#0D5256]" aria-hidden="true">
+      <span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-[#2F6B4E] text-white" aria-hidden="true">
         <Check className="size-[11px]" strokeWidth={3} />
       </span>
     )
   }
   if (estado === 'warn') {
     return (
-      <span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-[#B45309] text-white" aria-hidden="true">
+      <span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-[#86600A] text-white" aria-hidden="true">
         <TriangleAlert className="size-[11px] -translate-y-px" strokeWidth={2.5} />
       </span>
     )
@@ -222,8 +222,8 @@ function Sello({ estado, reducirMovimiento }: { estado: EstadoCapsula; reducirMo
   if (estado === 'extracting') {
     return (
       <span className="relative grid size-[18px] shrink-0 place-items-center" aria-hidden="true">
-        {!reducirMovimiento && <span className="absolute inset-[3px] rounded-full border-[1.5px] border-[#85CED1] animate-[eloisa-ping_1.8s_var(--eloisa-ease)_infinite]" />}
-        <span className="size-2 rounded-full bg-[#85CED1] shadow-[0_0_0_1px_#116469]" />
+        {!reducirMovimiento && <span className="absolute inset-[3px] rounded-full border-[1.5px] border-[#D97757] animate-[eloisa-ping_1.8s_var(--eloisa-ease)_infinite]" />}
+        <span className="size-2 rounded-full bg-[#D97757] shadow-[0_0_0_1px_#B0502C]" />
       </span>
     )
   }
@@ -272,7 +272,7 @@ export function ExtractionCapsules({ intento, fila }: ExtractionCapsulesProps) {
                 aria-expanded={seleccionada}
                 aria-controls={seleccionada ? panelId : undefined}
                 onClick={() => setAbierta((prev) => (prev === c.clave ? null : c.clave))}
-                className={`flex h-full min-h-[76px] w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-[12px] border px-3.5 py-3 text-left transition-[border-color,background-color,box-shadow,transform] duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#116469] ${
+                className={`flex h-full min-h-[76px] w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-[12px] border px-3.5 py-3 text-left transition-[border-color,background-color,box-shadow,transform] duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B0502C] ${
                   FONDO[c.estado]
                 } ${seleccionada ? SELECCION : BORDE[c.estado]}`}
               >
@@ -290,7 +290,7 @@ export function ExtractionCapsules({ intento, fila }: ExtractionCapsulesProps) {
                   className={`line-clamp-2 text-[14px] leading-[1.35] [overflow-wrap:anywhere] ${VALOR[c.estado]}`}
                 >
                   {enVivo && !reducirMovimiento ? (
-                    <ShimmeringText text={c.valor} startOnView={false} duration={1.8} repeatDelay={0.4} spread={1.6} color="#4E6467" shimmerColor="#116469" />
+                    <ShimmeringText text={c.valor} startOnView={false} duration={1.8} repeatDelay={0.4} spread={1.6} color="#5E544C" shimmerColor="#B0502C" />
                   ) : (
                     c.valor
                   )}
@@ -316,7 +316,7 @@ export function ExtractionCapsules({ intento, fila }: ExtractionCapsulesProps) {
             className="overflow-hidden"
           >
             <div className="pt-2.5">
-              <div className="flex items-start gap-3 rounded-[12px] border border-[#E3ECEC] bg-[#F7FAFA] py-2.5 pr-1.5 pl-3.5">
+              <div className="flex items-start gap-3 rounded-[12px] border border-[#ECE5DD] bg-[#F7F6F4] py-2.5 pr-1.5 pl-3.5">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={detalleActivo.clave}
@@ -327,13 +327,13 @@ export function ExtractionCapsules({ intento, fila }: ExtractionCapsulesProps) {
                     className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5"
                   >
                     <p className="flex flex-wrap items-baseline gap-x-2 text-[13px] leading-[1.4]">
-                      <span className="font-semibold text-[#0F1B1C]">{detalleActivo.titulo}</span>
+                      <span className="font-semibold text-[#221C18]">{detalleActivo.titulo}</span>
                       <span className={`font-medium ${LECTURA_COLOR[detalleActivo.estado]}`}>{LECTURA[detalleActivo.estado]}</span>
                     </p>
-                    <p className="text-[13px] leading-[1.45] text-pretty text-[#4E6467] [overflow-wrap:anywhere]">{detalleActivo.detalle}</p>
+                    <p className="text-[13px] leading-[1.45] text-pretty text-[#5E544C] [overflow-wrap:anywhere]">{detalleActivo.detalle}</p>
                     {/* La indicación del guion, solo si el detalle no la repite ya. */}
                     {detalleActivo.indicacion && !detalleActivo.detalle.includes(detalleActivo.indicacion) && (
-                      <p className="text-[13px] leading-[1.45] text-pretty text-[#566B6E]">Indicación del guion: {detalleActivo.indicacion}</p>
+                      <p className="text-[13px] leading-[1.45] text-pretty text-[#6B6158]">Indicación del guion: {detalleActivo.indicacion}</p>
                     )}
                   </motion.div>
                 </AnimatePresence>
@@ -341,7 +341,7 @@ export function ExtractionCapsules({ intento, fila }: ExtractionCapsulesProps) {
                   type="button"
                   onClick={cerrar}
                   aria-label={`Cerrar detalle de ${detalleActivo.titulo}`}
-                  className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border-0 bg-transparent p-0 text-[#4E6467] transition-[background-color,color] duration-150 hover:bg-[#E6F6F7] hover:text-[#0F1B1C] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#116469]"
+                  className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border-0 bg-transparent p-0 text-[#5E544C] transition-[background-color,color] duration-150 hover:bg-[#FBEDE4] hover:text-[#221C18] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#B0502C]"
                 >
                   <X className="size-3.5" aria-hidden="true" />
                 </button>

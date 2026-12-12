@@ -1,0 +1,168 @@
+.alba-home {
+  height: 100%;
+  overflow: auto;
+  background: #f7f6f4;
+  font-size: 15px;
+  padding-inline: max(6vw, (100vw - 1280px)/2);
+}
+.alba-home :is(header, footer, .alba-links, .alba-choices, a, button, h3) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.alba-home :is(header, footer) {
+  justify-content: space-between;
+  padding-block: 24px;
+}
+.alba-home :is(header, .alba-intro, #ejemplo) {
+  border-bottom: 1px solid #d6ccc1;
+}
+.alba-home :is(a, button) {
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  color: #221c18;
+  min-height: 44px;
+  cursor: pointer;
+}
+.alba-home a:hover {
+  color: #8f3f21;
+  text-decoration: underline;
+}
+.alba-home .alba-primary {
+  background: #b0502c;
+  color: #fffbf7;
+  padding: 14px 22px;
+  border-radius: 8px;
+}
+.alba-home .alba-primary:hover {
+  background: #8f3f21;
+  color: #fffbf7;
+  text-decoration: none;
+}
+.alba-intro,
+#ejemplo {
+  display: grid;
+  grid-template-columns: 54% 46%;
+  align-items: center;
+  padding-block: clamp(64px, 8vw, 128px);
+}
+.alba-home h1,
+.alba-home h2 {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.alba-home h1 {
+  font-size: clamp(44px, 5.65vw, 82px);
+  margin: 18px 0 24px;
+}
+.alba-home h1 span {
+  color: #b0502c;
+}
+.alba-home p {
+  color: #5e544c;
+  line-height: 1.5;
+  max-width: 46ch;
+}
+.alba-home .alba-caption {
+  font-weight: 500;
+}
+.alba-lead {
+  font-size: clamp(19px, 1.55vw, 24px);
+}
+.alba-home .alba-links {
+  margin-top: 36px;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+.amanecer {
+  width: 100%;
+  display: block;
+}
+#ejemplo {
+  grid-template-columns: 45% 49%;
+  gap: 6%;
+  align-items: start;
+}
+.alba-home h2 {
+  font-size: clamp(34px, 3.6vw, 54px);
+  margin-bottom: 24px;
+}
+.alba-choices {
+  margin-top: 32px;
+  flex-wrap: wrap;
+}
+.alba-choices button {
+  border: 1px solid #d6ccc1;
+  background: white;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.alba-choices button:hover {
+  border-color: #221c18;
+}
+.alba-choices button[aria-pressed='true'] {
+  background: #221c18;
+  color: white;
+}
+.alba-home article {
+  background: white;
+  border: 1px solid #ece5dd;
+  border-radius: 12px;
+  padding: clamp(20px, 3vw, 44px);
+}
+.alba-home h3 {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+.alba-home article p + h3 {
+  margin-top: 24px;
+}
+.alba-home article h3:last-of-type {
+  border-top: 1px solid #ece5dd;
+  padding-top: 24px;
+}
+.alba-home .ok {
+  color: #2f6b4e;
+}
+.alba-home .risk {
+  color: #7a5506;
+}
+.alba-home .review {
+  color: #3b5ccc;
+}
+.alba-home footer p {
+  font-size: 15px;
+  max-width: none;
+}
+@media (max-width: 850px) {
+  .alba-intro,
+  #ejemplo {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    padding-block: 48px;
+  }
+  .amanecer {
+    max-width: 380px;
+    justify-self: center;
+  }
+  .alba-home h1 {
+    font-size: clamp(32px, 10.6vw, 68px);
+  }
+  .alba-home header img {
+    width: 38vw;
+    max-width: 148px;
+  }
+  .alba-home footer {
+    align-items: start;
+    flex-direction: column;
+  }
+  .alba-home .alba-links {
+    gap: 12px 20px;
+  }
+  .alba-home .alba-primary {
+    padding: 12px 14px;
+  }
+}

@@ -157,10 +157,10 @@
 
 @keyframes eloisa-sticky-hairline {
   from {
-    box-shadow: 0 0 0 0 rgba(14, 26, 28, 0);
+    box-shadow: 0 0 0 0 rgba(34, 24, 18, 0);
   }
   to {
-    box-shadow: 0 6px 10px -8px rgba(14, 26, 28, 0.18);
+    box-shadow: 0 6px 10px -8px rgba(34, 24, 18, 0.18);
   }
 }
 
@@ -324,7 +324,7 @@
 
 .srow--muted .scell:not(.scell--rh) .scell__text {
   text-decoration: line-through;
-  text-decoration-color: rgba(14, 26, 28, 0.3);
+  text-decoration-color: rgba(34, 24, 18, 0.3);
 }
 
 .srow--dim .scell:not(.scell--rh) {
@@ -384,14 +384,14 @@
 }
 
 .sel-range {
-  background: rgba(133, 206, 209, 0.16);
+  background: rgba(217, 119, 87, 0.16);
   border: 1px solid var(--eloisa-border-active);
 }
 
 .sel-active {
   border: 2px solid var(--aqua-500);
   border-radius: 2px;
-  background: rgba(230, 245, 246, 0.35);
+  background: rgba(251, 237, 228, 0.35);
 }
 
 .sheet:focus-visible .sel-active,
@@ -401,7 +401,7 @@
 
 .sel-fill {
   border: 1px dashed var(--eloisa-border-active);
-  background: rgba(133, 206, 209, 0.12);
+  background: rgba(217, 119, 87, 0.12);
 }
 
 .fill-handle {

@@ -1,31 +1,16 @@
 {
-  "name": "eloisa",
-  "short_name": "eloisa",
-  "description": "Coordinación quirúrgica preventiva. La IA confirma; tu equipo decide.",
+  "name": "Alba Salud",
+  "short_name": "Alba Salud",
+  "description": "Coordinación quirúrgica preventiva. Eloísa confirma; tu equipo decide.",
   "lang": "es-CL",
-  "start_url": "/",
+  "start_url": "/#/tablero",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#F6F9F9",
-  "theme_color": "#F6F9F9",
+  "background_color": "#F7F6F4",
+  "theme_color": "#F7F6F4",
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
